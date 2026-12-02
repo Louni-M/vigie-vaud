@@ -1,10 +1,12 @@
 <script lang="ts">
 	/*
 	 * Coquille de la carte, commune à `/` et à `/commune/<slug>` : elle garde la carte montée pendant la
-	 * navigation. Le panneau posé sur la carte montre le sommaire à l'arrivée, ou la rubrique qu'on y a ouverte ; la
-	 * recherche flotte au-dessus, et la fiche ouverte prend une colonne à droite : celle d'une commune, ou une fiche
-	 * propre (`/grand-conseil`). La carte dessine la rubrique ouverte, ou l'onglet de la fiche commune ouverte, en plus
-	 * des hôtels de ville et du marqueur du Grand Conseil (`registre/dessin`) ; le grisage suit la même couche.
+	 * navigation. Le panneau posé sur la carte montre le sommaire à l'arrivée, ou la rubrique qu'on y a ouverte ; sur
+	 * bureau, la feuille d'une rubrique sort en bulle de sa ligne au sommaire et recouvre la feuille précédente
+	 * (`registre/bulle`). La recherche flotte au-dessus, et la fiche ouverte prend une colonne à droite : celle d'une
+	 * commune, ou une fiche propre (`/grand-conseil`). La carte dessine la rubrique ouverte, ou l'onglet de la fiche
+	 * commune ouverte, en plus des hôtels de ville et du marqueur du Grand Conseil (`registre/dessin`) ; le grisage suit
+	 * la même couche.
 	 * Les pages du groupe ne portent que le <head>.
 	 *
 	 * La rubrique ouverte et la vue du téléphone sont dans l'adresse (`volet=routes`, `affichage=carte`), tenues par le
@@ -18,8 +20,9 @@
 	 */
 	import { tick, untrack } from 'svelte';
 	import '#lib/almanach/almanach.css';
-	import { fade, fly } from 'svelte/transition';
+	import { fade, fly, type TransitionConfig } from 'svelte/transition';
 	import { MediaQuery } from 'svelte/reactivity';
+	import { afterNavigate } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { navigating } from '$app/state';
 	import Map, { CALQUE_REPERE } from '#lib/socle/Map.svelte';
@@ -31,7 +34,8 @@
 	import { navigateurSvelteKit } from '#lib/registre/navigateur.js';
 	import { sourcesCarte } from '#lib/registre/attribution.js';
 	import { clicSimple } from '#lib/registre/liens.js';
-	import { rubriqueAVolet } from '#lib/registre/rubriques.js';
+	import { rubriqueAVolet, rubriquesDuSommaire } from '#lib/registre/rubriques.js';
+	import { bulleEntree, bulleSortie, entreeDessous } from '#lib/registre/bulle.js';
 	import Sommaire from '#lib/registre/Sommaire.svelte';
 	import Volet from '#lib/registre/Volet.svelte';
 	import FicheOuverte from '#lib/registre/FicheOuverte.svelte';
@@ -297,14 +301,80 @@
 
 	/* ---- Panneau : le sommaire ou une rubrique ---- */
 
-	/** La rubrique que montre le panneau, et la couche qui la déclare ; `null` : le sommaire. */
+	/** La rubrique que demande le panneau, et la couche qui la déclare ; `null` : le sommaire. */
 	const ouverte = $derived(rubriqueAVolet(COUCHES, registre.panneau));
 
-	/** Une ligne du sommaire ouvre sa rubrique : le focus va sur son titre. */
-	async function ouvrirRubrique(id: string) {
+	/**
+	 * Le panneau affiché sur bureau : celui que demande le registre, une fois chargé le Volet de la couche de sa
+	 * rubrique, ou son échec, que la feuille dit. Ce module est chargé à part, à la première ouverture : affichée plus
+	 * tôt, la feuille sortirait en bulle avec sa seule tête, l'ancienne se replierait à cette taille, et la liste
+	 * n'arriverait qu'à la fin de la bulle. L'ancienne feuille reste donc affichée jusque-là ; l'adresse, elle, change
+	 * tout de suite.
+	 */
+	let panneauAffiche = $state(registre.panneau);
+	$effect(() => {
+		const id = registre.panneau;
+		const r = rubriqueAVolet(COUCHES, id);
+		const module = r && registre.composant(r.couche, 'Volet');
+		if (!module) return void (panneauAffiche = id);
+		let remplace = false;
+		const afficher = () => {
+			if (!remplace) panneauAffiche = id;
+		};
+		module.then(afficher, afficher);
+		return () => {
+			remplace = true;
+		};
+	});
+	/** La rubrique dont la feuille est affichée ; `null` : le sommaire. */
+	const affichee = $derived(rubriqueAVolet(COUCHES, panneauAffiche));
+	/** Les rubriques qui s'ouvrent dans le panneau : une feuille chacune. */
+	const RUBRIQUES_A_VOLET = rubriquesDuSommaire(COUCHES).filter(({ rubrique }) => !rubrique.fiche);
+
+	/**
+	 * Les feuilles n'ont ni bulle ni fondu avant que l'adresse d'arrivée ne soit lue et son panneau affiché. Le
+	 * registre ne lit l'adresse qu'après le premier rendu : la feuille d'une rubrique qu'elle nomme (`volet=routes`, un
+	 * lien vers un élément) n'est montée qu'ensuite, et sortirait en bulle à l'arrivée.
+	 */
+	let adresseLue = $state(false);
+	let anime = false;
+	// Appelé après le registre, qui a déjà lu l'adresse.
+	afterNavigate(() => void (adresseLue = true));
+	$effect(() => {
+		if (anime || !adresseLue || panneauAffiche !== registre.panneau) return;
+		// Après le rendu où la feuille de l'arrivée est montée, sans transition.
+		tick().then(() => (anime = true));
+	});
+
+	const entreeRubrique = (node: HTMLElement, id: string): TransitionConfig =>
+		anime ? bulleEntree(node, { id }) : {};
+	const entreeSommaire = (node: HTMLElement): TransitionConfig => (anime ? entreeDessous(node) : {});
+	/** La feuille qui sort rentre dans la ligne de sa rubrique, ou se replie sous la rubrique affichée. */
+	function sortieFeuille(node: HTMLElement, id: string) {
+		const sortie = bulleSortie(node, { id, ouvert: () => affichee?.rubrique.id ?? null });
+		return (): TransitionConfig => (anime ? sortie() : {});
+	}
+
+	/**
+	 * Rubrique ouverte depuis le sommaire, dont le titre prend le focus quand sa feuille est affichée ; oubliée si le
+	 * panneau en demande une autre entre-temps.
+	 */
+	let titreAttendu: string | null = null;
+	$effect(() => {
+		const id = panneauAffiche;
+		untrack(() => {
+			if (titreAttendu === null) return;
+			if (registre.panneau !== titreAttendu) return void (titreAttendu = null);
+			if (id !== titreAttendu) return;
+			titreAttendu = null;
+			tick().then(() => document.getElementById(`volet-${id}-titre`)?.focus());
+		});
+	});
+
+	/** Une ligne du sommaire ouvre sa rubrique : le focus va sur son titre, une fois sa feuille affichée. */
+	function ouvrirRubrique(id: string) {
+		titreAttendu = id;
 		registre.panneau = id;
-		await tick();
-		document.getElementById(`volet-${id}-titre`)?.focus();
 	}
 
 	/** Le lien de retour ou Échap ramènent au sommaire : le focus revient sur la ligne de la rubrique quittée. */
@@ -382,11 +452,23 @@
 				</p>
 			</div>
 
-			<!-- Le panneau, posé sur la carte : le sommaire, ou la rubrique qu'on y a ouverte. -->
+			<!-- Le panneau, posé sur la carte : le sommaire, ou la rubrique qu'on y a ouverte. Une feuille par état du
+				panneau : celle qui sort garde son contenu, et sa liste, pendant qu'elle disparaît sous la nouvelle. -->
 			{#if !telephone.current}
 				<!-- svelte-ignore a11y_no_static_element_interactions -->
 				<div class="volet" bind:this={volet} onkeydown={(e) => e.key === 'Escape' && ouverte && retourSommaire()}>
-					{@render panneau()}
+					{#if !affichee}
+						<div class="feuille" in:entreeSommaire out:sortieFeuille={SOMMAIRE}>
+							<Sommaire {registre} communes={data.communes} onouvrir={ouvrirRubrique} />
+						</div>
+					{/if}
+					{#each RUBRIQUES_A_VOLET as { rubrique, couche } (rubrique.id)}
+						{#if affichee?.rubrique === rubrique}
+							<div class="feuille" in:entreeRubrique={rubrique.id} out:sortieFeuille={rubrique.id}>
+								<Volet {rubrique} {couche} {registre} onretour={retour} listee />
+							</div>
+						{/if}
+					{/each}
 				</div>
 			{/if}
 
@@ -403,7 +485,7 @@
 			{/if}
 		</div>
 
-		<!-- Téléphone : la vue du panneau, le sommaire ou la rubrique ouverte, l'une ou l'autre. -->
+		<!-- Téléphone : la vue du panneau, le sommaire ou la rubrique ouverte, l'une ou l'autre, sans bulle. -->
 		{#if telephone.current && affichage === 'panneau'}
 			<div class="vue-panneau">
 				{@render panneau()}
@@ -564,9 +646,13 @@
 	 * Sur la carte, un volet flotte sur l'image : la feuille claire et son filet d'encre en tête suffisent à l'en
 	 * détacher, sans ombre ni coins arrondis.
 	 *
-	 * Le volet pend sous la recherche, à sa largeur : son filet de tête passe sous celui du champ (46 px de haut, filet
-	 * de 2 px compris). Ni écart ni débord où la carte devrait se voir : un vieux navigateur Windows y laissait le fond
-	 * de la page, en gris, au-dessus du panneau.
+	 * Le panneau pend sous la recherche, à sa largeur : son filet de tête passe sous celui du champ (46 px de haut,
+	 * filet de 2 px compris). Ni écart ni débord où la carte devrait se voir : un vieux navigateur Windows y laissait le
+	 * fond de la page, en gris, au-dessus du panneau.
+	 *
+	 * Le panneau occupe toute la hauteur que ses feuilles peuvent prendre, et laisse passer les clics vers la carte.
+	 * Ses feuilles s'y superposent quand l'une recouvre l'autre (`registre/bulle`) ; chacune est à la hauteur de son
+	 * contenu, sans dépasser le bas de la carte, et défile seule : la bulle se mesure sur sa partie visible.
 	 */
 	.volet {
 		position: absolute;
@@ -575,14 +661,22 @@
 		left: 10px;
 		bottom: 34px;
 		width: min(360px, calc(100% - 70px));
+		pointer-events: none;
+	}
+	/* La feuille qui sort passe dessous (z-index posé par la bulle). */
+	.feuille {
+		position: absolute;
+		z-index: 3;
+		top: 0;
+		left: 0;
+		width: 100%;
+		max-height: 100%;
 		overflow-y: auto;
-		/* Le volet est à la hauteur de son contenu, sans dépasser le bas de la carte. */
-		height: fit-content;
-		max-height: calc(100% - 88px);
 		display: flex;
 		flex-direction: column;
+		pointer-events: auto;
 	}
-	.volet > :global(*) {
+	.feuille > :global(*) {
 		flex: 1 0 auto;
 	}
 	.liens {

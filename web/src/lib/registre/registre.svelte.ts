@@ -459,8 +459,12 @@ export function creerRegistre(
 		if (fermerElement) fermer();
 	}
 
-	/** Contexte passé aux composants d'une couche ; ses valeurs suivent l'état du registre. */
-	function contexte(c: CoucheInscrite): Contexte {
+	/**
+	 * Contexte passé aux composants d'une couche ; ses valeurs suivent l'état du registre. `listee` : la couche est
+	 * listée tant que vit le composant, quel que soit le panneau demandé (la feuille d'une rubrique sur bureau garde sa
+	 * liste pendant qu'elle sort, ou qu'elle attend la suivante).
+	 */
+	function contexte(c: CoucheInscrite, { listee = false }: { listee?: boolean } = {}): Contexte {
 		return {
 			get map() {
 				if (!map) throw new Error('Carte pas encore prête');
@@ -478,7 +482,7 @@ export function creerRegistre(
 				return c.permanente || c.id === dessinee;
 			},
 			get listee() {
-				return rubriqueAVolet(couches, panneau)?.couche === c;
+				return listee || rubriqueAVolet(couches, panneau)?.couche === c;
 			},
 			get ouvert() {
 				return ouvert;

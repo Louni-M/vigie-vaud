@@ -21,13 +21,16 @@
 		rubrique,
 		couche,
 		registre,
-		onretour
+		onretour,
+		listee = false
 	}: {
 		rubrique: Rubrique;
 		couche: CoucheInscrite;
 		registre: Registre;
 		/** Le lien de retour, d'un clic simple : le panneau revient au sommaire. */
 		onretour: (e: MouseEvent) => void;
+		/** La liste est montrée tant que la rubrique est affichée, même quand le panneau en demande une autre. */
+		listee?: boolean;
 	} = $props();
 
 	const toutes = $derived(couche.sources.map(source));
@@ -59,7 +62,7 @@
 
 	{#await registre.composant(couche, 'Volet') then module}
 		{#if module}
-			<module.default ctx={registre.contexte(couche)} />
+			<module.default ctx={registre.contexte(couche, { listee })} />
 		{/if}
 	{:catch}
 		<p class="erreur">La liste n’a pas pu être chargée. Rechargez la page.</p>
