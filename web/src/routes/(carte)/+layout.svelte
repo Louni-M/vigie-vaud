@@ -329,7 +329,7 @@
 	/** La rubrique dont la feuille est affichée ; `null` : le sommaire. */
 	const affichee = $derived(rubriqueAVolet(COUCHES, panneauAffiche));
 	/** Les rubriques qui s'ouvrent dans le panneau : une feuille chacune. */
-	const RUBRIQUES_A_VOLET = rubriquesDuSommaire(COUCHES).filter(({ rubrique }) => !rubrique.fiche);
+	const RUBRIQUES_A_VOLET = rubriquesDuSommaire(COUCHES).filter(({ rubrique }) => rubriqueAVolet(COUCHES, rubrique.id));
 
 	/**
 	 * Les feuilles n'ont ni bulle ni fondu avant que l'adresse d'arrivée ne soit lue et son panneau affiché. Le

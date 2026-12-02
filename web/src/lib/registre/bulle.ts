@@ -268,7 +268,6 @@ export function bulleSortie(
 	return () => {
 		const interrompue = arreterOuverture(node);
 		const remplace = ouvert() !== null;
-		// Sous la nouvelle feuille.
 		if (remplace) node.style.zIndex = '2';
 		if (reduit()) return { duration: 120, css: fondu };
 		const entree = entrees.get(node);
