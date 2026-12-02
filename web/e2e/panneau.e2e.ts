@@ -90,6 +90,72 @@ test.describe('sur bureau', { tag: '@bureau' }, () => {
 		expect(premiereImage, 'la légende de la feuille, dès sa première image').toBe(true);
 	});
 
+	test('une feuille dont la liste n’a pas pu se charger s’affiche quand même, et le dit', async ({ page }) => {
+		await arriver(page, '/');
+		await expect(ligne(page, 'Routes')).toBeVisible();
+		// Seul le module du Volet des routes (celui qui porte la légende) ne se charge pas : son nom change à chaque
+		// construction, on le reconnaît à son contenu.
+		await page.route('**/_app/immutable/**', async (route) => {
+			const reponse = await route.fetch();
+			if ((await reponse.text()).includes('Sortes affichées')) return route.abort();
+			await route.fulfill({ response: reponse });
+		});
+
+		await ligne(page, 'Routes').click();
+		await expect(page).toHaveURL(/volet=routes/);
+		await expect(page.getByRole('region', { name: 'Routes' })).toContainText('La liste n’a pas pu être chargée');
+		await expect(sommaire(page)).toHaveCount(0);
+	});
+
+	test.describe('pendant que la liste d’une rubrique se charge', () => {
+		test.beforeEach(async ({ page }) => {
+			await arriver(page, '/');
+			await expect(ligne(page, 'Routes')).toBeVisible();
+			await page.route('**/_app/immutable/**', async (route) => {
+				await new Promise((fin) => setTimeout(fin, 800));
+				await route.fallback();
+			});
+		});
+
+		test('une autre rubrique choisie entre-temps l’emporte, avec le focus sur son titre', async ({ page }) => {
+			// À chaque image : la feuille Routes, abandonnée, ne doit jamais paraître.
+			await page.evaluate(() => {
+				const w = window as unknown as { routesVue?: boolean };
+				const image = () => {
+					if (document.getElementById('volet-routes')) w.routesVue = true;
+					requestAnimationFrame(image);
+				};
+				requestAnimationFrame(image);
+			});
+			await ligne(page, 'Routes').click();
+			await expect(page).toHaveURL(/volet=routes/);
+			// Le sommaire reste affiché tant que la liste des routes se charge.
+			await ligne(page, 'Permis de construire').click();
+
+			await expect(page.getByRole('heading', { name: 'Permis de construire', level: 2 })).toBeFocused();
+			await page.waitForTimeout(1500);
+			const routesVue = await page.evaluate(() => (window as unknown as { routesVue?: boolean }).routesVue);
+			expect(routesVue, 'la feuille Routes affichée un instant').toBeUndefined();
+			await expect(page).toHaveURL(/volet=permis/);
+		});
+
+		test('revenu au sommaire avant l’affichage, la rubrique rouverte par Suivant ne prend pas le focus', async ({
+			page
+		}) => {
+			await ligne(page, 'Routes').click();
+			await expect(page).toHaveURL(/volet=routes/);
+			await page.goBack();
+			await expect(page).not.toHaveURL(/volet=/);
+			await page.waitForTimeout(1500);
+
+			await page.goForward();
+			const titre = page.getByRole('heading', { name: 'Routes', level: 2 });
+			await expect(titre).toBeVisible();
+			await page.waitForTimeout(300);
+			await expect(titre).not.toBeFocused();
+		});
+	});
+
 	test.describe('avec les mouvements', () => {
 		test.use({ reducedMotion: 'no-preference' });
 

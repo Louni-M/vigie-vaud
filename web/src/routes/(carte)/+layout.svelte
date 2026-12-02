@@ -362,9 +362,11 @@
 	let titreAttendu: string | null = null;
 	$effect(() => {
 		const id = panneauAffiche;
+		// Revenir au sommaire avant l'affichage de la feuille ne change pas le panneau affiché : la demande compte aussi.
+		const demande = registre.panneau;
 		untrack(() => {
 			if (titreAttendu === null) return;
-			if (registre.panneau !== titreAttendu) return void (titreAttendu = null);
+			if (demande !== titreAttendu) return void (titreAttendu = null);
 			if (id !== titreAttendu) return;
 			titreAttendu = null;
 			tick().then(() => document.getElementById(`volet-${id}-titre`)?.focus());
