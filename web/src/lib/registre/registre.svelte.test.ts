@@ -379,6 +379,17 @@ describe('couche dessinée', () => {
 		expect([routes.listee, routes.dessinee]).toEqual([true, true]);
 	});
 
+	it('la feuille d’une rubrique au bureau reste listée pendant qu’elle sort, quel que soit le panneau demandé', async () => {
+		const { registre } = await arriver('/?volet=routes');
+		const feuille = registre.contexte(COUCHES[2], { listee: true });
+		const ordinaire = registre.contexte(COUCHES[2]);
+		expect([feuille.listee, ordinaire.listee]).toEqual([true, true]);
+		registre.panneau = 'permis';
+		expect([feuille.listee, ordinaire.listee]).toEqual([true, false]);
+		registre.panneau = SOMMAIRE;
+		expect([feuille.listee, ordinaire.listee]).toEqual([true, false]);
+	});
+
 	it('prend l’onglet de l’élément ouvert dans la fiche commune', async () => {
 		const { registre } = await arriver('/commune/pully?d=1&onglet=routes');
 		expect(registre.ongletCourant).toBe('permis');
