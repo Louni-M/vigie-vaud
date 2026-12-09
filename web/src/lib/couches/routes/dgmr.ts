@@ -2,6 +2,7 @@ import {
 	adresseWms,
 	appelWms,
 	chercherSansTroncature,
+	ErreurApi,
 	fileDAttente,
 	renommer,
 	type EntiteWms,
@@ -46,11 +47,18 @@ export function dateDgmr(s: string | null): number | null {
 	return Date.UTC(Number(a), Number(mo) - 1, Number(j), Number(h), Number(mi), Number(se));
 }
 
+/** Une date écrite qui ne se lit pas rejette la réponse : sinon la restriction daterait du 1er janvier 1970. */
+function dateLue(s: string | null): number | null {
+	const d = dateDgmr(s);
+	if (d === null && s !== null) throw new ErreurApi(`Réponse illisible ${DGMR.complement} : date « ${s} ».`);
+	return d;
+}
+
 function versEntite(e: EntiteWms): EntiteDgmr {
 	const p: AttributsDgmr = renommer(e, ALIAS, DGMR);
 	p.OBJECTID = Number(p.OBJECTID);
-	p.DATE_DEBUT = dateDgmr(p.DATE_DEBUT as string | null);
-	p.DATE_FIN = dateDgmr(p.DATE_FIN as string | null);
+	p.DATE_DEBUT = dateLue(p.DATE_DEBUT as string | null);
+	p.DATE_FIN = dateLue(p.DATE_FIN as string | null);
 	const lignes = e.geometrie && 'lignes' in e.geometrie ? e.geometrie.lignes : [];
 	const geometry: Geometrie | null =
 		lignes.length === 0

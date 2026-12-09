@@ -121,7 +121,7 @@ export interface DonneesPermis {
 	 */
 	fiches(ids: number[], signal?: AbortSignal): Promise<Dossier[]>;
 	/**
-	 * Chiffres d'une commune, calculés dans le navigateur sur les points légers de son emprise,
+	 * Chiffres d'une commune, calculés dans le navigateur sur les points de son emprise,
 	 * rattachés à la commune comme sur la carte : chiffres et listes concordent.
 	 */
 	chiffres(commune: Commune): Promise<ChiffresCommune>;
@@ -235,7 +235,7 @@ export function creerDonneesPermis({ fetch: f, maintenant = () => new Date() }: 
 	}
 
 	/*
-	 * Historique de la carte : points légers lus une année à la fois, de l'année en cours jusqu'à
+	 * Historique de la carte : points lus une année à la fois, de l'année en cours jusqu'à
 	 * « depuis ». Les fiches complètes ne sont chargées que pour les dossiers listés.
 	 */
 
@@ -280,6 +280,8 @@ export function creerDonneesPermis({ fetch: f, maintenant = () => new Date() }: 
 				getRattachement(f)
 			])
 		);
+		// Toute commune vaudoise a des dossiers depuis 1999 : une réponse vide est une panne, pas un zéro.
+		if (!entites.length) throw new ErreurApi('Le service du canton n’a rendu aucun dossier pour cette commune.');
 		const statuts = { enquete: 0, procedure: 0, delivre: 0, realise: 0, abandonne: 0, autre: 0 };
 		const parAnnee: Record<string, number> = {};
 		const historique: PointHisto[] = [];

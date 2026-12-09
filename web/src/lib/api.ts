@@ -149,7 +149,7 @@ function coordonnees(contenu: string): Coordonnees[] {
  * réponse qui n'est pas un `FeatureInfoResponse`, rejette par `Error`.
  */
 export function lireReponseWms(xml: string): EntiteWms[] {
-	if (/ServiceException/.test(xml)) {
+	if (/<(?:\w+:)?ServiceExceptionReport\b/.test(xml)) {
 		const raison = xml.match(/<(?:\w+:)?ServiceException\b[^>]*>([\s\S]*?)<\/(?:\w+:)?ServiceException>/)?.[1];
 		throw new Error(texte(raison ?? '') || 'exception WMS');
 	}

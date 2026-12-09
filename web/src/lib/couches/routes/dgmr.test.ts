@@ -35,6 +35,17 @@ describe('le client de la DGMR', () => {
 		expect(lu).toEqual({ properties: attendus, geometry: r.geometry });
 	});
 
+	it('rejette une réponse dont une date écrite ne se lit pas, plutôt que de la dater de 1970', async () => {
+		const dgmr = fauxDgmr({ enCours: [restriction(7)] });
+		const illisible: typeof fetch = async (u, i) => {
+			const r = await dgmr.fetch(u, i);
+			return new Response((await r.text()).replace(/\d{2}\.\d{2}\.\d{4}/, '2026-09-22'), r);
+		};
+		await expect(creerClientDgmr(illisible).chercher('en_cours', '1=1')).rejects.toMatchObject({
+			message: 'Réponse illisible de la DGMR : date « 2026-09-22 ».'
+		});
+	});
+
 	it('rend une ligne seule en LineString', async () => {
 		const dgmr = fauxDgmr({ aVenir: [restriction(7)] });
 		const [lu] = await creerClientDgmr(dgmr.fetch).chercher('a_venir', '1=1');

@@ -120,6 +120,9 @@ describe('la lecture d’une réponse du WMS', () => {
 		expect(lireReponseWms(xmlWms('c', []))).toEqual([]);
 		expect(() => lireReponseWms('<html>404</html>')).toThrow('réponse sans FeatureInfoResponse');
 		expect(() => lireReponseWms(EXCEPTION)).toThrow("Parameter 'layers' contains unacceptable layer names.");
+		// Une description qui cite le mot n'est pas une exception.
+		const cite = xmlWms('c', [{ champs: { OBJECTID: 1, Description: 'ServiceException' } }]);
+		expect(lireReponseWms(cite)).toEqual([{ champs: { OBJECTID: '1', Description: 'ServiceException' }, geometrie: null }]);
 	});
 });
 

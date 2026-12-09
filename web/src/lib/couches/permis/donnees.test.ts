@@ -135,6 +135,11 @@ describe('chiffres d’une commune', () => {
 			entite(8, { ETAT: 'Permis délivré', DATE_ENQUETE: du('02.03.2023') }, A_LUTRY)
 		]);
 
+	it('échoue quand le canton ne rend aucun dossier pour la commune, plutôt que de compter zéro', async () => {
+		const donnees = creerDonneesPermis({ fetch: fauxCanton([]).fetch, maintenant });
+		await expect(donnees.chiffres(PULLY)).rejects.toThrow('Le service du canton n’a rendu aucun dossier pour cette commune.');
+	});
+
 	it('compte les dossiers rattachés à la commune, par statut et par année', async () => {
 		const donnees = creerDonneesPermis({ fetch: canton().fetch, maintenant });
 

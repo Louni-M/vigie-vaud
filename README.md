@@ -139,7 +139,7 @@ publié ; la CI et la publication échouent si le site construit en contient
 
 - Client WMS partagé : [`web/src/lib/api.ts`](web/src/lib/api.ts). `GetFeatureInfo` d'un seul pixel, filtré par
   `layerDefs`, lu au format `application/vnd.esri.wms_raw_xml` (le seul qui porte la géométrie) ; une réponse pleine
-  (2000) est redécoupée par plages d'`OBJECTID`. 6 requêtes au plus en même temps, délai d'attente de 20 s, une
+  (2000) est redécoupée par plages d'`OBJECTID`. 6 requêtes au plus en même temps par source, délai d'attente de 20 s, une
   nouvelle tentative, messages d'erreur si le service ne répond pas. Le module refuse de s'exécuter hors du
   navigateur : ni la construction ni le serveur de développement n'interrogent le canton. Les noms des couches et
   les alias des champs sont dans `web/src/lib/couches/permis/champs.ts` et `web/src/lib/couches/routes/champs.ts`.
@@ -155,8 +155,10 @@ publié ; la CI et la publication échouent si le site construit en contient
 Limites du WMS cantonal, mesurées le 9 décembre 2026 (ADR 0019) :
 
 - Une réponse compte au plus 2000 entités, sans ordre ni pagination : d'où le redécoupage par `OBJECTID`.
-- Le pixel touche les entités à 3,5 fois son côté de son centre : le pixel d'une emprise est carré et plus petit
-  qu'elle, et le site garde ensuite ce qui est dans l'emprise.
+- Le pixel touche les entités à 3 fois son côté de son coin nord-ouest : le pixel d'une emprise est carré, d'un
+  cinquième de sa plus grande dimension, coin nord-ouest au centre, et le site garde ensuite ce qui est dans
+  l'emprise.
+- La sonde CAMAC du cron demande 2000 dossiers (`au_moins`) : si le plafond baisse, la source passe en panne.
 - Une clause `layerDefs` que le serveur refuse rend une réponse vide, sans erreur.
 - Les champs sont sous leurs alias (« N° CAMAC », « Date de début »), une valeur vide s'écrit « Null », et les dates
   de la DGMR sont du texte.

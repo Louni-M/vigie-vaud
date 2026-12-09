@@ -20,9 +20,13 @@ Le site lit donc les deux sources sur ce WMS, toujours depuis le navigateur du v
 DCG 8401) :
 
 - **`GetFeatureInfo` d'un seul pixel.** Le pixel (`WIDTH=HEIGHT=1`) couvre tout le canton, ou l'emprise voulue. Le
-  serveur touche les entités à 3,5 fois le côté du pixel de son centre (le plus grand côté d'un pixel non carré) : le
-  pixel d'une emprise est carré, de côté le tiers de sa demi-largeur, et le site garde ensuite ce qui est dans
-  l'emprise. L'échelle limite de la couche (1:9 449) ne s'applique pas à `GetFeatureInfo`.
+  serveur touche les entités à 3 fois le côté du pixel de son coin nord-ouest, dans les quatre directions (le plus
+  grand côté d'un pixel non carré). Le pixel d'une emprise est donc carré, de côté le cinquième de sa plus grande
+  dimension, coin nord-ouest au centre de l'emprise : la zone touchée s'étend à 0,6 fois cette dimension de part et
+  d'autre du centre, et le site garde ensuite ce qui est dans l'emprise. Une première mesure, qui lisait 3,5 côtés
+  depuis le centre, tronquait le douzième est et sud des communes (Ollon perdait deux dossiers) ; la portée a été
+  remesurée par rapport au coin (de −2,99 à +2,99 côtés en x, de −2,90 à +2,81 en y). L'échelle limite de la couche
+  (1:9 449) ne s'applique pas à `GetFeatureInfo`.
 - **Filtre `layerDefs`.** Le paramètre `layerDefs={"<couche>":"<clause>"}` filtre côté serveur, sur les noms de
   champs (`NO_CAMAC IN (…)`, `SUBSTRING(DATE_ENQUETE FROM 10 FOR 4) = '2025'`, `DATE_DEBUT >= DATE '…'`). Une clause
   que le serveur refuse rend une réponse vide, sans erreur.
@@ -33,14 +37,18 @@ DCG 8401) :
   comme de l'UTC, comme l'API REST les rendait.
 - **Plafond de 2000, sans pagination.** Une réponse compte au plus 2000 entités, sans ordre ni décalage. Une
   réponse pleine est écartée, et son intervalle d'`OBJECTID` coupé en deux à la médiane des `OBJECTID` reçus,
-  jusqu'à ce qu'aucune réponse gardée ne soit pleine : aucune liste n'est tronquée en silence.
+  jusqu'à ce qu'aucune réponse gardée ne soit pleine : aucune liste n'est tronquée en silence, tant que le plafond
+  reste à 2000. La sonde CAMAC du cron demande 2000 dossiers (`au_moins`) : si le serveur en rend moins, le plafond
+  a baissé et la source passe en panne.
 - **Les couches du WMS** : `vd.demande_permis_construire` (Permis), `vd.circulation_restriction_actuelle` et
   `vd.circulation_restriction_future` (Routes, en cours et à venir). Les sondes de `sources.json` y lisent une entité
   en GeoJSON (`application/geo+json`, champs sous leurs alias dans `properties`), que le cron sait déjà lire.
 - **Une clause refusée ne passe pas pour une liste vide.** Les sondes filtrent sur les noms de champs que le site
   emploie (`ETAT`, `DATE_ENQUETE`, `NO_CAMAC`, `DATE_DEBUT`) : un champ renommé rend leur réponse vide, et la source
   passe en panne. Côté site, des dossiers en cours vides sont un échec de lecture (la source devient
-  « indisponible »), puisque le canton en compte toujours des centaines.
+  « indisponible »), puisque le canton en compte toujours des centaines ; de même les chiffres d'une commune, et une
+  date de la DGMR écrite sous une autre forme rejette la réponse plutôt que de dater la restriction de 1970. Les
+  restrictions et les chiffres d'une commune demandent `1=1`, une clause que le serveur ne peut pas refuser.
 
 Les noms des deux sources dans `sources.json` (« Permis CAMAC (MapServer/537) », « Restrictions de circulation DGMR
 (MapServer/596 et 595) ») ne changent pas dans ce changement : le cron retrouve l'issue `panne-source` ouverte par
@@ -49,12 +57,19 @@ son titre, qui les contient, et doit pouvoir la fermer au retour des sources.
 ## Conséquences
 
 - Les dossiers en cours (environ 2500) arrivent en trois requêtes ; une année d'historique (environ 3600 dossiers)
-  en trois à cinq. Le WMS rend tous les champs, description comprise : un point de l'historique pèse plus qu'avec
-  `outFields`, et les chiffres d'une grande commune (Lausanne) chargent plusieurs mégaoctets compressés.
+  en trois à sept. Le WMS rend tous les champs, description comprise : une réponse pleine pèse 4,4 Mo de XML (220 Ko
+  compressés), et une réponse pleine est relue en deux moitiés. Les chiffres de Lausanne demandent une quarantaine
+  de requêtes et environ 150 Mo de XML à lire dans le navigateur (9 à 11 s sur une bonne ligne, mesuré par la revue
+  du 9 décembre 2026). Pistes si c'est trop lourd : découper d'avance par date ce qui dépasse 2000, lire les réponses
+  hors du fil principal.
 - Le site ne peut plus compter sans charger (`returnCountOnly`) ni choisir ses champs.
-- La tolérance de 3,5 pixels et le plafond de 2000 sont des réglages du serveur, mesurés, pas documentés. Si le
-  plafond baissait, une réponse pleine passerait pour complète ; si la tolérance baissait, les chiffres d'une commune
-  perdraient ses bords. Les sondes ne le voient pas : à remesurer si les nombres changent sans raison.
+- La portée de 3 pixels et le plafond de 2000 sont des réglages du serveur, mesurés, pas documentés. Un plafond plus
+  bas met la sonde CAMAC en panne ; une portée plus courte ferait perdre leurs bords aux chiffres d'une commune sans
+  que rien ne le voie : à remesurer si les nombres changent sans raison.
+- Les sondes lisent le GeoJSON de la couche des permis et de celle des restrictions en cours. Si le canton retirait
+  le format `application/vnd.esri.wms_raw_xml` ou la couche des restrictions à venir, le site dirait la source
+  indisponible, mais le cron n'ouvrirait pas d'issue.
+- Les 6 requêtes simultanées au plus le sont par source : Permis et Routes ont chacune leur file.
 - Si le canton fermait aussi le WMS, il ne resterait que le portail à jeton ou une demande d'accès à la DCG.
 
 ## Considered Options
