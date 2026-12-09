@@ -4,6 +4,7 @@ import { entite, fauxCanton } from '../tests/faux-canton.js';
 import { DONNEES, GENERE, fauxDepotConseils, indexConseils, ligneObjet } from '../tests/faux-conseils.js';
 import { fauxDgmr } from '../tests/faux-dgmr.js';
 import { margeDuPanneau } from '../src/lib/socle/marge.js';
+import { COUCHE_PERMIS } from '../src/lib/couches/permis/champs.js';
 
 /*
  * Banc d'essai de la suite Playwright : chaque page parle à des services factices, interceptés dans le navigateur
@@ -107,9 +108,10 @@ async function installerServices(context: BrowserContext) {
 	await context.route('https://api3.geo.admin.ch/rest/services/api/SearchServer?**', (r) =>
 		r.fulfill({ ...json(LIEUX), headers: CORS })
 	);
-	// Service du canton : permis CAMAC (537), restrictions de la DGMR en cours (596) et à venir (595).
-	await context.route(/^https:\/\/www\.ogc\.vd\.ch\/.*\/MapServer\/537\/query/, (r) => servir(r, canton.fetch));
-	await context.route(/^https:\/\/www\.ogc\.vd\.ch\/.*\/MapServer\/59[56]\/query/, (r) => servir(r, dgmr.fetch));
+	// WMS du canton : la couche des permis (CAMAC) au faux canton, les restrictions en cours et à venir à la DGMR.
+	await context.route(/^https:\/\/www\.ogc\.vd\.ch\/.*\/WMSServer\?/, (r) =>
+		servir(r, new URL(r.request().url()).searchParams.get('LAYERS') === COUCHE_PERMIS ? canton.fetch : dgmr.fetch)
+	);
 	// Dépôt de données : l'index des trois conseils couverts, l'Objet du Grand Conseil, des états sans rien ; tout
 	// autre fichier est absent (404).
 	await context.route(`${DEPOT_DONNEES}/**`, (r) =>

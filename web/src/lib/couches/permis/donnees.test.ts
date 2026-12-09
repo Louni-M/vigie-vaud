@@ -291,8 +291,8 @@ describe('état de la source CAMAC', () => {
 			await vi.advanceTimersByTimeAsync(60_000);
 			await rejet;
 
-			// Comptage et première page partent ensemble : deux appels au canton par tentative.
-			expect(appels.mock.calls.filter(([url]) => String(url).includes('/MapServer/537/'))).toHaveLength(4);
+			// Un appel au WMS par tentative : la première, et la seule nouvelle tentative.
+			expect(appels.mock.calls.filter(([url]) => String(url).includes('/WMSServer'))).toHaveLength(2);
 		});
 
 		it('« Réessayer » recharge les dossiers en cours et lève l’erreur', async () => {

@@ -11,7 +11,7 @@ const maintenant = () => new Date('2026-10-18T10:00:00Z');
 const ids = (rs: { id: number }[]) => rs.map((r) => r.id);
 
 describe('restrictions en cours et à venir', () => {
-	it('réunit l’en cours (596) et l’à venir (595), chacune dans l’état de son origine', async () => {
+	it('réunit l’en cours et l’à venir, chacune dans l’état de son origine', async () => {
 		const dgmr = fauxDgmr({ enCours: [restriction(3), restriction(1)], aVenir: [restriction(2)] });
 		const routes = creerDonneesRoutes({ fetch: dgmr.fetch, maintenant });
 
@@ -25,7 +25,7 @@ describe('restrictions en cours et à venir', () => {
 		expect(routes.restrictions).toEqual(restrictions);
 	});
 
-	it('ne garde qu’une fois, en cours, une restriction passée de la 595 à la 596 entre les deux requêtes', async () => {
+	it('ne garde qu’une fois, en cours, une restriction passée de l’à venir à l’en cours entre les deux requêtes', async () => {
 		const dgmr = fauxDgmr({ enCours: [restriction(1)], aVenir: [restriction(1), restriction(2)] });
 		const routes = creerDonneesRoutes({ fetch: dgmr.fetch, maintenant });
 
@@ -109,16 +109,16 @@ describe('restrictions en cours et à venir', () => {
 });
 
 describe('requêtes à la DGMR', () => {
-	it('demande la 596 et la 595 une seule fois par visite, pour tous les usages', async () => {
+	it('demande l’en cours et l’à venir une seule fois par visite, pour tous les usages', async () => {
 		const dgmr = fauxDgmr({ enCours: [restriction(1)], aVenir: [restriction(2)] });
 		const routes = creerDonneesRoutes({ fetch: dgmr.fetch, maintenant });
 
 		await Promise.all([routes.charger(), routes.charger()]);
 		await routes.charger();
 
-		expect(dgmr.requetes.map((q) => [q.numero, q.where]).sort()).toEqual([
-			[595, '1=1'],
-			[596, '1=1']
+		expect(dgmr.requetes.map((q) => [q.etat, q.where]).sort()).toEqual([
+			['a_venir', '1=1'],
+			['en_cours', '1=1']
 		]);
 	});
 
@@ -128,13 +128,13 @@ describe('requêtes à la DGMR', () => {
 
 		await routes.charger();
 
-		for (const { parametres: p } of dgmr.requetes) {
-			for (const cle of ['geometry', 'geometryType', 'spatialRel', 'inSR']) expect(p.has(cle)).toBe(false);
-			expect(p.get('outSR')).toBe('4326');
-		}
+		// Le même pixel pour toute visite, quelle que soit la zone affichée : celui du canton, en longitude et latitude.
+		const pixels = new Set(dgmr.requetes.map((q) => q.demande.parametres.get('BBOX')));
+		expect(pixels).toEqual(new Set(['5.9,46.1,7.3,47']));
+		for (const { demande: d } of dgmr.requetes) expect(d.parametres.get('CRS')).toBe('CRS:84');
 	});
 
-	it('suit la pagination au-delà de 2000 restrictions', async () => {
+	it('redécoupe les réponses pleines jusqu’à n’en garder aucune, au-delà de 2000 restrictions', async () => {
 		const beaucoup: RestrictionDgmr[] = Array.from({ length: 4500 }, (_, i) => restriction(i + 1));
 		const dgmr = fauxDgmr({ enCours: beaucoup, aVenir: [restriction(5000)] });
 		const routes = creerDonneesRoutes({ fetch: dgmr.fetch, maintenant });
@@ -143,7 +143,8 @@ describe('requêtes à la DGMR', () => {
 
 		expect(restrictions).toHaveLength(4501);
 		expect(new Set(ids(restrictions)).size).toBe(4501);
-		expect(dgmr.requetes.filter((q) => q.numero === 596)).toHaveLength(3);
+		// 4500 : pleine, puis deux moitiés de 2250, pleines, puis quatre quarts.
+		expect(dgmr.requetes.filter((q) => q.etat === 'en_cours')).toHaveLength(7);
 	});
 });
 
@@ -211,9 +212,9 @@ describe('état de la source DGMR', () => {
 			expect(routes.source.erreur).toBeNull();
 		});
 
-		it('met la source en erreur quand seule la 595 est en panne, et garde l’en cours', async () => {
+		it('met la source en erreur quand seul l’à venir est en panne, et garde l’en cours', async () => {
 			const dgmr = fauxDgmr({ enCours: [restriction(1)], aVenir: [restriction(2)] });
-			dgmr.panne(500, 595);
+			dgmr.panne(500, 'a_venir');
 			const routes = creerDonneesRoutes({ fetch: dgmr.fetch, maintenant });
 
 			const rejet = expect(routes.charger()).rejects.toThrow();
@@ -226,7 +227,7 @@ describe('état de la source DGMR', () => {
 
 		it('« Réessayer » lève l’erreur et ne redemande que l’état manqué', async () => {
 			const dgmr = fauxDgmr({ enCours: [restriction(1)], aVenir: [restriction(2)] });
-			dgmr.panne(500, 595);
+			dgmr.panne(500, 'a_venir');
 			const routes = creerDonneesRoutes({ fetch: dgmr.fetch, maintenant });
 			routes.charger().catch(() => {});
 			await vi.advanceTimersByTimeAsync(6_000);
@@ -242,7 +243,7 @@ describe('état de la source DGMR', () => {
 				[1, 'en_cours'],
 				[2, 'a_venir']
 			]);
-			expect(dgmr.requetes.map((q) => q.numero)).toEqual([595]);
+			expect(dgmr.requetes.map((q) => q.etat)).toEqual(['a_venir']);
 			expect(routes.source.erreur).toBeNull();
 		});
 
@@ -335,7 +336,7 @@ describe('rattachement aux communes', () => {
 		try {
 			const { creerDonneesRoutes } = await import('./donnees.svelte.js');
 			const dgmr = fauxDgmr({ enCours: [restriction(1)], aVenir: [restriction(2, {}, [[6.71, 46.5], [6.72, 46.5]])] });
-			dgmr.panne(500, 595);
+			dgmr.panne(500, 'a_venir');
 			const routes = creerDonneesRoutes({ fetch: dgmr.fetch, maintenant });
 			routes.charger().catch(() => {});
 			await vi.advanceTimersByTimeAsync(6_000);
@@ -391,7 +392,7 @@ describe('une restriction par son OBJECTID', () => {
 		expect(dgmr.requetes).toHaveLength(avant);
 	});
 
-	it('demande une restriction pas encore chargée par son OBJECTID à la 596 et à la 595, sans tout charger', async () => {
+	it('demande une restriction pas encore chargée par son OBJECTID à l’en cours et à l’à venir, sans tout charger', async () => {
 		const creer = await neuf();
 		const dgmr = fauxDgmr({ enCours: [restriction(1)], aVenir: [restriction(2, {}, [[6.71, 46.5], [6.72, 46.5]])] });
 		const routes = creer({ fetch: dgmr.fetch, maintenant });
@@ -400,9 +401,9 @@ describe('une restriction par son OBJECTID', () => {
 
 		expect(r).toMatchObject({ id: 2, etat: 'a_venir' });
 		expect(communes(r)).toEqual(['lutry']);
-		expect(dgmr.requetes.map((q) => [q.numero, q.where]).sort()).toEqual([
-			[595, 'OBJECTID IN (2)'],
-			[596, 'OBJECTID IN (2)']
+		expect(dgmr.requetes.map((q) => [q.etat, q.where]).sort()).toEqual([
+			['a_venir', 'OBJECTID IN (2)'],
+			['en_cours', 'OBJECTID IN (2)']
 		]);
 		expect(routes.restrictions).toEqual([]);
 	});
@@ -426,10 +427,10 @@ describe('une restriction par son OBJECTID', () => {
 		expect(await routes.restriction(5031)).toBeNull();
 	});
 
-	it('rejette quand la DGMR est injoignable, même pour la seule 595', async () => {
+	it('rejette quand la DGMR est injoignable, même pour le seul à venir', async () => {
 		const creer = await neuf();
 		const dgmr = fauxDgmr({ enCours: [restriction(1)] });
-		dgmr.horsLigne(true, 595);
+		dgmr.horsLigne(true, 'a_venir');
 		const routes = creer({ fetch: dgmr.fetch, maintenant });
 
 		await expect(routes.restriction(1)).rejects.toThrow();
@@ -442,7 +443,7 @@ describe('une restriction par son OBJECTID', () => {
 			vi.stubGlobal('navigator', { onLine: true });
 			const creer = await neuf();
 			const dgmr = fauxDgmr({ enCours: [restriction(1)] });
-			dgmr.panne(503, 596);
+			dgmr.panne(503, 'en_cours');
 			const routes = creer({ fetch: dgmr.fetch, maintenant });
 
 			await expect(routes.restriction(1)).rejects.toThrow();

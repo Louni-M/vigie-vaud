@@ -90,7 +90,7 @@ test.describe('sur bureau', { tag: '@bureau' }, () => {
 	});
 
 	test('une source en échec rend sa ligne indisponible, et sa rubrique propose de réessayer', async ({ page }) => {
-		await page.route(/MapServer\/537\/query/, (r) => r.fulfill({ status: 500, body: '' }));
+		await page.route(/WMSServer\?.*LAYERS=vd\.demande_permis_construire/, (r) => r.fulfill({ status: 500, body: '' }));
 		await arriver(page, '/');
 		await expect(ligne(page, 'Permis de construire')).toContainText('indisponible', { timeout: 20_000 });
 		await expect(ligne(page, 'Conseils communaux')).toContainText('communes suivies');

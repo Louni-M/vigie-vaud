@@ -111,35 +111,72 @@ def test_la_dgmr_est_une_source_direct_du_canton_sans_rediffusion_avec_ses_limit
     assert dgmr.limites == "surtout les routes cantonales ; les routes communales n'y figurent pas toujours"
 
 
-def test_la_sonde_de_la_dgmr_lit_une_restriction_en_cours_et_ses_11_champs():
+WMS = "https://www.ogc.vd.ch/public/services/OGC/wmsVD/MapServer/WMSServer"
+
+
+def _demande_wms(couche: str) -> dict[str, str]:
+    """La demande `GetFeatureInfo` d'une sonde du WMS : un seul pixel sur tout le canton, une seule entité, en GeoJSON
+    (champs sous leurs alias dans `properties`), sans filtre."""
+    return {
+        "SERVICE": "WMS",
+        "VERSION": "1.3.0",
+        "REQUEST": "GetFeatureInfo",
+        "LAYERS": couche,
+        "QUERY_LAYERS": couche,
+        "STYLES": "",
+        "CRS": "CRS:84",
+        "BBOX": "5.9,46.1,7.3,47",
+        "WIDTH": "1",
+        "HEIGHT": "1",
+        "I": "0",
+        "J": "0",
+        "INFO_FORMAT": "application/geo+json",
+        "FEATURE_COUNT": "1",
+        "layerDefs": json.dumps({couche: "1=1"}, separators=(",", ":")),
+    }
+
+
+def test_la_sonde_de_la_camac_lit_un_dossier_et_ses_9_champs_sur_le_wms():
+    fichier = lire_sources(RACINE / "sources.json")
+
+    (sonde,) = [s.sonde for s in fichier.sources if s.id == "camac-permis"]
+    url = urlsplit(str(sonde.url))
+    assert f"{url.scheme}://{url.netloc}{url.path}" == WMS
+    assert dict(parse_qsl(url.query, keep_blank_values=True)) == _demande_wms("vd.demande_permis_construire")
+    assert sonde.champs == [
+        "N° CAMAC",
+        "N° FAO",
+        "Date enquête",
+        "Nature",
+        "Description",
+        "Décision communale",
+        "Date décision",
+        "Avis d’enquête",
+        "Statut demande",
+    ]
+    assert (sonde.delai, sonde.enregistrements, sonde.jamais_vide) == (20, "features", True)
+
+
+def test_la_sonde_de_la_dgmr_lit_une_restriction_en_cours_et_ses_11_champs_sur_le_wms():
     fichier = lire_sources(RACINE / "sources.json")
 
     (sonde,) = [s.sonde for s in fichier.sources if s.id == "dgmr-restrictions"]
     url = urlsplit(str(sonde.url))
-    assert f"{url.scheme}://{url.netloc}{url.path}" == (
-        "https://www.ogc.vd.ch/public/rest/services/OGC/wmsVD/MapServer/596/query"
-    )
-    champs = [
+    assert f"{url.scheme}://{url.netloc}{url.path}" == WMS
+    assert dict(parse_qsl(url.query, keep_blank_values=True)) == _demande_wms("vd.circulation_restriction_actuelle")
+    assert sonde.champs == [
         "OBJECTID",
-        "NOM",
-        "RESTRICTION",
-        "RHRC",
-        "DATE_DEBUT",
-        "DATE_FIN",
-        "HEURE_DEBUT",
-        "HEURE_FIN",
-        "WEEK_END",
-        "TYPE",
-        "REMARQUE",
+        "Nom / Description",
+        "Restriction",
+        "N° RHRC",
+        "Date de début",
+        "Date de fin",
+        "Heure de début",
+        "Heure de fin",
+        "Fermeture durant le week-end",
+        "Type travaux / manifestation",
+        "Remarque",
     ]
-    assert dict(parse_qsl(url.query)) == {
-        "where": "1=1",
-        "outFields": ",".join(champs),
-        "returnGeometry": "false",
-        "resultRecordCount": "1",
-        "f": "json",
-    }
-    assert sonde.champs == champs
     assert (sonde.delai, sonde.enregistrements, sonde.jamais_vide) == (20, "features", True)
 
 

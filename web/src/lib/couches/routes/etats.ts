@@ -3,7 +3,7 @@
  * pures et les composants l'importent sans charger le module de données.
  */
 
-/** En cours si la restriction vient de la 596, à venir si elle vient de la 595 : le site ne le recalcule pas. */
+/** En cours ou à venir selon la couche du WMS d'où vient la restriction : le site ne le recalcule pas. */
 export type EtatRestriction = 'en_cours' | 'a_venir';
 
 /**

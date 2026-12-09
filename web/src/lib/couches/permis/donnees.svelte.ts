@@ -11,7 +11,7 @@ import { couchePermis } from './index.js';
 
 /**
  * Module de données de la couche Permis, partagé par ses composants : dossiers CAMAC lus en direct sur
- * le service du canton depuis le navigateur. Les conversions reprennent `normalize` du script de la version
+ * le WMS du canton depuis le navigateur (`api.ts`). Les conversions reprennent `normalize` du script de la version
  * hébergée (étiquette `chantiers-hebergee`).
  */
 
@@ -94,8 +94,6 @@ function versDossier(e: Entite, r: Rattachement): Dossier {
 
 /** N° au plus par requête de fiches. */
 const LOT = 300;
-const CHAMPS_DOSSIER = 'NO_CAMAC,NO_FAO,DATE_ENQUETE,NATURE,DESCRIPTION,DECISION_COMMUNALE,DATE_DECISION,URL,ETAT';
-const CHAMPS_POINT = 'NO_CAMAC,ETAT,NATURE,DATE_ENQUETE';
 
 /* ---- Module de données ---- */
 
@@ -175,7 +173,7 @@ export function creerDonneesPermis({ fetch: f, maintenant = () => new Date() }: 
 	}
 
 	async function dossiers(q: Requete): Promise<Dossier[]> {
-		const [entites, r] = await Promise.all([canton.chercher({ outFields: CHAMPS_DOSSIER, ...q }), getRattachement(f)]);
+		const [entites, r] = await Promise.all([canton.chercher(q), getRattachement(f)]);
 		return entites.map((e) => versDossier(e, r));
 	}
 
@@ -245,7 +243,7 @@ export function creerDonneesPermis({ fetch: f, maintenant = () => new Date() }: 
 			histoEnCours++;
 			chargements.push(
 				canton
-					.chercher({ where: `${ANNEE_SQL} = '${a}'`, outFields: CHAMPS_POINT })
+					.chercher({ where: `${ANNEE_SQL} = '${a}'` })
 					.then(
 						(es) => (histo = histo.concat(es.map(versPoint))),
 						() => {
@@ -267,7 +265,6 @@ export function creerDonneesPermis({ fetch: f, maintenant = () => new Date() }: 
 			Promise.all([
 				canton.chercher({
 					where: '1=1',
-					outFields: CHAMPS_POINT,
 					enveloppe: [w - MARGE, s - MARGE, e + MARGE, n + MARGE]
 				}),
 				getRattachement(f)
