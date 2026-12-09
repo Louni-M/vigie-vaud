@@ -215,6 +215,23 @@ describe('dossiers en cours', () => {
 });
 
 describe('état de la source CAMAC', () => {
+	it('met la source en erreur quand le canton ne rend aucun dossier en cours, comme pour une clause refusée', async () => {
+		vi.useFakeTimers();
+		try {
+			const canton = fauxCanton([entite(1, { ETAT: 'Réalisé' })]);
+			const donnees = creerDonneesPermis({ fetch: canton.fetch, maintenant });
+
+			const rejet = expect(donnees.chargerActifs()).rejects.toThrow('Le service du canton n’a rendu aucun dossier en cours.');
+			await vi.advanceTimersByTimeAsync(60_000);
+			await rejet;
+
+			expect(donnees.source.erreur).toBe('indisponible');
+			expect(donnees.actifs).toEqual([]);
+		} finally {
+			vi.useRealTimers();
+		}
+	});
+
 	it('date la dernière consultation réussie', async () => {
 		let heure = new Date('2026-10-14T10:00:00Z');
 		const donnees = creerDonneesPermis({ fetch: fauxCanton([entite(1)]).fetch, maintenant: () => heure });

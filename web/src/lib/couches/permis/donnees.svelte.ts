@@ -1,4 +1,4 @@
-import { causeEchec, creerClientCanton, retenterUneFois, sql, type Entite, type Requete } from '#lib/api.js';
+import { causeEchec, creerClientCanton, ErreurApi, retenterUneFois, sql, type Entite, type Requete } from '#lib/api.js';
 import { memoPromesse } from '#lib/chargement.js';
 import { inscrireEtat, type CauseEchec, type EtatSourceExecution } from '#lib/fraicheur.js';
 import { getRattachement, type Rattachement } from '#lib/socle/communes.js';
@@ -190,9 +190,19 @@ export function creerDonneesPermis({ fetch: f, maintenant = () => new Date() }: 
 	let actifs = $state.raw<Dossier[]>([]);
 	/** Le chargement des dossiers en cours, une fois par visite s'il réussit ; un échec est redemandé. */
 	const chargementActifs = memoPromesse<void>();
+	/**
+	 * Les dossiers en cours, jamais vides : le canton en compte toujours des centaines, et le WMS rend une réponse vide,
+	 * sans erreur, quand il refuse la clause (un champ renommé). Vide, la lecture échoue donc, plutôt que de laisser
+	 * le compte de la rubrique en chargement.
+	 */
+	const enCours = async () => {
+		const ds = await dossiers({ where: EN_COURS_SQL });
+		if (!ds.length) throw new ErreurApi('Le service du canton n’a rendu aucun dossier en cours.');
+		return ds;
+	};
 	const chargerActifs = (): Promise<Dossier[]> =>
 		chargementActifs(undefined, () =>
-			charge(() => dossiers({ where: EN_COURS_SQL })).then((ds) => {
+			charge(enCours).then((ds) => {
 				const r = ds
 					.filter((d) => d.statut === 'enquete' || (d.debut ?? '') >= LIMITE_PROCEDURE)
 					.sort((a, b) => a.id - b.id);

@@ -114,9 +114,10 @@ def test_la_dgmr_est_une_source_direct_du_canton_sans_rediffusion_avec_ses_limit
 WMS = "https://www.ogc.vd.ch/public/services/OGC/wmsVD/MapServer/WMSServer"
 
 
-def _demande_wms(couche: str) -> dict[str, str]:
+def _demande_wms(couche: str, clause: str) -> dict[str, str]:
     """La demande `GetFeatureInfo` d'une sonde du WMS : un seul pixel sur tout le canton, une seule entité, en GeoJSON
-    (champs sous leurs alias dans `properties`), sans filtre."""
+    (champs sous leurs alias dans `properties`), filtrée par une clause sur les noms des champs que le site filtre. Le
+    WMS rend une réponse vide quand il refuse la clause : un champ renommé met donc la source en panne."""
     return {
         "SERVICE": "WMS",
         "VERSION": "1.3.0",
@@ -132,7 +133,7 @@ def _demande_wms(couche: str) -> dict[str, str]:
         "J": "0",
         "INFO_FORMAT": "application/geo+json",
         "FEATURE_COUNT": "1",
-        "layerDefs": json.dumps({couche: "1=1"}, separators=(",", ":")),
+        "layerDefs": json.dumps({couche: clause}, separators=(",", ":"), ensure_ascii=False),
     }
 
 
@@ -142,7 +143,10 @@ def test_la_sonde_de_la_camac_lit_un_dossier_et_ses_9_champs_sur_le_wms():
     (sonde,) = [s.sonde for s in fichier.sources if s.id == "camac-permis"]
     url = urlsplit(str(sonde.url))
     assert f"{url.scheme}://{url.netloc}{url.path}" == WMS
-    assert dict(parse_qsl(url.query, keep_blank_values=True)) == _demande_wms("vd.demande_permis_construire")
+    assert dict(parse_qsl(url.query, keep_blank_values=True)) == _demande_wms(
+        "vd.demande_permis_construire",
+        "ETAT = 'Enquête publique en cours' AND SUBSTRING(DATE_ENQUETE FROM 10 FOR 4) >= '2000' AND NO_CAMAC > 0",
+    )
     assert sonde.champs == [
         "N° CAMAC",
         "N° FAO",
@@ -163,7 +167,9 @@ def test_la_sonde_de_la_dgmr_lit_une_restriction_en_cours_et_ses_11_champs_sur_l
     (sonde,) = [s.sonde for s in fichier.sources if s.id == "dgmr-restrictions"]
     url = urlsplit(str(sonde.url))
     assert f"{url.scheme}://{url.netloc}{url.path}" == WMS
-    assert dict(parse_qsl(url.query, keep_blank_values=True)) == _demande_wms("vd.circulation_restriction_actuelle")
+    assert dict(parse_qsl(url.query, keep_blank_values=True)) == _demande_wms(
+        "vd.circulation_restriction_actuelle", "OBJECTID > 0 AND DATE_DEBUT >= DATE '2000-01-01'"
+    )
     assert sonde.champs == [
         "OBJECTID",
         "Nom / Description",

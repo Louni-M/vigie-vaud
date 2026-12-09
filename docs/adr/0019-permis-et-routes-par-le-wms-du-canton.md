@@ -37,6 +37,10 @@ DCG 8401) :
 - **Les couches du WMS** : `vd.demande_permis_construire` (Permis), `vd.circulation_restriction_actuelle` et
   `vd.circulation_restriction_future` (Routes, en cours et à venir). Les sondes de `sources.json` y lisent une entité
   en GeoJSON (`application/geo+json`, champs sous leurs alias dans `properties`), que le cron sait déjà lire.
+- **Une clause refusée ne passe pas pour une liste vide.** Les sondes filtrent sur les noms de champs que le site
+  emploie (`ETAT`, `DATE_ENQUETE`, `NO_CAMAC`, `DATE_DEBUT`) : un champ renommé rend leur réponse vide, et la source
+  passe en panne. Côté site, des dossiers en cours vides sont un échec de lecture (la source devient
+  « indisponible »), puisque le canton en compte toujours des centaines.
 
 Les noms des deux sources dans `sources.json` (« Permis CAMAC (MapServer/537) », « Restrictions de circulation DGMR
 (MapServer/596 et 595) ») ne changent pas dans ce changement : le cron retrouve l'issue `panne-source` ouverte par
