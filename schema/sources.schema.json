@@ -403,6 +403,19 @@
           "default": false,
           "description": "Une réponse sans enregistrement compte comme un échec.",
           "type": "boolean"
+        },
+        "au_moins": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Enregistrements que doit compter une réponse non vide : moins compte comme un échec. Pour un service qui tronque ses réponses sans le dire, la sonde demande autant d'enregistrements que son plafond : si le plafond baisse, la sonde échoue."
         }
       },
       "required": [

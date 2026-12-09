@@ -27,11 +27,13 @@ export const WMS = 'https://www.ogc.vd.ch/public/services/OGC/wmsVD/MapServer/WM
  */
 export const PLEIN = 2000;
 /**
- * Le pixel interrogé touche les entités à 3,5 fois son côté de son centre (mesuré le 9 décembre 2026, sur le plus
- * grand côté d'un pixel non carré). Le pixel d'une emprise est donc carré, de côté le tiers de sa demi-largeur : la
- * zone touchée la déborde d'un sixième, et le client garde ensuite ce qui est dans l'emprise.
+ * Le pixel interrogé touche les entités à 3 fois son côté de son coin nord-ouest, vers l'est comme vers l'ouest, le
+ * nord comme le sud (mesuré le 9 décembre 2026, sur le plus grand côté d'un pixel non carré). Le pixel d'une emprise
+ * est donc carré, de côté le cinquième de sa plus grande dimension, et son coin nord-ouest est au centre de
+ * l'emprise : la zone touchée s'étend à 0,6 fois cette dimension de chaque côté du centre, soit un cinquième de marge
+ * sur la moitié qu'il faut couvrir. Le client garde ensuite ce qui est dans l'emprise.
  */
-const COTE_PAR_DEMI_LARGEUR = 1 / 3;
+const COTE_PAR_DIMENSION = 1 / 5;
 /** Le pixel qui couvre tout le canton, en WGS84 [ouest, sud, est, nord], marge comprise. */
 const CANTON: Emprise = [5.9, 46.1, 7.3, 47.0];
 /** Requêtes simultanées au plus vers le canton : par politesse, et les navigateurs en limitent le nombre. */
@@ -99,11 +101,11 @@ export function adresseWms(couche: string, where: string, emprise?: Emprise, nom
 	return `${WMS}?${p}`;
 }
 
-/** Le pixel carré dont la zone touchée couvre `emprise` (voir `COTE_PAR_DEMI_LARGEUR`). */
+/** Le pixel carré dont la zone touchée couvre `emprise` : son coin nord-ouest au centre (voir `COTE_PAR_DIMENSION`). */
 export function pixelCarre([w, s, e, n]: Emprise): Emprise {
-	const demi = (Math.max(e - w, n - s) / 2) * COTE_PAR_DEMI_LARGEUR / 2;
+	const cote = Math.max(e - w, n - s) * COTE_PAR_DIMENSION;
 	const [x, y] = [(w + e) / 2, (s + n) / 2];
-	return [x - demi, y - demi, x + demi, y + demi];
+	return [x, y - cote, x + cote, y];
 }
 
 /* ---- La lecture d'une réponse ---- */
@@ -125,9 +127,9 @@ function texte(contenu: string): string {
 		.map((m) =>
 			m.startsWith('<![CDATA[')
 				? m.slice(9, -3)
-				: m.replace(/&(#x[\da-f]+|#\d+|\w+);/gi, (tout, e: string) =>
+				: m.replace(/&(#x[\da-fA-F]+|#\d+|\w+);/g, (tout, e: string) =>
 						e[0] === '#'
-							? String.fromCodePoint(Number(e[1] === 'x' || e[1] === 'X' ? `0${e.slice(1)}` : e.slice(1)))
+							? String.fromCodePoint(Number(e[1] === 'x' ? `0${e.slice(1)}` : e.slice(1)))
 							: (ENTITES_XML[e] ?? tout)
 					)
 		)

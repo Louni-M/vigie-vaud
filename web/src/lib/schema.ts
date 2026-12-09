@@ -686,6 +686,10 @@ export interface Sonde {
 	 * Une réponse sans enregistrement compte comme un échec.
 	 */
 	jamais_vide?: boolean;
+	/**
+	 * Enregistrements que doit compter une réponse non vide : moins compte comme un échec. Pour un service qui tronque ses réponses sans le dire, la sonde demande autant d'enregistrements que son plafond : si le plafond baisse, la sonde échoue.
+	 */
+	au_moins?: number | null;
 }
 /**
  * Un conseil importé par le cron : exposé par OpenParlData, ou lu sur le site de sa commune quand la source a un

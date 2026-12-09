@@ -114,7 +114,7 @@ def test_la_dgmr_est_une_source_direct_du_canton_sans_rediffusion_avec_ses_limit
 WMS = "https://www.ogc.vd.ch/public/services/OGC/wmsVD/MapServer/WMSServer"
 
 
-def _demande_wms(couche: str, clause: str) -> dict[str, str]:
+def _demande_wms(couche: str, clause: str, nombre: int = 1) -> dict[str, str]:
     """La demande `GetFeatureInfo` d'une sonde du WMS : un seul pixel sur tout le canton, une seule entité, en GeoJSON
     (champs sous leurs alias dans `properties`), filtrée par une clause sur les noms des champs que le site filtre. Le
     WMS rend une réponse vide quand il refuse la clause : un champ renommé met donc la source en panne."""
@@ -132,12 +132,14 @@ def _demande_wms(couche: str, clause: str) -> dict[str, str]:
         "I": "0",
         "J": "0",
         "INFO_FORMAT": "application/geo+json",
-        "FEATURE_COUNT": "1",
+        "FEATURE_COUNT": str(nombre),
         "layerDefs": json.dumps({couche: clause}, separators=(",", ":"), ensure_ascii=False),
     }
 
 
-def test_la_sonde_de_la_camac_lit_un_dossier_et_ses_9_champs_sur_le_wms():
+def test_la_sonde_de_la_camac_lit_2000_dossiers_et_leurs_9_champs_sur_le_wms():
+    """2000 dossiers, le plafond du WMS : une réponse plus courte dit que le plafond a baissé, et que le site, qui ne
+    redécoupe que les réponses de 2000, tronquerait ses listes sans le savoir (ADR 0019)."""
     fichier = lire_sources(RACINE / "sources.json")
 
     (sonde,) = [s.sonde for s in fichier.sources if s.id == "camac-permis"]
@@ -145,7 +147,8 @@ def test_la_sonde_de_la_camac_lit_un_dossier_et_ses_9_champs_sur_le_wms():
     assert f"{url.scheme}://{url.netloc}{url.path}" == WMS
     assert dict(parse_qsl(url.query, keep_blank_values=True)) == _demande_wms(
         "vd.demande_permis_construire",
-        "ETAT = 'Enquête publique en cours' AND SUBSTRING(DATE_ENQUETE FROM 10 FOR 4) >= '2000' AND NO_CAMAC > 0",
+        "ETAT IS NOT NULL AND SUBSTRING(DATE_ENQUETE FROM 10 FOR 4) >= '2000' AND NO_CAMAC > 0",
+        2000,
     )
     assert sonde.champs == [
         "N° CAMAC",
@@ -158,7 +161,7 @@ def test_la_sonde_de_la_camac_lit_un_dossier_et_ses_9_champs_sur_le_wms():
         "Avis d’enquête",
         "Statut demande",
     ]
-    assert (sonde.delai, sonde.enregistrements, sonde.jamais_vide) == (20, "features", True)
+    assert (sonde.delai, sonde.enregistrements, sonde.jamais_vide, sonde.au_moins) == (20, "features", True, 2000)
 
 
 def test_la_sonde_de_la_dgmr_lit_une_restriction_en_cours_et_ses_11_champs_sur_le_wms():

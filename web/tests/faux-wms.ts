@@ -5,7 +5,7 @@ import type { Emprise } from '#lib/types.js';
  * `GetFeatureInfo` du WMS et écrit sa réponse `application/vnd.esri.wms_raw_xml`, comme le vrai service le
  * 9 décembre 2026 :
  * - le filtre `layerDefs` porte la clause SQL, à laquelle le site ajoute des bornes d'`OBJECTID` ;
- * - le pixel unique touche les entités à 3,5 fois son côté de son centre ;
+ * - le pixel unique touche les entités à 3 fois son côté de son coin nord-ouest, dans les quatre directions ;
  * - une réponse compte au plus `FEATURE_COUNT` entités, et jamais plus de 2000, sans ordre ni pagination.
  *
  * Réponses fabriquées, jamais enregistrées : la norme DCG 8401 interdit de rediffuser les données CAMAC et DGMR.
@@ -13,8 +13,8 @@ import type { Emprise } from '#lib/types.js';
 
 /** Le plafond du vrai serveur (`maxRecordCount`). */
 export const PLAFOND = 2000;
-/** La zone touchée par le pixel, en multiples de son côté depuis son centre. */
-const TOLERANCE = 3.5;
+/** La zone touchée par le pixel, en multiples de son plus grand côté depuis son coin nord-ouest. */
+const PORTEE = 3;
 
 /** Une entité du faux : ses champs sous leurs alias, et sa géométrie en WGS84. */
 export interface EntiteXml {
@@ -71,8 +71,7 @@ export function lireDemande(url: URL): DemandeWms {
 	}
 	const [w, s, e, n] = (p.get('BBOX') ?? '').split(',').map(Number);
 	const cote = Math.max(e - w, n - s);
-	const [x, y] = [(w + e) / 2, (s + n) / 2];
-	const zone: Emprise = [x - TOLERANCE * cote, y - TOLERANCE * cote, x + TOLERANCE * cote, y + TOLERANCE * cote];
+	const zone: Emprise = [w - PORTEE * cote, n - PORTEE * cote, w + PORTEE * cote, n + PORTEE * cote];
 	return { couche, where, apres, jusqua, zone, nombre: Number(p.get('FEATURE_COUNT') ?? 1), parametres: p };
 }
 

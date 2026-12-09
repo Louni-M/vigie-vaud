@@ -143,6 +143,12 @@ class Sonde(Modele):
         "(OpenParlData).",
     )
     jamais_vide: bool = Field(default=False, description="Une réponse sans enregistrement compte comme un échec.")
+    au_moins: Annotated[int, Field(ge=1)] | None = Field(
+        default=None,
+        description="Enregistrements que doit compter une réponse non vide : moins compte comme un échec. Pour un "
+        "service qui tronque ses réponses sans le dire, la sonde demande autant d'enregistrements que son plafond : "
+        "si le plafond baisse, la sonde échoue.",
+    )
 
 
 DonneeConseil = TypeAliasType("DonneeConseil", Literal["objets", "preavis", "seances"])
