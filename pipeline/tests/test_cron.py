@@ -322,6 +322,15 @@ def test_chaque_cause_d_echec_donne_son_motif(tmp_path, reponse, motif):
     assert etat["sources"]["camac-permis"]["echecs_consecutifs"] == 1
 
 
+@pytest.mark.parametrize(("nombre", "motif"), [(2, "réponse tronquée (2 sur 3)"), (3, None), (4, None)])
+def test_une_reponse_plus_courte_que_au_moins_est_tronquee(tmp_path, nombre, motif):
+    plafonnee = _source(sonde={"champs": ["NO_CAMAC"], "jamais_vide": True, "au_moins": 3})
+
+    etat, _ = _passer(tmp_path, _sources(plafonnee), _dossiers(*[{"NO_CAMAC": i, "ETAT": "x"} for i in range(nombre)]))
+
+    assert etat["sources"]["camac-permis"]["motif"] == motif
+
+
 def test_une_reponse_vide_reussit_si_la_source_n_est_pas_jamais_vide(tmp_path):
     peut_etre_vide = _source(sonde={"champs": ["NO_CAMAC"], "jamais_vide": False})
 

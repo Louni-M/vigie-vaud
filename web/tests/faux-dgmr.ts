@@ -1,17 +1,18 @@
 import type { Commune } from '#lib/types.js';
+import { ALIAS, COUCHES } from '../src/lib/couches/routes/champs.js';
+import type { EtatRestriction } from '#lib/couches/routes/etats.js';
 import { carre, LUTRY, PULLY } from './faux-canton.js';
+import { choisir, lireDemande, reponseXml, xmlWms, type DemandeWms } from './faux-wms.js';
 
 /**
- * Faux service de la DGMR (MapServer/596 en cours, 595 à venir) et fichiers des communes, pour les tests : un
- * `fetch` qui répond aux seules requêtes du module de données Routes, en GeoJSON, et garde la trace de chacune.
+ * Faux WMS de la DGMR (couches des restrictions en cours et à venir) et fichiers des communes, pour les tests : un
+ * `fetch` qui répond aux seules requêtes du module de données Routes, et garde la trace de chacune. Les
+ * restrictions s'écrivent en GeoJSON, à la forme que le client rend ; le faux les sert comme le WMS les écrit.
  *
  * Réponses fabriquées, jamais enregistrées : la norme DCG 8401 interdit de rediffuser les données de la DGMR, et
  * le dépôt est public. Les cas pièges de la recherche (`docs/recherche/source-dgmr.md`) sont recopiés à la main,
  * avec des noms et des numéros inventés.
  */
-
-/** Les numéros des restrictions dans le MapServer de la DGMR : 596 celles en cours, 595 celles à venir. */
-export type NumeroDgmr = 596 | 595;
 
 export type Point = [number, number];
 /** Un tracé : une ligne (`LineString`) ou plusieurs (`MultiLineString`), en WGS84. */
@@ -134,8 +135,6 @@ export const PIEGES = {
 
 /* ---- Le faux service ---- */
 
-const PAGE = 2000;
-
 /** Le sous-ensemble du SQL ArcGIS qu'emploie le module de données Routes. */
 function filtre(where: string): (r: RestrictionDgmr) => boolean {
 	if (where === '1=1') return () => true;
@@ -153,73 +152,94 @@ function filtre(where: string): (r: RestrictionDgmr) => boolean {
 	throw new Error(`Requête non prévue par le faux DGMR : ${where}`);
 }
 
-export interface RequeteDgmr {
-	numero: NumeroDgmr;
-	where: string;
-	/** Tous les paramètres reçus, pour vérifier par exemple qu'aucune emprise n'est envoyée. */
-	parametres: URLSearchParams;
+/** Une date en millisecondes (heure locale codée comme de l'UTC) telle que le WMS l'écrit ; vide, `null` (« Null »). */
+function dateWms(ms: number | null): string | null {
+	if (ms === null) return null;
+	const d = new Date(ms);
+	const deux = (n: number) => String(n).padStart(2, '0');
+	const jour = `${deux(d.getUTCDate())}.${deux(d.getUTCMonth() + 1)}.${d.getUTCFullYear()}`;
+	const heure = `${deux(d.getUTCHours())}:${deux(d.getUTCMinutes())}:${deux(d.getUTCSeconds())}`;
+	return heure === '00:00:00' ? jour : `${jour} ${heure}`;
 }
+
+/** Une restriction sous les alias du WMS, ses dates en texte, et deux champs que le site ignore. */
+function versXml({ properties: p, geometry: g }: RestrictionDgmr) {
+	const champs: Record<string, string | number | null> = {};
+	for (const [nom, alias] of Object.entries(ALIAS)) champs[alias] = p[nom as keyof typeof ALIAS];
+	champs[ALIAS.DATE_DEBUT] = dateWms(p.DATE_DEBUT);
+	champs[ALIAS.DATE_FIN] = dateWms(p.DATE_FIN);
+	champs['Arrondissement'] = p.ARRDT;
+	champs['Entité responsable'] = p.ENTITE;
+	return { champs, lignes: g.type === 'LineString' ? [g.coordinates] : g.coordinates };
+}
+
+export interface RequeteDgmr {
+	etat: EtatRestriction;
+	/** La clause du site, sans les bornes d'`OBJECTID` du découpage. */
+	where: string;
+	/** La demande entière, pour vérifier par exemple qu'aucune emprise n'est envoyée. */
+	demande: DemandeWms;
+}
+
+const ETATS: EtatRestriction[] = ['en_cours', 'a_venir'];
 
 export interface FauxDgmr {
 	fetch: typeof fetch;
 	/** Requêtes reçues par la DGMR, dans l'ordre (pas celles des fichiers des communes). */
 	requetes: RequeteDgmr[];
-	/** Le numéro (les deux par défaut) répond désormais par cette erreur HTTP (`null` : rétabli). */
-	panne(statut: number | null, numero?: NumeroDgmr): void;
-	/** Le numéro (les deux par défaut) devient injoignable, comme sans réseau (`false` : rétabli). */
-	horsLigne(oui: boolean, numero?: NumeroDgmr): void;
+	/** L'état (les deux par défaut) répond désormais par cette erreur HTTP (`null` : rétabli). */
+	panne(statut: number | null, etat?: EtatRestriction): void;
+	/** L'état (les deux par défaut) devient injoignable, comme sans réseau (`false` : rétabli). */
+	horsLigne(oui: boolean, etat?: EtatRestriction): void;
 }
 
 /**
- * Un faux `fetch` de la DGMR : `enCours` sert la 596, `aVenir` la 595. Il sert aussi `/communes.json` et
- * `/communes-limites.json` (limites carrées) pour le rattachement. Toute autre adresse ou requête lève une erreur.
- * Les pages suivent `resultOffset` et `resultRecordCount` (2000 au plus), et signalent la suite par
- * `properties.exceededTransferLimit`, comme ArcGIS en GeoJSON.
+ * Un faux `fetch` de la DGMR : `enCours` sert la couche en cours, `aVenir` celle à venir. Il sert aussi
+ * `/communes.json` et `/communes-limites.json` (limites carrées) pour le rattachement. Toute autre adresse ou
+ * requête lève une erreur. Une réponse compte au plus 2000 restrictions, comme le vrai WMS.
  */
 export function fauxDgmr(
 	{ enCours = [], aVenir = [] }: { enCours?: RestrictionDgmr[]; aVenir?: RestrictionDgmr[] },
 	communes: Commune[] = [PULLY, LUTRY]
 ): FauxDgmr {
 	const requetes: RequeteDgmr[] = [];
-	const pannes = new Map<NumeroDgmr, number | null>();
-	const injoignables = new Map<NumeroDgmr, boolean>();
-	const numeros: Record<NumeroDgmr, RestrictionDgmr[]> = { 596: enCours, 595: aVenir };
+	const pannes = new Map<EtatRestriction, number | null>();
+	const injoignables = new Map<EtatRestriction, boolean>();
+	const parEtat: Record<EtatRestriction, RestrictionDgmr[]> = { en_cours: enCours, a_venir: aVenir };
 	const json = (corps: unknown, status = 200) =>
 		new Response(JSON.stringify(corps), { status, headers: { 'Content-Type': 'application/json' } });
-	const pour = (numero: NumeroDgmr | undefined): NumeroDgmr[] => (numero ? [numero] : [596, 595]);
+	const pour = (etat: EtatRestriction | undefined): EtatRestriction[] => (etat ? [etat] : ETATS);
 
 	const repondre = async (entree: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
 		const url = new URL(entree instanceof Request ? entree.url : String(entree), 'http://localhost');
 		if (url.pathname.endsWith('/communes.json')) return json(communes);
 		if (url.pathname.endsWith('/communes-limites.json'))
 			return json(Object.fromEntries(communes.map((c) => [c.bfs, carre(c.bbox)])));
-		const m = url.pathname.match(/\/MapServer\/(596|595)\/query$/);
-		if (url.hostname !== 'www.ogc.vd.ch' || !m) throw new Error(`Adresse non prévue : ${url}`);
-		const numero = Number(m[1]) as NumeroDgmr;
-		if (injoignables.get(numero)) throw new TypeError('Failed to fetch');
-		const statut = pannes.get(numero);
+		if (url.hostname !== 'www.ogc.vd.ch' || !url.pathname.endsWith('/WMSServer'))
+			throw new Error(`Adresse non prévue : ${url}`);
+		if (init?.method && init.method !== 'GET') throw new Error(`Méthode non prévue : ${init.method}`);
+		const d = lireDemande(url);
+		const etat = ETATS.find((e) => COUCHES[e] === d.couche);
+		if (!etat) throw new Error(`Couche non prévue par le faux DGMR : ${d.couche}`);
+		if (injoignables.get(etat)) throw new TypeError('Failed to fetch');
+		const statut = pannes.get(etat);
 		if (statut) return new Response('', { status: statut });
 
-		const p = init?.body ? new URLSearchParams(String(init.body)) : url.searchParams;
-		if (p.get('f') !== 'geojson') throw new Error(`Format non prévu par le faux DGMR : ${p.get('f')}`);
-		const where = p.get('where') ?? '';
-		requetes.push({ numero, where, parametres: p });
-		const choisies = numeros[numero].filter(filtre(where));
-		choisies.sort((a, b) => a.properties.OBJECTID - b.properties.OBJECTID);
-		const debut = Number(p.get('resultOffset') ?? 0);
-		const n = Math.min(Number(p.get('resultRecordCount') ?? PAGE), PAGE);
-		const suite = choisies.length > debut + n;
-		return json({
-			type: 'FeatureCollection',
-			features: choisies.slice(debut, debut + n),
-			...(suite ? { properties: { exceededTransferLimit: true } } : {})
-		});
+		requetes.push({ etat, where: d.where, demande: d });
+		const choisies = choisir(
+			d,
+			parEtat[etat],
+			filtre(d.where),
+			(r) => r.properties.OBJECTID,
+			() => null
+		);
+		return reponseXml(xmlWms(d.couche, choisies.map(versXml)));
 	};
 
 	return {
 		fetch: repondre as typeof fetch,
 		requetes,
-		panne: (s, numero) => pour(numero).forEach((c) => pannes.set(c, s)),
-		horsLigne: (oui, numero) => pour(numero).forEach((c) => injoignables.set(c, oui))
+		panne: (s, etat) => pour(etat).forEach((e) => pannes.set(e, s)),
+		horsLigne: (oui, etat) => pour(etat).forEach((e) => injoignables.set(e, oui))
 	};
 }

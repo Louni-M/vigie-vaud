@@ -666,7 +666,8 @@ export interface CouvertureDeclaree {
  * Requête de vérification envoyée par le cron, sans conserver de données.
  *
  * Une seule requête GET par passage, sans nouvel essai. La réponse doit être un objet JSON dont une clé
- * (`enregistrements`) liste les enregistrements ; elle doit donc rester légère (un enregistrement suffit).
+ * (`enregistrements`) liste les enregistrements ; elle doit donc rester légère : un enregistrement suffit, sauf pour
+ * une sonde qui vérifie un plafond (`au_moins`).
  */
 export interface Sonde {
 	url: Lien;
@@ -686,6 +687,10 @@ export interface Sonde {
 	 * Une réponse sans enregistrement compte comme un échec.
 	 */
 	jamais_vide?: boolean;
+	/**
+	 * Enregistrements que doit compter une réponse non vide : moins compte comme un échec. Pour un service qui tronque ses réponses sans le dire, la sonde demande autant d'enregistrements que son plafond : si le plafond baisse, la sonde échoue.
+	 */
+	au_moins?: number | null;
 }
 /**
  * Un conseil importé par le cron : exposé par OpenParlData, ou lu sur le site de sa commune quand la source a un

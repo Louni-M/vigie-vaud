@@ -719,6 +719,8 @@ def sonder(client: httpx.Client, sonde: Sonde) -> str | None:
         return "réponse sans enregistrements"
     if not enregistrements:
         return "réponse vide" if sonde.jamais_vide else None
+    if sonde.au_moins is not None and len(enregistrements) < sonde.au_moins:
+        return f"réponse tronquée ({len(enregistrements)} sur {sonde.au_moins})"
     for enregistrement in enregistrements:
         absents = [c for c in sonde.champs if c not in _champs(enregistrement)]
         if absents:

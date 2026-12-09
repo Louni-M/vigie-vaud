@@ -1,7 +1,9 @@
+import { ALIAS_PERMIS, COUCHE_PERMIS } from '../src/lib/couches/permis/champs.js';
 import type { Commune } from '#lib/types.js';
+import { choisir, lireDemande, reponseXml, xmlWms } from './faux-wms.js';
 
 /**
- * Faux service du canton (MapServer/537) et fichiers des communes, pour les tests : un `fetch` qui
+ * Faux WMS du canton (couche des permis, CAMAC) et fichiers des communes, pour les tests : un `fetch` qui
  * répond aux seules requêtes qu'envoie le module de données Permis, et garde la trace de chacune.
  */
 
@@ -23,10 +25,14 @@ export interface EntiteCamac {
 	geometry?: { x: number; y: number };
 }
 
-/** Une entité CAMAC telle que la renvoie le canton ; par défaut, une construction à l'enquête à Pully. */
+/**
+ * Un dossier CAMAC, ses champs sous leurs noms ; par défaut, une construction à l'enquête à Pully. Son `OBJECTID`
+ * est son n° CAMAC, sauf mention.
+ */
 export function entite(no: number, a: Record<string, string | number | null> = {}, [x, y] = [6.67, 46.5]): EntiteCamac {
 	return {
 		attributes: {
+			OBJECTID: no,
 			NO_CAMAC: no,
 			NO_FAO: null,
 			DATE_ENQUETE: 'Du 19.09.2026 au 19.10.2026',
@@ -42,7 +48,6 @@ export function entite(no: number, a: Record<string, string | number | null> = {
 	};
 }
 
-const PAGE = 2000;
 const annee = (e: EntiteCamac) => String(e.attributes.DATE_ENQUETE ?? '').slice(9, 13);
 
 /** Le sous-ensemble du SQL ArcGIS qu'emploie le module de données. */
@@ -68,10 +73,20 @@ function filtre(where: string): (e: EntiteCamac) => boolean {
 	throw new Error(`Requête non prévue par le faux canton : ${where}`);
 }
 
+/** Les champs d'un dossier sous leurs alias, comme le WMS les écrit (avec la forme du point). */
+function versXml(e: EntiteCamac) {
+	const champs = Object.fromEntries(
+		Object.entries(ALIAS_PERMIS).map(([nom, alias]) => [alias, e.attributes[nom] ?? null])
+	);
+	return { champs, point: e.geometry ? ([e.geometry.x, e.geometry.y] as [number, number]) : undefined };
+}
+
 export interface FauxCanton {
 	fetch: typeof fetch;
-	/** Clauses `where` des requêtes d'entités reçues (comptages exclus), dans l'ordre. */
+	/** Clauses `where` des requêtes reçues, sans les bornes d'`OBJECTID` du découpage, dans l'ordre. */
 	requetes: string[];
+	/** Nombre de réponses pleines (2000 entités) rendues : le site a dû redécouper. */
+	pleines: number;
 	/** Le service répond désormais par cette erreur HTTP (`null` : rétabli). */
 	panne(statut: number | null): void;
 	/** Le service devient injoignable, comme sans réseau : `fetch` échoue (`false` : rétabli). */
@@ -80,6 +95,7 @@ export interface FauxCanton {
 
 export function fauxCanton(entites: EntiteCamac[], communes: Commune[] = [PULLY, LUTRY]): FauxCanton {
 	const requetes: string[] = [];
+	let pleines = 0;
 	let statutPanne: number | null = null;
 	let injoignable = false;
 	const json = (corps: unknown, status = 200) =>
@@ -90,29 +106,32 @@ export function fauxCanton(entites: EntiteCamac[], communes: Commune[] = [PULLY,
 		if (url.pathname.endsWith('/communes.json')) return json(communes);
 		if (url.pathname.endsWith('/communes-limites.json'))
 			return json(Object.fromEntries(communes.map((c) => [c.bfs, carre(c.bbox)])));
-		if (!url.pathname.endsWith('/MapServer/537/query')) throw new Error(`Adresse non prévue : ${url}`);
+		if (url.hostname !== 'www.ogc.vd.ch' || !url.pathname.endsWith('/WMSServer'))
+			throw new Error(`Adresse non prévue : ${url}`);
+		if (init?.method && init.method !== 'GET') throw new Error(`Méthode non prévue : ${init.method}`);
 		if (injoignable) throw new TypeError('Failed to fetch');
 		if (statutPanne) return new Response('', { status: statutPanne });
 
-		const p = init?.body ? new URLSearchParams(String(init.body)) : url.searchParams;
-		const where = p.get('where') ?? '';
-		let choisies = entites.filter(filtre(where));
-		const geometrie = p.get('geometry');
-		if (geometrie) {
-			const [w, s, e, n] = geometrie.split(',').map(Number);
-			choisies = choisies.filter(({ geometry: g }) => g && g.x >= w && g.x <= e && g.y >= s && g.y <= n);
-		}
-		if (p.get('returnCountOnly') === 'true') return json({ count: choisies.length });
-		requetes.push(where);
-		choisies.sort((a, b) => Number(a.attributes.NO_CAMAC) - Number(b.attributes.NO_CAMAC));
-		const debut = Number(p.get('resultOffset') ?? 0);
-		const n = Math.min(Number(p.get('resultRecordCount') ?? PAGE), PAGE);
-		return json({ features: choisies.slice(debut, debut + n), exceededTransferLimit: choisies.length > debut + n });
+		const d = lireDemande(url);
+		if (d.couche !== COUCHE_PERMIS) throw new Error(`Couche non prévue par le faux canton : ${d.couche}`);
+		requetes.push(d.where);
+		const choisies = choisir(
+			d,
+			entites,
+			filtre(d.where),
+			(e) => Number(e.attributes.OBJECTID),
+			(e) => (e.geometry ? [e.geometry.x, e.geometry.y] : null)
+		);
+		if (choisies.length >= 2000) pleines++;
+		return reponseXml(xmlWms(d.couche, choisies.map(versXml)));
 	};
 
 	return {
 		fetch: repondre as typeof fetch,
 		requetes,
+		get pleines() {
+			return pleines;
+		},
 		panne: (s) => (statutPanne = s),
 		horsLigne: (oui) => (injoignable = oui)
 	};

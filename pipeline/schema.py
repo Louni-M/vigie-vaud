@@ -126,7 +126,8 @@ class Sonde(Modele):
     """Requête de vérification envoyée par le cron, sans conserver de données.
 
     Une seule requête GET par passage, sans nouvel essai. La réponse doit être un objet JSON dont une clé
-    (`enregistrements`) liste les enregistrements ; elle doit donc rester légère (un enregistrement suffit).
+    (`enregistrements`) liste les enregistrements ; elle doit donc rester légère : un enregistrement suffit, sauf pour
+    une sonde qui vérifie un plafond (`au_moins`).
     """
 
     url: Lien
@@ -143,6 +144,12 @@ class Sonde(Modele):
         "(OpenParlData).",
     )
     jamais_vide: bool = Field(default=False, description="Une réponse sans enregistrement compte comme un échec.")
+    au_moins: Annotated[int, Field(ge=1)] | None = Field(
+        default=None,
+        description="Enregistrements que doit compter une réponse non vide : moins compte comme un échec. Pour un "
+        "service qui tronque ses réponses sans le dire, la sonde demande autant d'enregistrements que son plafond : "
+        "si le plafond baisse, la sonde échoue.",
+    )
 
 
 DonneeConseil = TypeAliasType("DonneeConseil", Literal["objets", "preavis", "seances"])

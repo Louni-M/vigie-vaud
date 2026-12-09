@@ -150,7 +150,7 @@ describe('compte de la rubrique Routes', () => {
 
 	it('est indisponible quand l’à venir a échoué, jamais le nombre de l’en cours seul', async () => {
 		const dgmr = fauxDgmr({ enCours: [restriction(1)], aVenir: [restriction(2)] });
-		dgmr.panne(500, 595);
+		dgmr.panne(500, 'a_venir');
 		const routes = creerDonneesRoutes({ fetch: dgmr.fetch, maintenant });
 		routes.charger().catch(() => {});
 		await vi.advanceTimersByTimeAsync(6_000);

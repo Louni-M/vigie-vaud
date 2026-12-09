@@ -10,7 +10,7 @@ import { lignesDe, longueur, milieu, type Point } from './trace.js';
 
 /**
  * Module de données de la couche Routes, partagé par ses composants : les restrictions de circulation de la DGMR,
- * en cours (596) et à venir (595), lues en direct depuis le navigateur pour tout le canton, sans emprise.
+ * en cours et à venir (deux couches du WMS du canton), lues en direct depuis le navigateur pour tout le canton, sans emprise.
  * Chaque état n'est demandé qu'une fois par visite, pour tous les usages. Les restrictions sont ensuite
  * rattachées à leurs communes par leur tracé, une fois chargées les limites des communes (voie Préparée).
  */
@@ -98,7 +98,7 @@ export interface DonneesRoutes {
 	 * avec leurs communes dès que les limites sont là ; celles qui ne parcourent alors aucune commune sont écartées.
 	 */
 	readonly restrictions: Restriction[];
-	/** Les restrictions de cet état (596 en cours, 595 à venir) ont été lues : sans elles, rien n'en est dit. */
+	/** Les restrictions de cet état (couche en cours, couche à venir) ont été lues : sans elles, rien n'en est dit. */
 	chargee(etat: EtatRestriction): boolean;
 	/** Les restrictions ont leurs communes : les limites des communes sont chargées. */
 	readonly rattache: boolean;
@@ -115,7 +115,7 @@ export interface DonneesRoutes {
 	rattachees(): Promise<Restriction[]>;
 	/**
 	 * Une restriction et ses communes, par son `OBJECTID` : celle déjà chargée sans nouvelle requête à la DGMR,
-	 * sinon demandée à la 596 et à la 595 par `OBJECTID IN (…)`, sans tout charger. `null` si la DGMR ne la publie ni
+	 * sinon demandée aux deux couches par `OBJECTID IN (…)`, sans tout charger. `null` si la DGMR ne la publie ni
 	 * en cours ni à venir ; rejette si la DGMR n'a pas pu être interrogée (la source passe alors en erreur) ou les
 	 * limites des communes chargées.
 	 */
@@ -222,7 +222,7 @@ export function creerDonneesRoutes({ fetch: f, maintenant = () => new Date() }: 
 		})
 	);
 
-	/* ---- Les deux états : une panne de l'un, même de la seule 595, met la source en erreur. ---- */
+	/* ---- Les deux états : une panne de l'un, même de la seule couche à venir, met la source en erreur. ---- */
 
 	const charger = retenue<void, Restriction[]>(() =>
 		suivie(
@@ -242,7 +242,7 @@ export function creerDonneesRoutes({ fetch: f, maintenant = () => new Date() }: 
 		return restrictions;
 	}
 
-	/* ---- Une restriction : celle déjà chargée, sinon demandée par son OBJECTID à la 596 et à la 595. ---- */
+	/* ---- Une restriction : celle déjà chargée, sinon demandée par son OBJECTID aux deux couches. ---- */
 
 	/** Restrictions trouvées par leur `OBJECTID` hors du chargement complet (lien partagé), gardées pour la visite. */
 	const parId = new Map<number, Restriction | null>();

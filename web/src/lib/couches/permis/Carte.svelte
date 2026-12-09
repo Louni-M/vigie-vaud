@@ -229,7 +229,7 @@
 	});
 
 	/*
-	 * Historique : points légers lus sur le service du canton, une année à la fois, de l'année en cours
+	 * Historique : points lus sur le service du canton, une année à la fois, de l'année en cours
 	 * jusqu'à « depuis ». Le curseur des années passe par toutes les valeurs : on attend qu'il s'arrête.
 	 */
 	$effect(() => {

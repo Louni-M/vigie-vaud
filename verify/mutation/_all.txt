@@ -1,0 +1,187 @@
+mutate --all
+6 of 6 properties measured in 6 runs. Properties with the same command, the same covered code and the same level are one run.
+
+From the weakest check to the strongest.
+score  killed  survived  planted  properties
+26.7%       8        22       30  decoupage-complet
+26.7%       8        22       30  decoupage-termine
+36.7%      11        19       30  lecture-wms
+36.7%      11        19       30  actifs-jamais-vides
+43.3%      13        17       30  pixel-couvre-emprise
+ 100%      30         0       30  dates-dgmr
+
+run 1 of 6. 1 property: decoupage-complet
+$ cd web && pnpm -s exec vitest run --project serveur src/lib/api.test.ts -t découpage
+mutate decoupage-complet
+files web/src/lib/api.ts
+planted 30 of 267 possible edits (sampled, seed 7, at most 30).
+killed    8. The check failed on a planted defect.
+survived  22. The check passed with the defect in place.
+invalid   0. The edit left code that does not parse, so it was not run.
+score     8 of 30 caught of the defects that ran, 26.7%.
+
+survivors. Each is a defect the check did not notice.
+  web/src/lib/api.ts:60  boolean: false becomes true
+  web/src/lib/api.ts:84  word: 'WMS' becomes '0'
+  web/src/lib/api.ts:84  word: 'WMS' becomes 'FieldName'
+  web/src/lib/api.ts:86  word: 'GetFeatureInfo' becomes '0'
+  web/src/lib/api.ts:93  word: '1' becomes 'GetFeatureInfo'
+  web/src/lib/api.ts:94  word: '1' becomes 'FieldValue'
+  web/src/lib/api.ts:107  arithmetic: / becomes *
+  web/src/lib/api.ts:107  arithmetic: + becomes -
+  web/src/lib/api.ts:116  word: 'FieldName' becomes 'FieldGeometry'
+  web/src/lib/api.ts:117  word: 'FieldValue' becomes '1'
+  web/src/lib/api.ts:118  word: 'FieldGeometry' becomes 'GetFeatureInfo'
+  web/src/lib/api.ts:154  throw: delete throw new Error(texte(raison ?? '') || 'exception WMS');
+  web/src/lib/api.ts:158  word: 'champs' becomes 'GetFeatureInfo'
+  web/src/lib/api.ts:165  condition: chemins.length becomes false
+  web/src/lib/api.ts:241  compare: === becomes !==
+  web/src/lib/api.ts:241  word: 'indisponible' becomes 'GetFeatureInfo'
+  web/src/lib/api.ts:248  condition: enVol >= SIMULTANEES becomes false
+  web/src/lib/api.ts:295  logic: && becomes ||
+  web/src/lib/api.ts:330  condition: !signal becomes true
+  web/src/lib/api.ts:335  word: 'abort' becomes 'WMS'
+  web/src/lib/api.ts:335  word: 'abort' becomes 'GetFeatureInfo'
+  web/src/lib/api.ts:335  word: 'abort' becomes '1'
+
+run 2 of 6. 1 property: decoupage-termine
+$ cd web && pnpm -s exec vitest run --project serveur src/lib/api.test.ts -t découpage --testTimeout 20000
+mutate decoupage-termine
+files web/src/lib/api.ts
+planted 30 of 267 possible edits (sampled, seed 7, at most 30).
+killed    8. The check failed on a planted defect.
+survived  22. The check passed with the defect in place.
+invalid   0. The edit left code that does not parse, so it was not run.
+score     8 of 30 caught of the defects that ran, 26.7%.
+
+survivors. Each is a defect the check did not notice.
+  web/src/lib/api.ts:60  boolean: false becomes true
+  web/src/lib/api.ts:84  word: 'WMS' becomes '0'
+  web/src/lib/api.ts:84  word: 'WMS' becomes 'FieldName'
+  web/src/lib/api.ts:86  word: 'GetFeatureInfo' becomes '0'
+  web/src/lib/api.ts:93  word: '1' becomes 'GetFeatureInfo'
+  web/src/lib/api.ts:94  word: '1' becomes 'FieldValue'
+  web/src/lib/api.ts:107  arithmetic: / becomes *
+  web/src/lib/api.ts:107  arithmetic: + becomes -
+  web/src/lib/api.ts:116  word: 'FieldName' becomes 'FieldGeometry'
+  web/src/lib/api.ts:117  word: 'FieldValue' becomes '1'
+  web/src/lib/api.ts:118  word: 'FieldGeometry' becomes 'GetFeatureInfo'
+  web/src/lib/api.ts:154  throw: delete throw new Error(texte(raison ?? '') || 'exception WMS');
+  web/src/lib/api.ts:158  word: 'champs' becomes 'GetFeatureInfo'
+  web/src/lib/api.ts:165  condition: chemins.length becomes false
+  web/src/lib/api.ts:241  compare: === becomes !==
+  web/src/lib/api.ts:241  word: 'indisponible' becomes 'GetFeatureInfo'
+  web/src/lib/api.ts:248  condition: enVol >= SIMULTANEES becomes false
+  web/src/lib/api.ts:295  logic: && becomes ||
+  web/src/lib/api.ts:330  condition: !signal becomes true
+  web/src/lib/api.ts:335  word: 'abort' becomes 'WMS'
+  web/src/lib/api.ts:335  word: 'abort' becomes 'GetFeatureInfo'
+  web/src/lib/api.ts:335  word: 'abort' becomes '1'
+
+run 3 of 6. 1 property: lecture-wms
+$ cd web && pnpm -s exec vitest run --project serveur src/lib/api.test.ts -t "lecture|appel"
+mutate lecture-wms
+files web/src/lib/api.ts
+planted 30 of 267 possible edits (sampled, seed 7, at most 30).
+killed    11. The check failed on a planted defect.
+survived  19. The check passed with the defect in place.
+invalid   0. The edit left code that does not parse, so it was not run.
+score     11 of 30 caught of the defects that ran, 36.7%.
+
+survivors. Each is a defect the check did not notice.
+  web/src/lib/api.ts:60  boolean: false becomes true
+  web/src/lib/api.ts:84  word: 'WMS' becomes '0'
+  web/src/lib/api.ts:84  word: 'WMS' becomes 'FieldName'
+  web/src/lib/api.ts:86  word: 'GetFeatureInfo' becomes '0'
+  web/src/lib/api.ts:93  word: '1' becomes 'GetFeatureInfo'
+  web/src/lib/api.ts:94  word: '1' becomes 'FieldValue'
+  web/src/lib/api.ts:107  arithmetic: / becomes *
+  web/src/lib/api.ts:107  arithmetic: + becomes -
+  web/src/lib/api.ts:158  word: 'champs' becomes 'GetFeatureInfo'
+  web/src/lib/api.ts:217  logic: && becomes ||
+  web/src/lib/api.ts:217  logic: && becomes ||
+  web/src/lib/api.ts:241  compare: === becomes !==
+  web/src/lib/api.ts:241  word: 'indisponible' becomes 'GetFeatureInfo'
+  web/src/lib/api.ts:248  condition: enVol >= SIMULTANEES becomes false
+  web/src/lib/api.ts:295  logic: && becomes ||
+  web/src/lib/api.ts:330  condition: !signal becomes true
+  web/src/lib/api.ts:335  word: 'abort' becomes 'WMS'
+  web/src/lib/api.ts:335  word: 'abort' becomes 'GetFeatureInfo'
+  web/src/lib/api.ts:335  word: 'abort' becomes '1'
+
+run 4 of 6. 1 property: pixel-couvre-emprise
+$ cd web && pnpm -s exec vitest run --project serveur src/lib/api.test.ts -t adresse
+mutate pixel-couvre-emprise
+files web/src/lib/api.ts
+planted 30 of 267 possible edits (sampled, seed 7, at most 30).
+killed    13. The check failed on a planted defect.
+survived  17. The check passed with the defect in place.
+invalid   0. The edit left code that does not parse, so it was not run.
+score     13 of 30 caught of the defects that ran, 43.3%.
+
+survivors. Each is a defect the check did not notice.
+  web/src/lib/api.ts:60  boolean: false becomes true
+  web/src/lib/api.ts:116  word: 'FieldName' becomes 'FieldGeometry'
+  web/src/lib/api.ts:117  word: 'FieldValue' becomes '1'
+  web/src/lib/api.ts:118  word: 'FieldGeometry' becomes 'GetFeatureInfo'
+  web/src/lib/api.ts:154  throw: delete throw new Error(texte(raison ?? '') || 'exception WMS');
+  web/src/lib/api.ts:158  word: 'champs' becomes 'GetFeatureInfo'
+  web/src/lib/api.ts:165  condition: chemins.length becomes false
+  web/src/lib/api.ts:217  logic: && becomes ||
+  web/src/lib/api.ts:217  logic: && becomes ||
+  web/src/lib/api.ts:241  compare: === becomes !==
+  web/src/lib/api.ts:241  word: 'indisponible' becomes 'GetFeatureInfo'
+  web/src/lib/api.ts:248  condition: enVol >= SIMULTANEES becomes false
+  web/src/lib/api.ts:295  logic: && becomes ||
+  web/src/lib/api.ts:330  condition: !signal becomes true
+  web/src/lib/api.ts:335  word: 'abort' becomes 'WMS'
+  web/src/lib/api.ts:335  word: 'abort' becomes 'GetFeatureInfo'
+  web/src/lib/api.ts:335  word: 'abort' becomes '1'
+
+run 5 of 6. 1 property: dates-dgmr
+$ cd web && pnpm -s exec vitest run --project serveur src/lib/couches/routes/dgmr.test.ts
+mutate dates-dgmr
+files web/src/lib/couches/routes/dgmr.ts
+planted 30 of 42 possible edits (sampled, seed 7, at most 30).
+killed    30. The check failed on a planted defect.
+survived  0. The check passed with the defect in place.
+invalid   0. The edit left code that does not parse, so it was not run.
+score     30 of 30 caught of the defects that ran, 100%.
+
+run 6 of 6. 1 property: actifs-jamais-vides
+$ cd web && pnpm -s exec vitest run --project serveur src/lib/couches/permis/donnees.test.ts
+mutate actifs-jamais-vides
+files web/src/lib/couches/permis/donnees.svelte.ts
+planted 30 of 366 possible edits (sampled, seed 7, at most 30).
+killed    11. The check failed on a planted defect.
+survived  19. The check passed with the defect in place.
+invalid   0. The edit left code that does not parse, so it was not run.
+score     11 of 30 caught of the defects that ran, 36.7%.
+
+survivors. Each is a defect the check did not notice.
+  web/src/lib/couches/permis/donnees.svelte.ts:37  word: 'transformation' becomes 'enquete'
+  web/src/lib/couches/permis/donnees.svelte.ts:40  word: 'changement' becomes 'procedure'
+  web/src/lib/couches/permis/donnees.svelte.ts:41  word: 'reconstruction' becomes 'enquete'
+  web/src/lib/couches/permis/donnees.svelte.ts:41  word: 'reconstruction' becomes 'realise'
+  web/src/lib/couches/permis/donnees.svelte.ts:42  word: 'reconstruction_incendie' becomes 'realise'
+  web/src/lib/couches/permis/donnees.svelte.ts:42  word: 'reconstruction_incendie' becomes 'abandonne'
+  web/src/lib/couches/permis/donnees.svelte.ts:60  word: 'autre' becomes 'procedure'
+  web/src/lib/couches/permis/donnees.svelte.ts:226  compare: < becomes <=
+  web/src/lib/couches/permis/donnees.svelte.ts:362  arithmetic: - becomes +
+  web/src/lib/couches/permis/donnees.svelte.ts:384  condition: !idsActifs.has(d.id) && annee(d) >= parametres.depuis && garde(d) becomes false
+  web/src/lib/couches/permis/donnees.svelte.ts:384  operand: delete !idsActifs.has(d.id) &&
+  web/src/lib/couches/permis/donnees.svelte.ts:398  word: 'erreur' becomes 'delivre'
+  web/src/lib/couches/permis/donnees.svelte.ts:401  word: 'indisponible' becomes 'procedure'
+  web/src/lib/couches/permis/donnees.svelte.ts:401  word: 'indisponible' becomes 'construction'
+  web/src/lib/couches/permis/donnees.svelte.ts:402  word: 'chargement' becomes 'construction'
+  web/src/lib/couches/permis/donnees.svelte.ts:408  word: 'enquete' becomes 'delivre'
+  web/src/lib/couches/permis/donnees.svelte.ts:408  word: 'enquete' becomes 'construction'
+  web/src/lib/couches/permis/donnees.svelte.ts:416  word: 'camac-permis' becomes 'delivre'
+  web/src/lib/couches/permis/donnees.svelte.ts:416  word: 'camac-permis' becomes 'abandonne'
+
+next. Read the survivors, the weakest check first. For each one that is a gap in the check, add a case that fails with that defect in, then run this again. --min <percent> makes a score under it exit 1.
+
+What this cannot show. A survivor is a defect the check did not notice, or an edit that changes nothing a person could see (an equivalent defect). Only a reader can tell which.
+A count is about the defects planted and says nothing about the ones that were not.
+Edits are single and come from a fixed list, so a defect that needs two is not measured.
+The automatic edits read JavaScript and TypeScript. --edits takes a list of edits for any other language.

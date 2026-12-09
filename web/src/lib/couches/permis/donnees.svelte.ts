@@ -1,4 +1,4 @@
-import { causeEchec, creerClientCanton, retenterUneFois, sql, type Entite, type Requete } from '#lib/api.js';
+import { causeEchec, creerClientCanton, ErreurApi, retenterUneFois, sql, type Entite, type Requete } from '#lib/api.js';
 import { memoPromesse } from '#lib/chargement.js';
 import { inscrireEtat, type CauseEchec, type EtatSourceExecution } from '#lib/fraicheur.js';
 import { getRattachement, type Rattachement } from '#lib/socle/communes.js';
@@ -11,7 +11,7 @@ import { couchePermis } from './index.js';
 
 /**
  * Module de données de la couche Permis, partagé par ses composants : dossiers CAMAC lus en direct sur
- * le service du canton depuis le navigateur. Les conversions reprennent `normalize` du script de la version
+ * le WMS du canton depuis le navigateur (`api.ts`). Les conversions reprennent `normalize` du script de la version
  * hébergée (étiquette `chantiers-hebergee`).
  */
 
@@ -94,8 +94,6 @@ function versDossier(e: Entite, r: Rattachement): Dossier {
 
 /** N° au plus par requête de fiches. */
 const LOT = 300;
-const CHAMPS_DOSSIER = 'NO_CAMAC,NO_FAO,DATE_ENQUETE,NATURE,DESCRIPTION,DECISION_COMMUNALE,DATE_DECISION,URL,ETAT';
-const CHAMPS_POINT = 'NO_CAMAC,ETAT,NATURE,DATE_ENQUETE';
 
 /* ---- Module de données ---- */
 
@@ -123,7 +121,7 @@ export interface DonneesPermis {
 	 */
 	fiches(ids: number[], signal?: AbortSignal): Promise<Dossier[]>;
 	/**
-	 * Chiffres d'une commune, calculés dans le navigateur sur les points légers de son emprise,
+	 * Chiffres d'une commune, calculés dans le navigateur sur les points de son emprise,
 	 * rattachés à la commune comme sur la carte : chiffres et listes concordent.
 	 */
 	chiffres(commune: Commune): Promise<ChiffresCommune>;
@@ -175,7 +173,7 @@ export function creerDonneesPermis({ fetch: f, maintenant = () => new Date() }: 
 	}
 
 	async function dossiers(q: Requete): Promise<Dossier[]> {
-		const [entites, r] = await Promise.all([canton.chercher({ outFields: CHAMPS_DOSSIER, ...q }), getRattachement(f)]);
+		const [entites, r] = await Promise.all([canton.chercher(q), getRattachement(f)]);
 		return entites.map((e) => versDossier(e, r));
 	}
 
@@ -192,9 +190,19 @@ export function creerDonneesPermis({ fetch: f, maintenant = () => new Date() }: 
 	let actifs = $state.raw<Dossier[]>([]);
 	/** Le chargement des dossiers en cours, une fois par visite s'il réussit ; un échec est redemandé. */
 	const chargementActifs = memoPromesse<void>();
+	/**
+	 * Les dossiers en cours, jamais vides : le canton en compte toujours des centaines, et le WMS rend une réponse vide,
+	 * sans erreur, quand il refuse la clause (un champ renommé). Vide, la lecture échoue donc, plutôt que de laisser
+	 * le compte de la rubrique en chargement.
+	 */
+	const enCours = async () => {
+		const ds = await dossiers({ where: EN_COURS_SQL });
+		if (!ds.length) throw new ErreurApi('Le service du canton n’a rendu aucun dossier en cours.');
+		return ds;
+	};
 	const chargerActifs = (): Promise<Dossier[]> =>
 		chargementActifs(undefined, () =>
-			charge(() => dossiers({ where: EN_COURS_SQL })).then((ds) => {
+			charge(enCours).then((ds) => {
 				const r = ds
 					.filter((d) => d.statut === 'enquete' || (d.debut ?? '') >= LIMITE_PROCEDURE)
 					.sort((a, b) => a.id - b.id);
@@ -227,7 +235,7 @@ export function creerDonneesPermis({ fetch: f, maintenant = () => new Date() }: 
 	}
 
 	/*
-	 * Historique de la carte : points légers lus une année à la fois, de l'année en cours jusqu'à
+	 * Historique de la carte : points lus une année à la fois, de l'année en cours jusqu'à
 	 * « depuis ». Les fiches complètes ne sont chargées que pour les dossiers listés.
 	 */
 
@@ -239,13 +247,20 @@ export function creerDonneesPermis({ fetch: f, maintenant = () => new Date() }: 
 	function chargerHisto(depuis: number): Promise<void> {
 		histoEchec = false;
 		const chargements = [];
-		for (let a = maintenant().getFullYear(); a >= depuis; a--) {
+		const cetteAnnee = maintenant().getFullYear();
+		for (let a = cetteAnnee; a >= depuis; a--) {
 			if (anneesDemandees.has(a)) continue;
 			anneesDemandees.add(a);
 			histoEnCours++;
 			chargements.push(
 				canton
-					.chercher({ where: `${ANNEE_SQL} = '${a}'`, outFields: CHAMPS_POINT })
+					.chercher({ where: `${ANNEE_SQL} = '${a}'` })
+					// Une année passée compte des milliers de dossiers : vide, sa lecture a échoué. L'année en cours peut
+					// encore n'en compter aucun, les premiers jours de janvier.
+					.then((es) => {
+						if (!es.length && a < cetteAnnee) throw new ErreurApi(`Aucun dossier rendu pour ${a}.`);
+						return es;
+					})
 					.then(
 						(es) => (histo = histo.concat(es.map(versPoint))),
 						() => {
@@ -267,12 +282,13 @@ export function creerDonneesPermis({ fetch: f, maintenant = () => new Date() }: 
 			Promise.all([
 				canton.chercher({
 					where: '1=1',
-					outFields: CHAMPS_POINT,
 					enveloppe: [w - MARGE, s - MARGE, e + MARGE, n + MARGE]
 				}),
 				getRattachement(f)
 			])
 		);
+		// Toute commune vaudoise a des dossiers depuis 1999 : une réponse vide est une panne, pas un zéro.
+		if (!entites.length) throw new ErreurApi('Le service du canton n’a rendu aucun dossier pour cette commune.');
 		const statuts = { enquete: 0, procedure: 0, delivre: 0, realise: 0, abandonne: 0, autre: 0 };
 		const parAnnee: Record<string, number> = {};
 		const historique: PointHisto[] = [];
