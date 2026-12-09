@@ -83,3 +83,5 @@ ts	id	event	commit	hash	note	result
 2026-12-09T19:49:09Z	waived-web-src-lib-couches-routes-donnees-svelte-ts	waive	12c7dcf		seuls des commentaires changent (couches 596 et 595 renommées)	waived
 2026-12-09T19:49:09Z	waived-web-src-lib-couches-routes-etats-ts	waive	12c7dcf		seuls des commentaires changent (couches 596 et 595 renommées)	waived
 2026-12-09T19:49:10Z	waived-web-src-lib-schema-ts	waive	12c7dcf		types générés depuis pipeline/schema.py par pnpm schema	waived
+2026-12-09T19:53:34Z	sonde-au-moins	run	ff6350a	840c4e113032fc22	exit 0, 1.6 s	holds
+2026-12-09T19:53:36Z	sonde-au-moins	sync	ff6350a	840c4e113032fc22	seule la docstring de Sonde change	holds
