@@ -130,15 +130,19 @@ collectivités restent nommées. Un retrait suit [`docs/retrait.md`](docs/retrai
 ### Permis et Routes : lecture en direct
 
 Le site **ne stocke ni ne rediffuse les données CAMAC ni DGMR** (norme DCG 8401). C'est le navigateur de chaque
-visiteur qui interroge le MapServer public du canton, `www.ogc.vd.ch` (`wmsVD/MapServer/537` pour les Permis, `596`
-et `595` pour les restrictions en cours et à venir). Aucun fichier de ces données n'est produit, versionné ou
+visiteur qui interroge le WMS public du canton, `www.ogc.vd.ch` (`wmsVD/MapServer/WMSServer`) : couche
+`vd.demande_permis_construire` pour les Permis, `vd.circulation_restriction_actuelle` et
+`vd.circulation_restriction_future` pour les restrictions en cours et à venir. Le canton a fermé l'API REST de ce
+MapServer le 30 novembre 2026 ; le WMS la remplace (ADR 0019). Aucun fichier de ces données n'est produit, versionné ou
 publié ; la CI et la publication échouent si le site construit en contient
 ([`.github/scripts/verifier-sans-rediffusion.sh`](.github/scripts/verifier-sans-rediffusion.sh)).
 
-- Client ArcGIS partagé : [`web/src/lib/api.ts`](web/src/lib/api.ts). Pagination parallèle, 6 requêtes au plus en
-  même temps, délai d'attente de 20 s, une nouvelle tentative, messages d'erreur si le service ne répond pas. Le
-  module refuse de s'exécuter hors du navigateur : ni la construction ni le serveur de développement n'interrogent
-  le canton.
+- Client WMS partagé : [`web/src/lib/api.ts`](web/src/lib/api.ts). `GetFeatureInfo` d'un seul pixel, filtré par
+  `layerDefs`, lu au format `application/vnd.esri.wms_raw_xml` (le seul qui porte la géométrie) ; une réponse pleine
+  (2000) est redécoupée par plages d'`OBJECTID`. 6 requêtes au plus en même temps, délai d'attente de 20 s, une
+  nouvelle tentative, messages d'erreur si le service ne répond pas. Le module refuse de s'exécuter hors du
+  navigateur : ni la construction ni le serveur de développement n'interrogent le canton. Les noms des couches et
+  les alias des champs sont dans `web/src/lib/couches/permis/champs.ts` et `web/src/lib/couches/routes/champs.ts`.
 - Dossiers en cours au chargement (enquête, ou procédure de moins de 3 ans), fiche d'un dossier par son n° CAMAC,
   historique en points légers une année à la fois : `web/src/lib/couches/permis/donnees.svelte.ts`.
 - Restrictions de circulation : `web/src/lib/couches/routes/dgmr.ts`, sans emprise dans les requêtes (le canton ne
@@ -148,13 +152,16 @@ publié ; la CI et la publication échouent si le site construit en contient
   l'index `web/static/communes.json`, produits par `pipeline/communes.py` (swisstopo, données ouvertes) et
   versionnés.
 
-Limites du serveur cantonal, constatées le 13 octobre 2026 :
+Limites du WMS cantonal, mesurées le 9 décembre 2026 (ADR 0019) :
 
-- `export` (image) n'affiche rien au-delà du 1:10 000, et `dynamicLayers` ne lève pas cette limite. Les images ne
-  servent donc pas pour l'historique à l'échelle du canton : la carte charge des points légers.
-- Avec un **polygone** comme filtre, le serveur tronque les résultats (la limite de 2000 s'applique avant le
-  filtre spatial) et ses comptages divergent (7119, 7132 ou 7144 dossiers pour Lausanne selon la requête). On
-  n'utilise donc que des **emprises rectangulaires** et des numéros de dossier.
+- Une réponse compte au plus 2000 entités, sans ordre ni pagination : d'où le redécoupage par `OBJECTID`.
+- Le pixel touche les entités à 3,5 fois son côté de son centre : le pixel d'une emprise est carré et plus petit
+  qu'elle, et le site garde ensuite ce qui est dans l'emprise.
+- Une clause `layerDefs` que le serveur refuse rend une réponse vide, sans erreur.
+- Les champs sont sous leurs alias (« N° CAMAC », « Date de début »), une valeur vide s'écrit « Null », et les dates
+  de la DGMR sont du texte.
+- `GetMap` (image) n'affiche rien au-delà du 1:9 449 ; `GetFeatureInfo` n'a pas cette limite. La carte charge donc
+  des points, pas des images.
 
 ## Structure
 
