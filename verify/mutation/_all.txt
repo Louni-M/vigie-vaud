@@ -1,186 +1,185 @@
 mutate --all
-5 of 6 properties measured in 5 runs. Properties with the same command, the same covered code and the same level are one run.
-1 property was not measured. Each is listed below with the reason.
+6 of 6 properties measured in 6 runs. Properties with the same command, the same covered code and the same level are one run.
 
 From the weakest check to the strongest.
 score  killed  survived  planted  properties
-22.5%       9        31       40  actifs-jamais-vides
-  35%      14        26       40  decoupage-complet
-  35%      14        26       40  decoupage-termine
-42.5%      17        23       40  pixel-couvre-emprise
-97.1%      33         1       34  dates-dgmr
+26.7%       8        22       30  decoupage-complet
+26.7%       8        22       30  decoupage-termine
+36.7%      11        19       30  lecture-wms
+36.7%      11        19       30  actifs-jamais-vides
+43.3%      13        17       30  pixel-couvre-emprise
+ 100%      30         0       30  dates-dgmr
 
-run 1 of 5. 1 property: decoupage-complet
+run 1 of 6. 1 property: decoupage-complet
 $ cd web && pnpm -s exec vitest run --project serveur src/lib/api.test.ts -t découpage
 mutate decoupage-complet
 files web/src/lib/api.ts
-planted 40 of 282 possible edits (sampled, seed 7, at most 40).
-killed    14. The check failed on a planted defect.
-survived  26. The check passed with the defect in place.
+planted 30 of 267 possible edits (sampled, seed 7, at most 30).
+killed    8. The check failed on a planted defect.
+survived  22. The check passed with the defect in place.
 invalid   0. The edit left code that does not parse, so it was not run.
-score     14 of 40 caught of the defects that ran, 35%.
+score     8 of 30 caught of the defects that ran, 26.7%.
 
 survivors. Each is a defect the check did not notice.
-  web/src/lib/api.ts:36  number: 7.3 becomes 8.3
-  web/src/lib/api.ts:58  boolean: false becomes true
-  web/src/lib/api.ts:82  word: 'WMS' becomes '1'
-  web/src/lib/api.ts:84  word: 'GetFeatureInfo' becomes 'FieldValue'
-  web/src/lib/api.ts:84  word: 'GetFeatureInfo' becomes 'FieldGeometry'
-  web/src/lib/api.ts:92  word: '1' becomes '0'
-  web/src/lib/api.ts:92  word: '1' becomes 'FieldValue'
-  web/src/lib/api.ts:127  number: 9 becomes 10
-  web/src/lib/api.ts:129  compare: === becomes !==
-  web/src/lib/api.ts:130  compare: === becomes !==
-  web/src/lib/api.ts:130  word: 'x' becomes '0'
-  web/src/lib/api.ts:130  word: 'X' becomes 'WMS'
-  web/src/lib/api.ts:152  logic: || becomes &&
-  web/src/lib/api.ts:156  word: 'champs' becomes 'GetFeatureInfo'
-  web/src/lib/api.ts:157  word: 'geometrie' becomes 'GetFeatureInfo'
-  web/src/lib/api.ts:167  number: 1 becomes 0
-  web/src/lib/api.ts:220  arithmetic: - becomes +
-  web/src/lib/api.ts:239  logic: || becomes &&
-  web/src/lib/api.ts:239  boolean: false becomes true
-  web/src/lib/api.ts:239  word: 'indisponible' becomes 'WMS'
-  web/src/lib/api.ts:279  throw: delete throw new ErreurApi(`Réponse illisible ${nom.complement} : champ « ${a} » absent.`);
-  web/src/lib/api.ts:289  word: 'point' becomes '0'
-  web/src/lib/api.ts:290  number: 1 becomes 0
-  web/src/lib/api.ts:328  condition: !signal becomes true
-  web/src/lib/api.ts:332  boolean: true becomes false
-  web/src/lib/api.ts:333  word: 'abort' becomes 'GetFeatureInfo'
+  web/src/lib/api.ts:60  boolean: false becomes true
+  web/src/lib/api.ts:84  word: 'WMS' becomes '0'
+  web/src/lib/api.ts:84  word: 'WMS' becomes 'FieldName'
+  web/src/lib/api.ts:86  word: 'GetFeatureInfo' becomes '0'
+  web/src/lib/api.ts:93  word: '1' becomes 'GetFeatureInfo'
+  web/src/lib/api.ts:94  word: '1' becomes 'FieldValue'
+  web/src/lib/api.ts:107  arithmetic: / becomes *
+  web/src/lib/api.ts:107  arithmetic: + becomes -
+  web/src/lib/api.ts:116  word: 'FieldName' becomes 'FieldGeometry'
+  web/src/lib/api.ts:117  word: 'FieldValue' becomes '1'
+  web/src/lib/api.ts:118  word: 'FieldGeometry' becomes 'GetFeatureInfo'
+  web/src/lib/api.ts:154  throw: delete throw new Error(texte(raison ?? '') || 'exception WMS');
+  web/src/lib/api.ts:158  word: 'champs' becomes 'GetFeatureInfo'
+  web/src/lib/api.ts:165  condition: chemins.length becomes false
+  web/src/lib/api.ts:241  compare: === becomes !==
+  web/src/lib/api.ts:241  word: 'indisponible' becomes 'GetFeatureInfo'
+  web/src/lib/api.ts:248  condition: enVol >= SIMULTANEES becomes false
+  web/src/lib/api.ts:295  logic: && becomes ||
+  web/src/lib/api.ts:330  condition: !signal becomes true
+  web/src/lib/api.ts:335  word: 'abort' becomes 'WMS'
+  web/src/lib/api.ts:335  word: 'abort' becomes 'GetFeatureInfo'
+  web/src/lib/api.ts:335  word: 'abort' becomes '1'
 
-run 2 of 5. 1 property: decoupage-termine
+run 2 of 6. 1 property: decoupage-termine
 $ cd web && pnpm -s exec vitest run --project serveur src/lib/api.test.ts -t découpage --testTimeout 20000
 mutate decoupage-termine
 files web/src/lib/api.ts
-planted 40 of 282 possible edits (sampled, seed 7, at most 40).
-killed    14. The check failed on a planted defect.
-survived  26. The check passed with the defect in place.
+planted 30 of 267 possible edits (sampled, seed 7, at most 30).
+killed    8. The check failed on a planted defect.
+survived  22. The check passed with the defect in place.
 invalid   0. The edit left code that does not parse, so it was not run.
-score     14 of 40 caught of the defects that ran, 35%.
+score     8 of 30 caught of the defects that ran, 26.7%.
 
 survivors. Each is a defect the check did not notice.
-  web/src/lib/api.ts:36  number: 7.3 becomes 8.3
-  web/src/lib/api.ts:58  boolean: false becomes true
-  web/src/lib/api.ts:82  word: 'WMS' becomes '1'
-  web/src/lib/api.ts:84  word: 'GetFeatureInfo' becomes 'FieldValue'
-  web/src/lib/api.ts:84  word: 'GetFeatureInfo' becomes 'FieldGeometry'
-  web/src/lib/api.ts:92  word: '1' becomes '0'
-  web/src/lib/api.ts:92  word: '1' becomes 'FieldValue'
-  web/src/lib/api.ts:127  number: 9 becomes 10
-  web/src/lib/api.ts:129  compare: === becomes !==
-  web/src/lib/api.ts:130  compare: === becomes !==
-  web/src/lib/api.ts:130  word: 'x' becomes '0'
-  web/src/lib/api.ts:130  word: 'X' becomes 'WMS'
-  web/src/lib/api.ts:152  logic: || becomes &&
-  web/src/lib/api.ts:156  word: 'champs' becomes 'GetFeatureInfo'
-  web/src/lib/api.ts:157  word: 'geometrie' becomes 'GetFeatureInfo'
-  web/src/lib/api.ts:167  number: 1 becomes 0
-  web/src/lib/api.ts:220  arithmetic: - becomes +
-  web/src/lib/api.ts:239  logic: || becomes &&
-  web/src/lib/api.ts:239  boolean: false becomes true
-  web/src/lib/api.ts:239  word: 'indisponible' becomes 'WMS'
-  web/src/lib/api.ts:279  throw: delete throw new ErreurApi(`Réponse illisible ${nom.complement} : champ « ${a} » absent.`);
-  web/src/lib/api.ts:289  word: 'point' becomes '0'
-  web/src/lib/api.ts:290  number: 1 becomes 0
-  web/src/lib/api.ts:328  condition: !signal becomes true
-  web/src/lib/api.ts:332  boolean: true becomes false
-  web/src/lib/api.ts:333  word: 'abort' becomes 'GetFeatureInfo'
+  web/src/lib/api.ts:60  boolean: false becomes true
+  web/src/lib/api.ts:84  word: 'WMS' becomes '0'
+  web/src/lib/api.ts:84  word: 'WMS' becomes 'FieldName'
+  web/src/lib/api.ts:86  word: 'GetFeatureInfo' becomes '0'
+  web/src/lib/api.ts:93  word: '1' becomes 'GetFeatureInfo'
+  web/src/lib/api.ts:94  word: '1' becomes 'FieldValue'
+  web/src/lib/api.ts:107  arithmetic: / becomes *
+  web/src/lib/api.ts:107  arithmetic: + becomes -
+  web/src/lib/api.ts:116  word: 'FieldName' becomes 'FieldGeometry'
+  web/src/lib/api.ts:117  word: 'FieldValue' becomes '1'
+  web/src/lib/api.ts:118  word: 'FieldGeometry' becomes 'GetFeatureInfo'
+  web/src/lib/api.ts:154  throw: delete throw new Error(texte(raison ?? '') || 'exception WMS');
+  web/src/lib/api.ts:158  word: 'champs' becomes 'GetFeatureInfo'
+  web/src/lib/api.ts:165  condition: chemins.length becomes false
+  web/src/lib/api.ts:241  compare: === becomes !==
+  web/src/lib/api.ts:241  word: 'indisponible' becomes 'GetFeatureInfo'
+  web/src/lib/api.ts:248  condition: enVol >= SIMULTANEES becomes false
+  web/src/lib/api.ts:295  logic: && becomes ||
+  web/src/lib/api.ts:330  condition: !signal becomes true
+  web/src/lib/api.ts:335  word: 'abort' becomes 'WMS'
+  web/src/lib/api.ts:335  word: 'abort' becomes 'GetFeatureInfo'
+  web/src/lib/api.ts:335  word: 'abort' becomes '1'
 
-run 3 of 5. 1 property: pixel-couvre-emprise
+run 3 of 6. 1 property: lecture-wms
+$ cd web && pnpm -s exec vitest run --project serveur src/lib/api.test.ts -t "lecture|appel"
+mutate lecture-wms
+files web/src/lib/api.ts
+planted 30 of 267 possible edits (sampled, seed 7, at most 30).
+killed    11. The check failed on a planted defect.
+survived  19. The check passed with the defect in place.
+invalid   0. The edit left code that does not parse, so it was not run.
+score     11 of 30 caught of the defects that ran, 36.7%.
+
+survivors. Each is a defect the check did not notice.
+  web/src/lib/api.ts:60  boolean: false becomes true
+  web/src/lib/api.ts:84  word: 'WMS' becomes '0'
+  web/src/lib/api.ts:84  word: 'WMS' becomes 'FieldName'
+  web/src/lib/api.ts:86  word: 'GetFeatureInfo' becomes '0'
+  web/src/lib/api.ts:93  word: '1' becomes 'GetFeatureInfo'
+  web/src/lib/api.ts:94  word: '1' becomes 'FieldValue'
+  web/src/lib/api.ts:107  arithmetic: / becomes *
+  web/src/lib/api.ts:107  arithmetic: + becomes -
+  web/src/lib/api.ts:158  word: 'champs' becomes 'GetFeatureInfo'
+  web/src/lib/api.ts:217  logic: && becomes ||
+  web/src/lib/api.ts:217  logic: && becomes ||
+  web/src/lib/api.ts:241  compare: === becomes !==
+  web/src/lib/api.ts:241  word: 'indisponible' becomes 'GetFeatureInfo'
+  web/src/lib/api.ts:248  condition: enVol >= SIMULTANEES becomes false
+  web/src/lib/api.ts:295  logic: && becomes ||
+  web/src/lib/api.ts:330  condition: !signal becomes true
+  web/src/lib/api.ts:335  word: 'abort' becomes 'WMS'
+  web/src/lib/api.ts:335  word: 'abort' becomes 'GetFeatureInfo'
+  web/src/lib/api.ts:335  word: 'abort' becomes '1'
+
+run 4 of 6. 1 property: pixel-couvre-emprise
 $ cd web && pnpm -s exec vitest run --project serveur src/lib/api.test.ts -t adresse
 mutate pixel-couvre-emprise
 files web/src/lib/api.ts
-planted 40 of 282 possible edits (sampled, seed 7, at most 40).
-killed    17. The check failed on a planted defect.
-survived  23. The check passed with the defect in place.
+planted 30 of 267 possible edits (sampled, seed 7, at most 30).
+killed    13. The check failed on a planted defect.
+survived  17. The check passed with the defect in place.
 invalid   0. The edit left code that does not parse, so it was not run.
-score     17 of 40 caught of the defects that ran, 42.5%.
+score     13 of 30 caught of the defects that ran, 43.3%.
 
 survivors. Each is a defect the check did not notice.
-  web/src/lib/api.ts:58  boolean: false becomes true
-  web/src/lib/api.ts:82  word: 'WMS' becomes '1'
-  web/src/lib/api.ts:127  number: 9 becomes 10
-  web/src/lib/api.ts:129  compare: === becomes !==
-  web/src/lib/api.ts:130  compare: === becomes !==
-  web/src/lib/api.ts:130  word: 'x' becomes '0'
-  web/src/lib/api.ts:130  word: 'X' becomes 'WMS'
-  web/src/lib/api.ts:152  logic: || becomes &&
-  web/src/lib/api.ts:156  word: 'champs' becomes 'GetFeatureInfo'
-  web/src/lib/api.ts:157  word: 'geometrie' becomes 'GetFeatureInfo'
-  web/src/lib/api.ts:167  number: 1 becomes 0
-  web/src/lib/api.ts:217  condition: es.length < PLEIN becomes false
-  web/src/lib/api.ts:219  condition: !ids.every(Number.isInteger) becomes true
-  web/src/lib/api.ts:220  arithmetic: - becomes +
-  web/src/lib/api.ts:239  logic: || becomes &&
-  web/src/lib/api.ts:239  boolean: false becomes true
-  web/src/lib/api.ts:239  word: 'indisponible' becomes 'WMS'
-  web/src/lib/api.ts:279  throw: delete throw new ErreurApi(`Réponse illisible ${nom.complement} : champ « ${a} » absent.`);
-  web/src/lib/api.ts:289  word: 'point' becomes '0'
-  web/src/lib/api.ts:290  number: 1 becomes 0
-  web/src/lib/api.ts:328  condition: !signal becomes true
-  web/src/lib/api.ts:332  boolean: true becomes false
-  web/src/lib/api.ts:333  word: 'abort' becomes 'GetFeatureInfo'
+  web/src/lib/api.ts:60  boolean: false becomes true
+  web/src/lib/api.ts:116  word: 'FieldName' becomes 'FieldGeometry'
+  web/src/lib/api.ts:117  word: 'FieldValue' becomes '1'
+  web/src/lib/api.ts:118  word: 'FieldGeometry' becomes 'GetFeatureInfo'
+  web/src/lib/api.ts:154  throw: delete throw new Error(texte(raison ?? '') || 'exception WMS');
+  web/src/lib/api.ts:158  word: 'champs' becomes 'GetFeatureInfo'
+  web/src/lib/api.ts:165  condition: chemins.length becomes false
+  web/src/lib/api.ts:217  logic: && becomes ||
+  web/src/lib/api.ts:217  logic: && becomes ||
+  web/src/lib/api.ts:241  compare: === becomes !==
+  web/src/lib/api.ts:241  word: 'indisponible' becomes 'GetFeatureInfo'
+  web/src/lib/api.ts:248  condition: enVol >= SIMULTANEES becomes false
+  web/src/lib/api.ts:295  logic: && becomes ||
+  web/src/lib/api.ts:330  condition: !signal becomes true
+  web/src/lib/api.ts:335  word: 'abort' becomes 'WMS'
+  web/src/lib/api.ts:335  word: 'abort' becomes 'GetFeatureInfo'
+  web/src/lib/api.ts:335  word: 'abort' becomes '1'
 
-run 4 of 5. 1 property: dates-dgmr
+run 5 of 6. 1 property: dates-dgmr
 $ cd web && pnpm -s exec vitest run --project serveur src/lib/couches/routes/dgmr.test.ts
 mutate dates-dgmr
 files web/src/lib/couches/routes/dgmr.ts
-planted 34 edits, every one this command can make here.
-killed    33. The check failed on a planted defect.
-survived  1. The check passed with the defect in place.
+planted 30 of 42 possible edits (sampled, seed 7, at most 30).
+killed    30. The check failed on a planted defect.
+survived  0. The check passed with the defect in place.
 invalid   0. The edit left code that does not parse, so it was not run.
-score     33 of 34 caught of the defects that ran, 97.1%.
+score     30 of 30 caught of the defects that ran, 100%.
 
-survivors. Each is a defect the check did not notice.
-  web/src/lib/couches/routes/dgmr.ts:54  logic: && becomes ||
-
-run 5 of 5. 1 property: actifs-jamais-vides
-$ cd web && pnpm -s exec vitest run --project serveur src/lib/couches/permis/donnees.test.ts -t "aucun dossier en cours"
+run 6 of 6. 1 property: actifs-jamais-vides
+$ cd web && pnpm -s exec vitest run --project serveur src/lib/couches/permis/donnees.test.ts
 mutate actifs-jamais-vides
 files web/src/lib/couches/permis/donnees.svelte.ts
-planted 40 of 355 possible edits (sampled, seed 7, at most 40).
-killed    9. The check failed on a planted defect.
-survived  31. The check passed with the defect in place.
+planted 30 of 366 possible edits (sampled, seed 7, at most 30).
+killed    11. The check failed on a planted defect.
+survived  19. The check passed with the defect in place.
 invalid   0. The edit left code that does not parse, so it was not run.
-score     9 of 40 caught of the defects that ran, 22.5%.
+score     11 of 30 caught of the defects that ran, 36.7%.
 
 survivors. Each is a defect the check did not notice.
-  web/src/lib/couches/permis/donnees.svelte.ts:28  word: 'delivre' becomes 'realise'
-  web/src/lib/couches/permis/donnees.svelte.ts:29  word: 'realise' becomes 'transformation'
-  web/src/lib/couches/permis/donnees.svelte.ts:30  word: 'abandonne' becomes 'realise'
-  web/src/lib/couches/permis/donnees.svelte.ts:30  word: 'abandonne' becomes 'construction'
-  web/src/lib/couches/permis/donnees.svelte.ts:35  word: 'construction' becomes 'delivre'
-  web/src/lib/couches/permis/donnees.svelte.ts:36  word: 'transformation' becomes 'delivre'
-  web/src/lib/couches/permis/donnees.svelte.ts:37  word: 'transformation' becomes 'abandonne'
-  web/src/lib/couches/permis/donnees.svelte.ts:38  word: 'adjonction' becomes 'abandonne'
-  web/src/lib/couches/permis/donnees.svelte.ts:40  word: 'changement' becomes 'delivre'
-  web/src/lib/couches/permis/donnees.svelte.ts:40  word: 'changement' becomes 'realise'
-  web/src/lib/couches/permis/donnees.svelte.ts:43  word: 'renovation' becomes 'enquete'
-  web/src/lib/couches/permis/donnees.svelte.ts:45  word: 'demolition_partielle' becomes 'delivre'
-  web/src/lib/couches/permis/donnees.svelte.ts:278  arithmetic: - becomes +
-  web/src/lib/couches/permis/donnees.svelte.ts:283  number: 0 becomes 1
-  web/src/lib/couches/permis/donnees.svelte.ts:290  number: 4 becomes 5
-  web/src/lib/couches/permis/donnees.svelte.ts:290  number: 1 becomes 0
-  web/src/lib/couches/permis/donnees.svelte.ts:291  word: 'enquete' becomes 'procedure'
-  web/src/lib/couches/permis/donnees.svelte.ts:291  word: 'enquete' becomes 'realise'
-  web/src/lib/couches/permis/donnees.svelte.ts:291  word: 'procedure' becomes 'transformation'
-  web/src/lib/couches/permis/donnees.svelte.ts:307  compare: > becomes >=
-  web/src/lib/couches/permis/donnees.svelte.ts:353  arithmetic: - becomes +
-  web/src/lib/couches/permis/donnees.svelte.ts:368  logic: && becomes ||
-  web/src/lib/couches/permis/donnees.svelte.ts:369  logic: || becomes &&
-  web/src/lib/couches/permis/donnees.svelte.ts:375  operand: delete !idsActifs.has(d.id) &&
-  web/src/lib/couches/permis/donnees.svelte.ts:375  operand: delete && annee(d) >= parametres.depuis
-  web/src/lib/couches/permis/donnees.svelte.ts:392  condition: donnees.source.erreur becomes true
-  web/src/lib/couches/permis/donnees.svelte.ts:393  word: 'chargement' becomes 'enquete'
-  web/src/lib/couches/permis/donnees.svelte.ts:399  word: 'enquete' becomes 'procedure'
-  web/src/lib/couches/permis/donnees.svelte.ts:403  number: 4 becomes 5
-  web/src/lib/couches/permis/donnees.svelte.ts:407  word: 'camac-permis' becomes 'enquete'
-  web/src/lib/couches/permis/donnees.svelte.ts:407  word: 'camac-permis' becomes 'abandonne'
+  web/src/lib/couches/permis/donnees.svelte.ts:37  word: 'transformation' becomes 'enquete'
+  web/src/lib/couches/permis/donnees.svelte.ts:40  word: 'changement' becomes 'procedure'
+  web/src/lib/couches/permis/donnees.svelte.ts:41  word: 'reconstruction' becomes 'enquete'
+  web/src/lib/couches/permis/donnees.svelte.ts:41  word: 'reconstruction' becomes 'realise'
+  web/src/lib/couches/permis/donnees.svelte.ts:42  word: 'reconstruction_incendie' becomes 'realise'
+  web/src/lib/couches/permis/donnees.svelte.ts:42  word: 'reconstruction_incendie' becomes 'abandonne'
+  web/src/lib/couches/permis/donnees.svelte.ts:60  word: 'autre' becomes 'procedure'
+  web/src/lib/couches/permis/donnees.svelte.ts:226  compare: < becomes <=
+  web/src/lib/couches/permis/donnees.svelte.ts:362  arithmetic: - becomes +
+  web/src/lib/couches/permis/donnees.svelte.ts:384  condition: !idsActifs.has(d.id) && annee(d) >= parametres.depuis && garde(d) becomes false
+  web/src/lib/couches/permis/donnees.svelte.ts:384  operand: delete !idsActifs.has(d.id) &&
+  web/src/lib/couches/permis/donnees.svelte.ts:398  word: 'erreur' becomes 'delivre'
+  web/src/lib/couches/permis/donnees.svelte.ts:401  word: 'indisponible' becomes 'procedure'
+  web/src/lib/couches/permis/donnees.svelte.ts:401  word: 'indisponible' becomes 'construction'
+  web/src/lib/couches/permis/donnees.svelte.ts:402  word: 'chargement' becomes 'construction'
+  web/src/lib/couches/permis/donnees.svelte.ts:408  word: 'enquete' becomes 'delivre'
+  web/src/lib/couches/permis/donnees.svelte.ts:408  word: 'enquete' becomes 'construction'
+  web/src/lib/couches/permis/donnees.svelte.ts:416  word: 'camac-permis' becomes 'delivre'
+  web/src/lib/couches/permis/donnees.svelte.ts:416  word: 'camac-permis' becomes 'abandonne'
 
 next. Read the survivors, the weakest check first. For each one that is a gap in the check, add a case that fails with that defect in, then run this again. --min <percent> makes a score under it exit 1.
-
-not measured
-  lecture-wms. the check is red on the code as it is (exit 1), so there is nothing to measure against. Fix it first: 100x verify run lecture-wms.
 
 What this cannot show. A survivor is a defect the check did not notice, or an edit that changes nothing a person could see (an equivalent defect). Only a reader can tell which.
 A count is about the defects planted and says nothing about the ones that were not.

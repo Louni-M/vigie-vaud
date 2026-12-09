@@ -1,19 +1,19 @@
 # made by 100x verify mutate
 # command: cd web && pnpm -s exec vitest run --project serveur src/lib/api.test.ts -t adresse
-# defect: web/src/lib/api.ts:84 word: 'WMS' becomes 'GetFeatureInfo'
+# defect: web/src/lib/api.ts:84 word: 'WMS' becomes '0'
 # exit: 1
-# digest: a0b418bab33f07c3
-FAIL  pixel-couvre-emprise. a planted defect made the check fail at web/src/lib/api.ts:84: word: 'WMS' becomes 'GetFeatureInfo' (exit 1)
+# digest: 72cb5c7265d2bf17
+FAIL  pixel-couvre-emprise. a planted defect made the check fail at web/src/lib/api.ts:84: word: 'WMS' becomes '0' (exit 1)
 RUN  v5.1.2 <project>/web
 
- ❯ |serveur| src/lib/api.test.ts (18 tests | 1 failed | 16 skipped) 16ms
+ ❯ |serveur| src/lib/api.test.ts (18 tests | 1 failed | 16 skipped) 14ms
    ❯ l’adresse d’une demande (2)
-     × demande un seul pixel, filtré par layerDefs, au format qui porte la géométrie 12ms
+     × demande un seul pixel, filtré par layerDefs, au format qui porte la géométrie 10ms
 
 ⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
 
  FAIL  |serveur| src/lib/api.test.ts > l’adresse d’une demande > demande un seul pixel, filtré par layerDefs, au format qui porte la géométrie
-AssertionError: expected { SERVICE: 'GetFeatureInfo', …(14) } to deeply equal { SERVICE: 'WMS', …(14) }
+AssertionError: expected { SERVICE: '0', …(14) } to deeply equal { SERVICE: 'WMS', …(14) }
 
 - Expected
 + Received
@@ -25,7 +25,7 @@ AssertionError: expected { SERVICE: 'GetFeatureInfo', …(14) } to deeply equal 
     "QUERY_LAYERS": "vd.demande_permis_construire",
     "REQUEST": "GetFeatureInfo",
 -   "SERVICE": "WMS",
-+   "SERVICE": "GetFeatureInfo",
++   "SERVICE": "0",
     "STYLES": "",
     "VERSION": "1.3.0",
     "WIDTH": "1",
@@ -45,5 +45,5 @@ AssertionError: expected { SERVICE: 'GetFeatureInfo', …(14) } to deeply equal 
 
  Test Files  1 failed (1)
       Tests  1 failed | 1 passed | 16 skipped (18)
-   Start at  20:12:18
-   Duration  814ms (transform 75%, import 15%, tests 6%, worker 3%)
+   Start at  20:46:42
+   Duration  301ms (transform 69%, import 18%, tests 10%, worker 3%)

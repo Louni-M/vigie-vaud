@@ -1,11 +1,32 @@
 $ cd web && pnpm -s exec vitest run --project serveur src/lib/api.test.ts -t adresse
 mutate pixel-couvre-emprise
-files web/src/lib/api.ts (lines 81 to 110)
-planted 29 edits, every one this command can make here.
-killed    29. The check failed on a planted defect.
-survived  0. The check passed with the defect in place.
+files web/src/lib/api.ts
+planted 30 of 267 possible edits (sampled, seed 7, at most 30).
+killed    13. The check failed on a planted defect.
+survived  17. The check passed with the defect in place.
 invalid   0. The edit left code that does not parse, so it was not run.
-score     29 of 29 caught of the defects that ran, 100%.
+score     13 of 30 caught of the defects that ran, 43.3%.
+
+survivors. Each is a defect the check did not notice.
+  web/src/lib/api.ts:60  boolean: false becomes true
+  web/src/lib/api.ts:116  word: 'FieldName' becomes 'FieldGeometry'
+  web/src/lib/api.ts:117  word: 'FieldValue' becomes '1'
+  web/src/lib/api.ts:118  word: 'FieldGeometry' becomes 'GetFeatureInfo'
+  web/src/lib/api.ts:154  throw: delete throw new Error(texte(raison ?? '') || 'exception WMS');
+  web/src/lib/api.ts:158  word: 'champs' becomes 'GetFeatureInfo'
+  web/src/lib/api.ts:165  condition: chemins.length becomes false
+  web/src/lib/api.ts:217  logic: && becomes ||
+  web/src/lib/api.ts:217  logic: && becomes ||
+  web/src/lib/api.ts:241  compare: === becomes !==
+  web/src/lib/api.ts:241  word: 'indisponible' becomes 'GetFeatureInfo'
+  web/src/lib/api.ts:248  condition: enVol >= SIMULTANEES becomes false
+  web/src/lib/api.ts:295  logic: && becomes ||
+  web/src/lib/api.ts:330  condition: !signal becomes true
+  web/src/lib/api.ts:335  word: 'abort' becomes 'WMS'
+  web/src/lib/api.ts:335  word: 'abort' becomes 'GetFeatureInfo'
+  web/src/lib/api.ts:335  word: 'abort' becomes '1'
+
+next. Read each survivor: is it a gap in the check, or an edit that changes nothing? For a gap, add a case that fails with that defect in, then run this again. --min <percent> makes a lower score exit 1.
 
 What this cannot show. A survivor is a defect the check did not notice, or an edit that changes nothing a person could see (an equivalent defect). Only a reader can tell which.
 A count is about the defects planted and says nothing about the ones that were not.
@@ -13,32 +34,33 @@ Edits are single and come from a fixed list, so a defect that needs two is not m
 The automatic edits read JavaScript and TypeScript. --edits takes a list of edits for any other language.
 
 every defect
-  killed    web/src/lib/api.ts:84  word: 'WMS' becomes 'GetFeatureInfo'. exit 1
-  killed    web/src/lib/api.ts:84  word: 'WMS' becomes '1'. exit 1
+  survived  web/src/lib/api.ts:60  boolean: false becomes true
   killed    web/src/lib/api.ts:84  word: 'WMS' becomes '0'. exit 1
-  killed    web/src/lib/api.ts:86  word: 'GetFeatureInfo' becomes 'WMS'. exit 1
-  killed    web/src/lib/api.ts:86  word: 'GetFeatureInfo' becomes '1'. exit 1
+  killed    web/src/lib/api.ts:84  word: 'WMS' becomes 'FieldName'. exit 1
   killed    web/src/lib/api.ts:86  word: 'GetFeatureInfo' becomes '0'. exit 1
-  killed    web/src/lib/api.ts:93  word: '1' becomes 'WMS'. exit 1
   killed    web/src/lib/api.ts:93  word: '1' becomes 'GetFeatureInfo'. exit 1
-  killed    web/src/lib/api.ts:93  word: '1' becomes '0'. exit 1
-  killed    web/src/lib/api.ts:94  word: '1' becomes 'WMS'. exit 1
-  killed    web/src/lib/api.ts:94  word: '1' becomes 'GetFeatureInfo'. exit 1
-  killed    web/src/lib/api.ts:94  word: '1' becomes '0'. exit 1
-  killed    web/src/lib/api.ts:95  word: '0' becomes 'WMS'. exit 1
-  killed    web/src/lib/api.ts:95  word: '0' becomes 'GetFeatureInfo'. exit 1
-  killed    web/src/lib/api.ts:95  word: '0' becomes '1'. exit 1
-  killed    web/src/lib/api.ts:96  word: '0' becomes 'WMS'. exit 1
-  killed    web/src/lib/api.ts:96  word: '0' becomes 'GetFeatureInfo'. exit 1
-  killed    web/src/lib/api.ts:96  word: '0' becomes '1'. exit 1
-  killed    web/src/lib/api.ts:106  arithmetic: - becomes +. exit 1
-  killed    web/src/lib/api.ts:106  arithmetic: - becomes +. exit 1
-  killed    web/src/lib/api.ts:106  arithmetic: * becomes /. exit 1
-  killed    web/src/lib/api.ts:107  arithmetic: + becomes -. exit 1
+  killed    web/src/lib/api.ts:94  word: '1' becomes 'FieldValue'. exit 1
   killed    web/src/lib/api.ts:107  arithmetic: / becomes *. exit 1
-  killed    web/src/lib/api.ts:107  number: 2 becomes 3. exit 1
   killed    web/src/lib/api.ts:107  arithmetic: + becomes -. exit 1
-  killed    web/src/lib/api.ts:107  arithmetic: / becomes *. exit 1
-  killed    web/src/lib/api.ts:107  number: 2 becomes 3. exit 1
-  killed    web/src/lib/api.ts:108  arithmetic: - becomes +. exit 1
-  killed    web/src/lib/api.ts:108  arithmetic: + becomes -. exit 1
+  survived  web/src/lib/api.ts:116  word: 'FieldName' becomes 'FieldGeometry'
+  survived  web/src/lib/api.ts:117  word: 'FieldValue' becomes '1'
+  survived  web/src/lib/api.ts:118  word: 'FieldGeometry' becomes 'GetFeatureInfo'
+  killed    web/src/lib/api.ts:121  compare: > becomes >=. exit 1
+  survived  web/src/lib/api.ts:154  throw: delete throw new Error(texte(raison ?? '') || 'exception WMS');
+  survived  web/src/lib/api.ts:158  word: 'champs' becomes 'GetFeatureInfo'
+  survived  web/src/lib/api.ts:165  condition: chemins.length becomes false
+  killed    web/src/lib/api.ts:215  compare: < becomes <=. exit 1
+  killed    web/src/lib/api.ts:216  compare: > becomes >=. exit 1
+  survived  web/src/lib/api.ts:217  logic: && becomes ||
+  survived  web/src/lib/api.ts:217  logic: && becomes ||
+  killed    web/src/lib/api.ts:232  compare: > becomes >=. exit 1
+  survived  web/src/lib/api.ts:241  compare: === becomes !==
+  survived  web/src/lib/api.ts:241  word: 'indisponible' becomes 'GetFeatureInfo'
+  killed    web/src/lib/api.ts:247  compare: > becomes >=. exit 1
+  survived  web/src/lib/api.ts:248  condition: enVol >= SIMULTANEES becomes false
+  killed    web/src/lib/api.ts:261  compare: > becomes >=. exit 1
+  survived  web/src/lib/api.ts:295  logic: && becomes ||
+  survived  web/src/lib/api.ts:330  condition: !signal becomes true
+  survived  web/src/lib/api.ts:335  word: 'abort' becomes 'WMS'
+  survived  web/src/lib/api.ts:335  word: 'abort' becomes 'GetFeatureInfo'
+  survived  web/src/lib/api.ts:335  word: 'abort' becomes '1'

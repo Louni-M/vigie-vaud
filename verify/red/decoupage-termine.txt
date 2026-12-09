@@ -1,9 +1,9 @@
 # made by 100x verify mutate
 # command: cd web && pnpm -s exec vitest run --project serveur src/lib/api.test.ts -t découpage --testTimeout 20000
-# defect: web/src/lib/api.ts:213 compare: < becomes <=
+# defect: web/src/lib/api.ts:121 compare: > becomes >=
 # exit: 1
-# digest: a888c812d3233f6f
-FAIL  decoupage-termine. a planted defect made the check fail at web/src/lib/api.ts:213: compare: < becomes <= (exit 1)
+# digest: e6fc2e1eb53bf722
+FAIL  decoupage-termine. a planted defect made the check fail at web/src/lib/api.ts:121: compare: > becomes >= (exit 1)
 RUN  v5.1.2 <project>/web
 
  ❯ |serveur| src/lib/api.test.ts (0 test)
@@ -13,15 +13,12 @@ RUN  v5.1.2 <project>/web
  FAIL  |serveur| src/lib/api.test.ts [ src/lib/api.test.ts ]
 Error: Transform failed with 1 error:
 
-[PARSE_ERROR] Expected `,` or `)` but found `<=`
-     ╭─[ src/lib/api.ts:213:38 ]
+[PARSE_ERROR] Unexpected token
+     ╭─[ src/lib/api.ts:121:44 ]
      │
- 212 │ export async function chercherSansTroncature(
-     │                                             ┬  
-     │                                             ╰── Opened here
- 213 │     demander: (where: string) => Promise<=EntiteWms[]>,
-     │                                         ─┬  
-     │                                          ╰── `,` or `)` expected
+ 121 │ const ENTITES_XML: Record<string, string>= = { lt: '<', gt: '>', amp: '&', quot: '"', apos: "'" };
+     │                                            ┬  
+     │                                            ╰── 
 ─────╯
 
   Plugin: vite:oxc
@@ -37,5 +34,5 @@ Error: Transform failed with 1 error:
 
  Test Files  1 failed (1)
       Tests  no tests
-   Start at  20:05:54
-   Duration  579ms (worker 95%, environment 5%)
+   Start at  20:44:34
+   Duration  206ms (worker 96%, environment 4%)

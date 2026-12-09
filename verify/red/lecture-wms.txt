@@ -1,27 +1,27 @@
 # made by 100x verify mutate
 # command: cd web && pnpm -s exec vitest run --project serveur src/lib/api.test.ts -t "lecture|appel"
-# defect: web/src/lib/api.ts:129 number: 9 becomes 10
+# defect: web/src/lib/api.ts:116 word: 'FieldName' becomes 'FieldGeometry'
 # exit: 1
-# digest: 2e610eaea7135db4
-FAIL  lecture-wms. a planted defect made the check fail at web/src/lib/api.ts:129: number: 9 becomes 10 (exit 1)
+# digest: e9bd1e3382b46dba
+FAIL  lecture-wms. a planted defect made the check fail at web/src/lib/api.ts:116: word: 'FieldName' becomes 'FieldGeometry' (exit 1)
 RUN  v5.1.2 <project>/web
 
- ❯ |serveur| src/lib/api.test.ts (18 tests | 4 failed | 8 skipped) 68ms
+ ❯ |serveur| src/lib/api.test.ts (18 tests | 4 failed | 8 skipped) 59ms
    ❯ la lecture d’une réponse du WMS (4)
-     × lit les champs sous leurs alias, « Null » comme null, et le point en longitude et latitude 11ms
-     × lit une polyligne en ses chemins, et une valeur hors CDATA avec ses entités XML 5ms
-     × rend une géométrie vide comme absente 3ms
-     × rend une liste vide pour une réponse sans entité, et rejette ce qui n’est pas une réponse du WMS 3ms
+     × lit les champs sous leurs alias, « Null » comme null, et le point en longitude et latitude 10ms
+     × lit une polyligne en ses chemins, et une valeur hors CDATA avec ses entités XML 3ms
+     × rend une géométrie vide comme absente 1ms
+     × rend une liste vide pour une réponse sans entité, et rejette ce qui n’est pas une réponse du WMS 1ms
 
 ⎯⎯⎯⎯⎯⎯⎯ Failed Tests 4 ⎯⎯⎯⎯⎯⎯⎯
 
  FAIL  |serveur| src/lib/api.test.ts > la lecture d’une réponse du WMS > lit les champs sous leurs alias, « Null » comme null, et le point en longitude et latitude
-AssertionError: expected [ { champs: { …(4) }, …(1) } ] to deeply equal [ { champs: { …(4) }, …(1) } ]
+AssertionError: expected [ { champs: { '': null }, …(1) } ] to deeply equal [ { champs: { …(4) }, …(1) } ]
 
 - Expected
 + Received
 
-@@ -1,12 +1,12 @@
+@@ -1,12 +1,9 @@
   [
     {
       "champs": {
@@ -29,10 +29,7 @@ AssertionError: expected [ { champs: { …(4) }, …(1) } ] to deeply equal [ { 
 -       "Description": null,
 -       "N° CAMAC": "12",
 -       "OBJECTID": "7",
-+       "BJECTID": null,
-+       "escription": "ull",
-+       "vis d’enquête": "ttps://x/?a=1&b=2",
-+       "° CAMAC": "2",
++       "": null,
       },
       "geometrie": {
         "point": [
@@ -50,7 +47,7 @@ AssertionError: expected [ { champs: { …(4) }, …(1) } ] to deeply equal [ { 
 ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/4]⎯
 
  FAIL  |serveur| src/lib/api.test.ts > la lecture d’une réponse du WMS > lit une polyligne en ses chemins, et une valeur hors CDATA avec ses entités XML
-AssertionError: expected [ { …(2) } ] to deeply equal [ { …(2) } ]
+AssertionError: expected [ Array(1) ] to deeply equal [ { …(2) } ]
 
 - Expected
 + Received
@@ -60,7 +57,7 @@ AssertionError: expected [ { …(2) } ] to deeply equal [ { …(2) } ]
     {
       "champs": {
 -       "OBJECTID": "10&#X0;<",
-+       "BJECTID": "10&#X0;<",
++       "": "10&#X0;<",
       },
       "geometrie": {
         "lignes": [
@@ -78,7 +75,7 @@ AssertionError: expected [ { …(2) } ] to deeply equal [ { …(2) } ]
 ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/4]⎯
 
  FAIL  |serveur| src/lib/api.test.ts > la lecture d’une réponse du WMS > rend une géométrie vide comme absente
-AssertionError: expected [ { champs: { BJECTID: null }, …(1) } ] to deeply equal [ { champs: { OBJECTID: '1' }, …(1) } ]
+AssertionError: expected [ { champs: { '': '1' }, …(1) } ] to deeply equal [ { champs: { OBJECTID: '1' }, …(1) } ]
 
 - Expected
 + Received
@@ -87,7 +84,7 @@ AssertionError: expected [ { champs: { BJECTID: null }, …(1) } ] to deeply equ
     {
       "champs": {
 -       "OBJECTID": "1",
-+       "BJECTID": null,
++       "": "1",
       },
       "geometrie": null,
     },
@@ -104,7 +101,7 @@ AssertionError: expected [ { champs: { BJECTID: null }, …(1) } ] to deeply equ
 ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/4]⎯
 
  FAIL  |serveur| src/lib/api.test.ts > la lecture d’une réponse du WMS > rend une liste vide pour une réponse sans entité, et rejette ce qui n’est pas une réponse du WMS
-AssertionError: expected [ { champs: { …(2) }, …(1) } ] to deeply equal [ { champs: { …(2) }, …(1) } ]
+AssertionError: expected [ { …(2) } ] to deeply equal [ { champs: { …(2) }, …(1) } ]
 
 - Expected
 + Received
@@ -114,8 +111,7 @@ AssertionError: expected [ { champs: { …(2) }, …(1) } ] to deeply equal [ { 
       "champs": {
 -       "Description": "ServiceException",
 -       "OBJECTID": "1",
-+       "BJECTID": null,
-+       "escription": "erviceException",
++       "": "ServiceException",
       },
       "geometrie": null,
     },
@@ -134,5 +130,5 @@ AssertionError: expected [ { champs: { …(2) }, …(1) } ] to deeply equal [ { 
 
  Test Files  1 failed (1)
       Tests  4 failed | 6 passed | 8 skipped (18)
-   Start at  20:11:05
-   Duration  637ms (transform 50%, tests 24%, import 13%, worker 12%, environment 1%)
+   Start at  20:46:03
+   Duration  332ms (transform 41%, tests 35%, import 21%, worker 3%)

@@ -64,3 +64,22 @@ ts	id	event	commit	hash	note	result
 2026-12-09T19:41:50Z	pixel-couvre-emprise	run	3c8af09	bb01382d05fe6603	exit 0, 1.6 s	holds
 2026-12-09T19:41:52Z	actifs-jamais-vides	run	3c8af09	a839c661db765db9	exit 0, 1.9 s	holds
 2026-12-09T19:41:54Z	actifs-jamais-vides	sync	3c8af09	a839c661db765db9	garde ajoutée sur les années d'historique passées rendues vides ; enCours inchangé	holds
+2026-12-09T19:44:01Z	decoupage-complet	mutate	12c7dcf	bb01382d05fe6603	killed 8, survived 22, invalid 0. 30 planted of 267 possible, seed 7. Report in verify/mutation/decoupage-complet.txt	killed 8 of 30
+2026-12-09T19:45:30Z	decoupage-complet	run	12c7dcf	bb01382d05fe6603	exit 0, 2.4 s	holds
+2026-12-09T19:45:33Z	decoupage-termine	run	12c7dcf	bb01382d05fe6603	exit 0, 2.2 s	holds
+2026-12-09T19:45:35Z	lecture-wms	run	12c7dcf	bb01382d05fe6603	exit 0, 2 s	holds
+2026-12-09T19:45:37Z	decoupage-termine	mutate	12c7dcf	bb01382d05fe6603	killed 8, survived 22, invalid 0. 30 planted of 267 possible, seed 7. Report in verify/mutation/decoupage-termine.txt	killed 8 of 30
+2026-12-09T19:45:37Z	pixel-couvre-emprise	run	12c7dcf	bb01382d05fe6603	exit 0, 1.7 s	holds
+2026-12-09T19:45:38Z	dates-dgmr	run	12c7dcf	ffe4d1a82c6b4547	exit 0, 1.7 s	holds
+2026-12-09T19:45:40Z	actifs-jamais-vides	run	12c7dcf	a839c661db765db9	exit 0, 2.8 s	holds
+2026-12-09T19:46:20Z	lecture-wms	mutate	12c7dcf	bb01382d05fe6603	killed 11, survived 19, invalid 0. 30 planted of 267 possible, seed 7. Report in verify/mutation/lecture-wms.txt	killed 11 of 30
+2026-12-09T19:47:01Z	pixel-couvre-emprise	mutate	12c7dcf	bb01382d05fe6603	killed 13, survived 17, invalid 0. 30 planted of 267 possible, seed 7. Report in verify/mutation/pixel-couvre-emprise.txt	killed 13 of 30
+2026-12-09T19:47:42Z	dates-dgmr	mutate	12c7dcf	ffe4d1a82c6b4547	killed 30, survived 0, invalid 0. 30 planted of 42 possible, seed 7. Report in verify/mutation/dates-dgmr.txt	killed 30 of 30
+2026-12-09T19:48:28Z	actifs-jamais-vides	mutate	12c7dcf	a839c661db765db9	killed 11, survived 19, invalid 0. 30 planted of 366 possible, seed 7. Report in verify/mutation/actifs-jamais-vides.txt	killed 11 of 30
+2026-12-09T19:48:52Z	sonde-au-moins	add	12c7dcf	6ba52d468c63751d	Une sonde avec au_moins échoue avec « réponse tronquée (n sur m) » quand une réponse non vide compte moins de m enregistrements, et réussit à m ou plus ; sans au_moins, rien ne change pour les autres causes d'échec	unchecked
+2026-12-09T19:48:53Z	sonde-au-moins	run	12c7dcf	6ba52d468c63751d	exit 0, 4.2 s	holds
+2026-12-09T19:49:09Z	waived-web-src-lib-couches-permis-champs-ts	waive	12c7dcf		tables de données (nom de couche, alias des champs) sans logique ; leur exactitude est vérifiée par la sonde du cron et par lecture-wms	waived
+2026-12-09T19:49:09Z	waived-web-src-lib-couches-routes-champs-ts	waive	12c7dcf		tables de données (nom de couche, alias des champs) sans logique ; leur exactitude est vérifiée par la sonde du cron et par lecture-wms	waived
+2026-12-09T19:49:09Z	waived-web-src-lib-couches-routes-donnees-svelte-ts	waive	12c7dcf		seuls des commentaires changent (couches 596 et 595 renommées)	waived
+2026-12-09T19:49:09Z	waived-web-src-lib-couches-routes-etats-ts	waive	12c7dcf		seuls des commentaires changent (couches 596 et 595 renommées)	waived
+2026-12-09T19:49:10Z	waived-web-src-lib-schema-ts	waive	12c7dcf		types générés depuis pipeline/schema.py par pnpm schema	waived

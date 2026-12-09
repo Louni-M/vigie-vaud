@@ -1,9 +1,9 @@
 # made by 100x verify mutate
 # command: cd web && pnpm -s exec vitest run --project serveur src/lib/couches/routes/dgmr.test.ts
-# defect: web/src/lib/couches/routes/dgmr.ts:26 compare: < becomes <=
+# defect: web/src/lib/couches/routes/dgmr.ts:26 compare: > becomes >=
 # exit: 1
-# digest: cc37709094caf095
-FAIL  dates-dgmr. a planted defect made the check fail at web/src/lib/couches/routes/dgmr.ts:26: compare: < becomes <= (exit 1)
+# digest: 2ced640142dc41db
+FAIL  dates-dgmr. a planted defect made the check fail at web/src/lib/couches/routes/dgmr.ts:26: compare: > becomes >= (exit 1)
 RUN  v5.1.2 <project>/web
 
  ❯ |serveur| src/lib/couches/routes/dgmr.test.ts (0 test)
@@ -14,11 +14,11 @@ RUN  v5.1.2 <project>/web
 Error: Transform failed with 1 error:
 
 [PARSE_ERROR] Expected a semicolon or an implicit semicolon after a statement, but found none
-    ╭─[ src/lib/couches/routes/dgmr.ts:26:35 ]
+    ╭─[ src/lib/couches/routes/dgmr.ts:26:79 ]
     │
- 26 │ export type AttributsDgmr = Record<=keyof typeof ALIAS, string | number | null>;
-    │                                   │ 
-    │                                   ╰─ 
+ 26 │ export type AttributsDgmr = Record<keyof typeof ALIAS, string | number | null>=;
+    │                                                                               │ 
+    │                                                                               ╰─ 
     │ 
     │ Help: Try inserting a semicolon here
 ────╯
@@ -36,5 +36,5 @@ Error: Transform failed with 1 error:
 
  Test Files  1 failed (1)
       Tests  no tests
-   Start at  20:16:23
-   Duration  796ms (worker 99%, environment 1%)
+   Start at  20:47:14
+   Duration  470ms (worker 99%, environment 1%)
