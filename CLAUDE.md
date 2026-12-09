@@ -1,6 +1,6 @@
 ## Compound Engineering
 
-This repo is set up for the Compound Engineering skills. Team settings live in `.compound-engineering/config.yaml`. Documented solutions to past problems (bugs, best practices, workflow patterns) live in `docs/solutions/`, organized by category with YAML frontmatter (`module`, `tags`, `problem_type`), and are relevant when implementing or debugging in a documented area.
+This repo is set up for the Compound Engineering skills. Documented solutions to past problems (bugs, best practices, workflow patterns) live in `docs/solutions/`, organized by category with YAML frontmatter (`module`, `tags`, `problem_type`), and are relevant when implementing or debugging in a documented area.
 
 Issues live in GitHub Issues, managed with the `gh` CLI.
 
