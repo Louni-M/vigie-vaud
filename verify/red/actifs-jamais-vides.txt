@@ -1,0 +1,113 @@
+# made by 100x verify mutate
+# command: cd web && pnpm -s exec vitest run --project serveur src/lib/couches/permis/donnees.test.ts
+# defect: web/src/lib/couches/permis/donnees.svelte.ts:200 condition: !ds.length becomes true
+# exit: 1
+# digest: 696570fda49068e4
+FAIL  actifs-jamais-vides. a planted defect made the check fail at web/src/lib/couches/permis/donnees.svelte.ts:200: condition: !ds.length becomes true (exit 1)
+RUN  v5.1.2 <project>/web
+
+ ❯ |serveur| src/lib/couches/permis/donnees.test.ts (19 tests | 6 failed) 20193ms
+   ❯ fiches (3)
+     × ne redemande pas une fiche déjà chargée, ni un dossier en cours 5014ms
+   ❯ dossiers en cours (2)
+     × convertit les dossiers du canton, rattachés à leur commune, noms de particuliers masqués 5013ms
+     × écarte les procédures commencées il y a plus de 3 ans et les dossiers clos, triés par n° 5002ms
+   ❯ état de la source CAMAC (7)
+     × date la dernière consultation réussie 5005ms
+     ❯ échecs (5)
+       × retente une seule fois, au bout d’environ 5 s, sans signaler d’erreur entre-temps 4ms
+       × « Réessayer » recharge les dossiers en cours et lève l’erreur 4ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 6 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |serveur| src/lib/couches/permis/donnees.test.ts > fiches > ne redemande pas une fiche déjà chargée, ni un dossier en cours
+TestTimeoutError: Test timed out in 5000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+ ❯ src/lib/couches/permis/donnees.test.ts:39:2
+     37|  });
+     38|
+     39|  it('ne redemande pas une fiche déjà chargée, ni un dossier en cours',…
+       |  ^
+     40|   const canton = fauxCanton([entite(1), ...delivres.slice(0, 3)]);
+     41|   const donnees = creerDonneesPermis({ fetch: canton.fetch, maintenant…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/6]⎯
+
+ FAIL  |serveur| src/lib/couches/permis/donnees.test.ts > dossiers en cours > convertit les dossiers du canton, rattachés à leur commune, noms de particuliers masqués
+TestTimeoutError: Test timed out in 5000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+ ❯ src/lib/couches/permis/donnees.test.ts:162:2
+    160|
+    161| describe('dossiers en cours', () => {
+    162|  it('convertit les dossiers du canton, rattachés à leur commune, noms …
+       |  ^
+    163|   const canton = fauxCanton([
+    164|    entite(101, {
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/6]⎯
+
+ FAIL  |serveur| src/lib/couches/permis/donnees.test.ts > dossiers en cours > écarte les procédures commencées il y a plus de 3 ans et les dossiers clos, triés par n°
+TestTimeoutError: Test timed out in 5000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+ ❯ src/lib/couches/permis/donnees.test.ts:207:2
+    205|  });
+    206|
+    207|  it('écarte les procédures commencées il y a plus de 3 ans et les doss…
+       |  ^
+    208|   const canton = fauxCanton([
+    209|    entite(205),
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/6]⎯
+
+ FAIL  |serveur| src/lib/couches/permis/donnees.test.ts > état de la source CAMAC > date la dernière consultation réussie
+TestTimeoutError: Test timed out in 5000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+ ❯ src/lib/couches/permis/donnees.test.ts:240:2
+    238|  });
+    239|
+    240|  it('date la dernière consultation réussie', async () => {
+       |  ^
+    241|   let heure = new Date('2026-10-14T10:00:00Z');
+    242|   const donnees = creerDonneesPermis({ fetch: fauxCanton([entite(1)]).…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/6]⎯
+
+ FAIL  |serveur| src/lib/couches/permis/donnees.test.ts > état de la source CAMAC > échecs > retente une seule fois, au bout d’environ 5 s, sans signaler d’erreur entre-temps
+Error: Le service du canton n’a rendu aucun dossier en cours.
+ ❯ enCours src/lib/couches/permis/donnees.svelte.ts:200:19
+    198|  const enCours = async () => {
+    199|   const ds = await dossiers({ where: EN_COURS_SQL });
+    200|   if (true) throw new ErreurApi('Le service du canton n’a rendu aucun …
+       |                   ^
+    201|   return ds;
+    202|  };
+ ❯ charge src/lib/couches/permis/donnees.svelte.ts:166:14
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/6]⎯
+
+ FAIL  |serveur| src/lib/couches/permis/donnees.test.ts > état de la source CAMAC > échecs > « Réessayer » recharge les dossiers en cours et lève l’erreur
+AssertionError: expected [] to deeply equal [ 1 ]
+
+- Expected
++ Received
+
+- [
+-   1,
+- ]
++ []
+
+ ❯ src/lib/couches/permis/donnees.test.ts:334:44
+    332|    await vi.advanceTimersByTimeAsync(10);
+    333|
+    334|    expect(donnees.actifs.map((d) => d.id)).toEqual([1]);
+       |                                            ^
+    335|    expect(donnees.source).toMatchObject({ derniere: maintenant(), erre…
+    336|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/6]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  6 failed | 13 passed (19)
+   Start at  20:13:08
+   Duration  21.19s (tests 96%, transform 2%, import 1%)

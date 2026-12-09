@@ -1,0 +1,62 @@
+ts	id	event	commit	hash	note	result
+2026-12-09T18:24:28Z	decoupage-complet	add	0f63fe3	e77e967ded1bf99f	chercherSansTroncature rend exactement l'ensemble que le serveur filtre, sans doublon ni manque, et redécoupe toute réponse de PLEIN entités ou plus (40 tirages jusqu'à 9000 entités)	unchecked
+2026-12-09T18:24:28Z	decoupage-termine	add	0f63fe3	e77e967ded1bf99f	Le découpage s'arrête : chaque moitié exclut au moins la moitié des entités reçues, en supposant que le serveur réponde et applique les bornes d'OBJECTID	unchecked
+2026-12-09T18:24:28Z	lecture-wms	add	0f63fe3	e77e967ded1bf99f	lireReponseWms rend chaque entité avec ses champs sous leurs alias, « Null » et vide en null, sa géométrie point ou chemins en longitude-latitude, et rejette une exception WMS ou une réponse sans FeatureInfoResponse	unchecked
+2026-12-09T18:24:29Z	pixel-couvre-emprise	add	0f63fe3	e77e967ded1bf99f	Le pixel carré d'une emprise a une zone touchée (3,5 côtés de son centre) qui contient toute l'emprise, et l'adresse porte layerDefs, CRS:84, un pixel et le format raw_xml	unchecked
+2026-12-09T18:24:29Z	dates-dgmr	add	0f63fe3	48100f0f2c15ea24	Une date du WMS de la DGMR redevient les millisecondes que rendait l'API REST (composantes en UTC), illisible ou vide donne null, et une restriction lue égale celle d'origine champ pour champ	unchecked
+2026-12-09T18:24:29Z	actifs-jamais-vides	add	0f63fe3	d25735e89afe0c7a	Les dossiers en cours chargés ne sont jamais une liste vide : vide, la lecture échoue et la source CAMAC passe indisponible	unchecked
+2026-12-09T18:24:29Z	decoupage-complet	run	0f63fe3	e77e967ded1bf99f	exit 0, 1.8 s	holds
+2026-12-09T18:24:31Z	decoupage-termine	run	0f63fe3	e77e967ded1bf99f	exit 0, 1.8 s	holds
+2026-12-09T18:24:33Z	lecture-wms	run	0f63fe3	e77e967ded1bf99f	exit 1, 0.6 s	broken
+2026-12-09T18:24:34Z	pixel-couvre-emprise	run	0f63fe3	e77e967ded1bf99f	exit 0, 1.6 s	holds
+2026-12-09T18:24:35Z	dates-dgmr	run	0f63fe3	48100f0f2c15ea24	exit 0, 1.6 s	holds
+2026-12-09T18:24:37Z	actifs-jamais-vides	run	0f63fe3	d25735e89afe0c7a	exit 0, 1.8 s	holds
+2026-12-09T18:25:49Z	decoupage-complet	mutate	a2702e9	e77e967ded1bf99f	killed 14, survived 26, invalid 0. 40 planted of 282 possible, seed 7. Report in verify/mutation/decoupage-complet.txt	killed 14 of 40
+2026-12-09T18:26:51Z	decoupage-termine	mutate	a2702e9	e77e967ded1bf99f	killed 14, survived 26, invalid 0. 40 planted of 282 possible, seed 7. Report in verify/mutation/decoupage-termine.txt	killed 14 of 40
+2026-12-09T18:27:49Z	pixel-couvre-emprise	mutate	a2702e9	e77e967ded1bf99f	killed 17, survived 23, invalid 0. 40 planted of 282 possible, seed 7. Report in verify/mutation/pixel-couvre-emprise.txt	killed 17 of 40
+2026-12-09T18:28:34Z	dates-dgmr	mutate	a2702e9	48100f0f2c15ea24	killed 33, survived 1, invalid 0. 34 planted. Report in verify/mutation/dates-dgmr.txt	killed 33 of 34
+2026-12-09T18:29:24Z	actifs-jamais-vides	mutate	a2702e9	d25735e89afe0c7a	killed 9, survived 31, invalid 0. 40 planted of 355 possible, seed 7. Report in verify/mutation/actifs-jamais-vides.txt	killed 9 of 40
+2026-12-09T18:29:41Z	lecture-wms	amend	a2702e9	e77e967ded1bf99f	was {"property":"lireReponseWms rend chaque entité avec ses champs sous leurs alias, « Null » et vide en null, sa géométrie point ou chemins en longitude-latitude, et rejette une exception WMS ou une réponse sans FeatureInfoResponse","covers":"web/src/lib/api.ts","command":"cd web && pnpm -s exec vitest run --project serveur src/lib/api.test.ts -t lecture -t appel","level":"sampled"} evidence: deux -t ne passent pas à vitest ; un seul motif « lecture|appel »	unchecked
+2026-12-09T18:29:41Z	lecture-wms	run	a2702e9	e77e967ded1bf99f	exit 0, 1.8 s	holds
+2026-12-09T18:34:39Z	decoupage-complet	mutate	a2702e9	e77e967ded1bf99f	killed 17 (5 by a timeout), survived 3, invalid 0. 20 planted. Report in verify/mutation/decoupage-complet.txt	killed 17 of 20
+2026-12-09T18:35:54Z	lecture-wms	mutate	a2702e9	e77e967ded1bf99f	killed 35, survived 25, invalid 0. 60 planted of 66 possible, seed 7. Report in verify/mutation/lecture-wms.txt	killed 35 of 60
+2026-12-09T18:37:15Z	pixel-couvre-emprise	mutate	a2702e9	e77e967ded1bf99f	killed 32, survived 41, invalid 0. 73 planted. Report in verify/mutation/pixel-couvre-emprise.txt	killed 32 of 73
+2026-12-09T18:37:53Z	actifs-jamais-vides	mutate	a2702e9	d25735e89afe0c7a	killed 4, survived 5, invalid 0. 9 planted. Report in verify/mutation/actifs-jamais-vides.txt	killed 4 of 9
+2026-12-09T18:42:45Z	decoupage-termine	mutate	a2702e9	e77e967ded1bf99f	killed 17 (5 by a timeout), survived 3, invalid 0. 20 planted. Report in verify/mutation/decoupage-termine.txt	killed 17 of 20
+2026-12-09T18:44:01Z	actifs-jamais-vides	amend	a2702e9	d25735e89afe0c7a	was {"property":"Les dossiers en cours chargés ne sont jamais une liste vide : vide, la lecture échoue et la source CAMAC passe indisponible","covers":"web/src/lib/couches/permis/donnees.svelte.ts","command":"cd web && pnpm -s exec vitest run --project serveur src/lib/couches/permis/donnees.test.ts -t \"aucun dossier en cours\"","level":"sampled"} evidence: un seul test ne voit pas une lecture qui échoue toujours ; tout donnees.test.ts, qui charge aussi des dossiers non vides	unchecked
+2026-12-09T18:44:03Z	decoupage-complet	run	a2702e9	d55097c788b1ca06	exit 0, 2.8 s	holds
+2026-12-09T18:44:05Z	decoupage-termine	run	a2702e9	d55097c788b1ca06	exit 0, 2 s	holds
+2026-12-09T18:44:07Z	lecture-wms	run	a2702e9	d55097c788b1ca06	exit 0, 1.7 s	holds
+2026-12-09T18:44:09Z	pixel-couvre-emprise	run	a2702e9	d55097c788b1ca06	exit 0, 1.7 s	holds
+2026-12-09T18:44:11Z	dates-dgmr	run	a2702e9	48100f0f2c15ea24	exit 0, 1.7 s	holds
+2026-12-09T18:44:13Z	actifs-jamais-vides	run	a2702e9	d25735e89afe0c7a	exit 0, 2.1 s	holds
+2026-12-09T18:44:21Z	decoupage-complet	sync	a2702e9	d55097c788b1ca06	tests ajoutés après mutation : médiane, entités hexadécimales (x minuscule seul), géométrie vide, délai hors ligne, corps illisible, hors navigateur, taille du pixel ; code : décodage &#x seul	holds
+2026-12-09T18:44:22Z	decoupage-termine	sync	a2702e9	d55097c788b1ca06	tests ajoutés après mutation : médiane, entités hexadécimales (x minuscule seul), géométrie vide, délai hors ligne, corps illisible, hors navigateur, taille du pixel ; code : décodage &#x seul	holds
+2026-12-09T18:44:22Z	lecture-wms	sync	a2702e9	d55097c788b1ca06	tests ajoutés après mutation : médiane, entités hexadécimales (x minuscule seul), géométrie vide, délai hors ligne, corps illisible, hors navigateur, taille du pixel ; code : décodage &#x seul	holds
+2026-12-09T18:44:22Z	pixel-couvre-emprise	sync	a2702e9	d55097c788b1ca06	tests ajoutés après mutation : médiane, entités hexadécimales (x minuscule seul), géométrie vide, délai hors ligne, corps illisible, hors navigateur, taille du pixel ; code : décodage &#x seul	holds
+2026-12-09T18:49:16Z	decoupage-complet	mutate	a2702e9	d55097c788b1ca06	killed 20 (5 by a timeout), survived 0, invalid 0. 20 planted. Report in verify/mutation/decoupage-complet.txt	killed 20 of 20
+2026-12-09T18:50:23Z	lecture-wms	mutate	a2702e9	d55097c788b1ca06	killed 48, survived 7, invalid 0. 55 planted. Report in verify/mutation/lecture-wms.txt	killed 48 of 55
+2026-12-09T18:51:23Z	pixel-couvre-emprise	mutate	a2702e9	97f0ce5ba6f09030	killed 35, survived 0, invalid 0. 35 planted. Report in verify/mutation/pixel-couvre-emprise.txt	killed 35 of 35
+2026-12-09T18:52:05Z	actifs-jamais-vides	mutate	a2702e9	d25735e89afe0c7a	killed 3, survived 0, invalid 0. 3 planted. Report in verify/mutation/actifs-jamais-vides.txt	killed 3 of 3
+2026-12-09T18:57:00Z	decoupage-termine	mutate	d6dcc23	bb01382d05fe6603	killed 20 (5 by a timeout), survived 0, invalid 0. 20 planted. Report in verify/mutation/decoupage-termine.txt	killed 20 of 20
+2026-12-09T19:00:21Z	decoupage-complet	run	11274cc	bb01382d05fe6603	exit 0, 1.9 s	holds
+2026-12-09T19:00:23Z	decoupage-complet	sync	11274cc	bb01382d05fe6603	relu après la revue : pixel posé coin nord-ouest au centre (portée remesurée), exception reconnue à sa racine, tests de bords, de médiane et d'adresse exacte	holds
+2026-12-09T19:00:24Z	decoupage-termine	run	11274cc	bb01382d05fe6603	exit 0, 2.3 s	holds
+2026-12-09T19:00:26Z	decoupage-termine	sync	11274cc	bb01382d05fe6603	relu après la revue : pixel posé coin nord-ouest au centre (portée remesurée), exception reconnue à sa racine, tests de bords, de médiane et d'adresse exacte	holds
+2026-12-09T19:00:26Z	lecture-wms	run	11274cc	bb01382d05fe6603	exit 0, 1.7 s	holds
+2026-12-09T19:00:28Z	lecture-wms	sync	11274cc	bb01382d05fe6603	relu après la revue : pixel posé coin nord-ouest au centre (portée remesurée), exception reconnue à sa racine, tests de bords, de médiane et d'adresse exacte	holds
+2026-12-09T19:00:29Z	pixel-couvre-emprise	run	11274cc	bb01382d05fe6603	exit 0, 1.7 s	holds
+2026-12-09T19:00:30Z	pixel-couvre-emprise	sync	11274cc	bb01382d05fe6603	relu après la revue : pixel posé coin nord-ouest au centre (portée remesurée), exception reconnue à sa racine, tests de bords, de médiane et d'adresse exacte	holds
+2026-12-09T19:00:31Z	dates-dgmr	run	11274cc	ffe4d1a82c6b4547	exit 0, 2 s	holds
+2026-12-09T19:00:33Z	dates-dgmr	sync	11274cc	ffe4d1a82c6b4547	relu après la revue : pixel posé coin nord-ouest au centre (portée remesurée), exception reconnue à sa racine, tests de bords, de médiane et d'adresse exacte	holds
+2026-12-09T19:00:33Z	actifs-jamais-vides	run	11274cc	b732c6876c0093f0	exit 0, 2.4 s	holds
+2026-12-09T19:00:36Z	actifs-jamais-vides	sync	11274cc	b732c6876c0093f0	relu après la revue : pixel posé coin nord-ouest au centre (portée remesurée), exception reconnue à sa racine, tests de bords, de médiane et d'adresse exacte	holds
+2026-12-09T19:05:37Z	decoupage-complet	mutate	11274cc	bb01382d05fe6603	killed 20 (5 by a timeout), survived 0, invalid 0. 20 planted. Report in verify/mutation/decoupage-complet.txt	killed 20 of 20
+2026-12-09T19:10:42Z	decoupage-termine	mutate	11274cc	bb01382d05fe6603	killed 20 (5 by a timeout), survived 0, invalid 0. 20 planted. Report in verify/mutation/decoupage-termine.txt	killed 20 of 20
+2026-12-09T19:12:02Z	lecture-wms	mutate	11274cc	bb01382d05fe6603	killed 48, survived 7, invalid 0. 55 planted. Report in verify/mutation/lecture-wms.txt	killed 48 of 55
+2026-12-09T19:12:54Z	pixel-couvre-emprise	mutate	11274cc	bb01382d05fe6603	killed 29, survived 0, invalid 0. 29 planted. Report in verify/mutation/pixel-couvre-emprise.txt	killed 29 of 29
+2026-12-09T19:13:35Z	actifs-jamais-vides	mutate	11274cc	b732c6876c0093f0	killed 3, survived 0, invalid 0. 3 planted. Report in verify/mutation/actifs-jamais-vides.txt	killed 3 of 3
+2026-12-09T19:14:44Z	dates-dgmr	mutate	11274cc	ffe4d1a82c6b4547	killed 40, survived 2, invalid 0. 42 planted. Report in verify/mutation/dates-dgmr.txt	killed 40 of 42
+2026-12-09T19:16:03Z	dates-dgmr	run	11274cc	ffe4d1a82c6b4547	exit 0, 2.3 s	holds
+2026-12-09T19:16:05Z	dates-dgmr	sync	11274cc	ffe4d1a82c6b4547	test d'une date vide et d'une restriction sans tracé ; le faux écrit une date vide « Null »	holds
+2026-12-09T19:17:08Z	dates-dgmr	mutate	11274cc	ffe4d1a82c6b4547	killed 42, survived 0, invalid 0. 42 planted. Report in verify/mutation/dates-dgmr.txt	killed 42 of 42

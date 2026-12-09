@@ -1,0 +1,81 @@
+$ cd web && pnpm -s exec vitest run --project serveur src/lib/api.test.ts -t "lecture|appel"
+mutate lecture-wms
+files web/src/lib/api.ts (lines 124 to 211)
+planted 55 edits, every one this command can make here.
+killed    48. The check failed on a planted defect.
+survived  7. The check passed with the defect in place.
+invalid   0. The edit left code that does not parse, so it was not run.
+score     48 of 55 caught of the defects that ran, 87.3%.
+
+survivors. Each is a defect the check did not notice.
+  web/src/lib/api.ts:158  word: 'champs' becomes 'x'
+  web/src/lib/api.ts:158  word: 'champs' becomes 'geometrie'
+  web/src/lib/api.ts:158  word: 'champs' becomes 'Null'
+  web/src/lib/api.ts:159  word: 'geometrie' becomes 'x'
+  web/src/lib/api.ts:159  word: 'geometrie' becomes 'champs'
+  web/src/lib/api.ts:159  word: 'geometrie' becomes 'Null'
+  web/src/lib/api.ts:161  number: 1 becomes 0
+
+next. Read each survivor: is it a gap in the check, or an edit that changes nothing? For a gap, add a case that fails with that defect in, then run this again. --min <percent> makes a lower score exit 1.
+
+What this cannot show. A survivor is a defect the check did not notice, or an edit that changes nothing a person could see (an equivalent defect). Only a reader can tell which.
+A count is about the defects planted and says nothing about the ones that were not.
+Edits are single and come from a fixed list, so a defect that needs two is not measured.
+The automatic edits read JavaScript and TypeScript. --edits takes a list of edits for any other language.
+
+every defect
+  killed    web/src/lib/api.ts:129  number: 9 becomes 10. exit 1
+  killed    web/src/lib/api.ts:129  number: 3 becomes 4. exit 1
+  killed    web/src/lib/api.ts:131  number: 0 becomes 1. exit 1
+  killed    web/src/lib/api.ts:131  compare: === becomes !==. exit 1
+  killed    web/src/lib/api.ts:132  number: 1 becomes 0. exit 1
+  killed    web/src/lib/api.ts:132  compare: === becomes !==. exit 1
+  killed    web/src/lib/api.ts:132  word: 'x' becomes 'champs'. exit 1
+  killed    web/src/lib/api.ts:132  word: 'x' becomes 'geometrie'. exit 1
+  killed    web/src/lib/api.ts:132  word: 'x' becomes 'Null'. exit 1
+  killed    web/src/lib/api.ts:132  number: 1 becomes 0. exit 1
+  killed    web/src/lib/api.ts:152  condition: /<(?:\w+:)?ServiceExceptionReport\b/.test(xml) becomes true. exit 1
+  killed    web/src/lib/api.ts:152  condition: /<(?:\w+:)?ServiceExceptionReport\b/.test(xml) becomes false. exit 1
+  killed    web/src/lib/api.ts:153  number: 1 becomes 0. exit 1
+  killed    web/src/lib/api.ts:154  throw: delete throw new Error(texte(raison ?? '') || 'exception WMS');. exit 1
+  killed    web/src/lib/api.ts:154  logic: || becomes &&. exit 1
+  killed    web/src/lib/api.ts:156  condition: !/FeatureInfoResponse/.test(xml) becomes true. exit 1
+  killed    web/src/lib/api.ts:156  condition: !/FeatureInfoResponse/.test(xml) becomes false. exit 1
+  killed    web/src/lib/api.ts:156  throw: delete throw new Error('réponse sans FeatureInfoResponse');. exit 1
+  survived  web/src/lib/api.ts:158  word: 'champs' becomes 'x'
+  survived  web/src/lib/api.ts:158  word: 'champs' becomes 'geometrie'
+  survived  web/src/lib/api.ts:158  word: 'champs' becomes 'Null'
+  survived  web/src/lib/api.ts:159  word: 'geometrie' becomes 'x'
+  survived  web/src/lib/api.ts:159  word: 'geometrie' becomes 'champs'
+  survived  web/src/lib/api.ts:159  word: 'geometrie' becomes 'Null'
+  survived  web/src/lib/api.ts:161  number: 1 becomes 0
+  killed    web/src/lib/api.ts:162  condition: g !== undefined becomes true. exit 1
+  killed    web/src/lib/api.ts:162  condition: g !== undefined becomes false. exit 1
+  killed    web/src/lib/api.ts:162  compare: !== becomes ===. exit 1
+  killed    web/src/lib/api.ts:165  condition: chemins.length becomes true. exit 1
+  killed    web/src/lib/api.ts:165  condition: chemins.length becomes false. exit 1
+  killed    web/src/lib/api.ts:166  condition: points.length becomes true. exit 1
+  killed    web/src/lib/api.ts:166  condition: points.length becomes false. exit 1
+  killed    web/src/lib/api.ts:166  number: 0 becomes 1. exit 1
+  killed    web/src/lib/api.ts:169  number: 1 becomes 0. exit 1
+  killed    web/src/lib/api.ts:170  number: 1 becomes 0. exit 1
+  killed    web/src/lib/api.ts:170  compare: === becomes !==. exit 1
+  killed    web/src/lib/api.ts:170  word: 'Null' becomes 'x'. exit 1
+  killed    web/src/lib/api.ts:170  word: 'Null' becomes 'champs'. exit 1
+  killed    web/src/lib/api.ts:170  word: 'Null' becomes 'geometrie'. exit 1
+  killed    web/src/lib/api.ts:170  logic: || becomes &&. exit 1
+  killed    web/src/lib/api.ts:170  compare: === becomes !==. exit 1
+  killed    web/src/lib/api.ts:183  compare: < becomes <=. exit 1
+  killed    web/src/lib/api.ts:183  compare: > becomes >=. exit 1
+  killed    web/src/lib/api.ts:184  condition: !browser becomes true. exit 1
+  killed    web/src/lib/api.ts:184  condition: !browser becomes false. exit 1
+  killed    web/src/lib/api.ts:184  throw: delete throw new Error(`${nom.sujet} : appel réservé au navigateur.`);. exit 1
+  killed    web/src/lib/api.ts:190  throw: delete throw new ErreurApi( delai ? `${nom.sujet} ne répond pas.` : `${nom.sujet} est injoignable.`,.... exit 1
+  killed    web/src/lib/api.ts:192  logic: && becomes ||. exit 1
+  killed    web/src/lib/api.ts:192  compare: === becomes !==. exit 1
+  killed    web/src/lib/api.ts:192  boolean: false becomes true. exit 1
+  killed    web/src/lib/api.ts:195  condition: !r.ok becomes true. exit 1
+  killed    web/src/lib/api.ts:195  condition: !r.ok becomes false. exit 1
+  killed    web/src/lib/api.ts:195  throw: delete throw new ErreurApi(`${nom.sujet} a répondu ${r.status}.`);. exit 1
+  killed    web/src/lib/api.ts:197  throw: delete throw new ErreurApi(`Réponse illisible ${nom.complement}.`);. exit 1
+  killed    web/src/lib/api.ts:202  throw: delete throw new ErreurApi(`Erreur ${nom.complement} : ${(e as Error).message}.`);. exit 1

@@ -152,8 +152,9 @@ function filtre(where: string): (r: RestrictionDgmr) => boolean {
 	throw new Error(`Requête non prévue par le faux DGMR : ${where}`);
 }
 
-/** Une date en millisecondes (heure locale codée comme de l'UTC) telle que le WMS l'écrit. */
-function dateWms(ms: number): string {
+/** Une date en millisecondes (heure locale codée comme de l'UTC) telle que le WMS l'écrit ; vide, `null` (« Null »). */
+function dateWms(ms: number | null): string | null {
+	if (ms === null) return null;
 	const d = new Date(ms);
 	const deux = (n: number) => String(n).padStart(2, '0');
 	const jour = `${deux(d.getUTCDate())}.${deux(d.getUTCMonth() + 1)}.${d.getUTCFullYear()}`;

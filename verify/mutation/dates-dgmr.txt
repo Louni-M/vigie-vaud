@@ -1,0 +1,57 @@
+$ cd web && pnpm -s exec vitest run --project serveur src/lib/couches/routes/dgmr.test.ts
+mutate dates-dgmr
+files web/src/lib/couches/routes/dgmr.ts
+planted 42 edits, every one this command can make here.
+killed    42. The check failed on a planted defect.
+survived  0. The check passed with the defect in place.
+invalid   0. The edit left code that does not parse, so it was not run.
+score     42 of 42 caught of the defects that ran, 100%.
+
+What this cannot show. A survivor is a defect the check did not notice, or an edit that changes nothing a person could see (an equivalent defect). Only a reader can tell which.
+A count is about the defects planted and says nothing about the ones that were not.
+Edits are single and come from a fixed list, so a defect that needs two is not measured.
+The automatic edits read JavaScript and TypeScript. --edits takes a list of edits for any other language.
+
+every defect
+  killed    web/src/lib/couches/routes/dgmr.ts:26  compare: < becomes <=. exit 1
+  killed    web/src/lib/couches/routes/dgmr.ts:26  compare: > becomes >=. exit 1
+  killed    web/src/lib/couches/routes/dgmr.ts:45  condition: !m becomes true. exit 1
+  killed    web/src/lib/couches/routes/dgmr.ts:45  condition: !m becomes false. exit 1
+  killed    web/src/lib/couches/routes/dgmr.ts:46  word: '0' becomes 'lignes'. exit 1
+  killed    web/src/lib/couches/routes/dgmr.ts:46  word: '0' becomes 'LineString'. exit 1
+  killed    web/src/lib/couches/routes/dgmr.ts:46  word: '0' becomes 'MultiLineString'. exit 1
+  killed    web/src/lib/couches/routes/dgmr.ts:46  word: '0' becomes 'lignes'. exit 1
+  killed    web/src/lib/couches/routes/dgmr.ts:46  word: '0' becomes 'LineString'. exit 1
+  killed    web/src/lib/couches/routes/dgmr.ts:46  word: '0' becomes 'MultiLineString'. exit 1
+  killed    web/src/lib/couches/routes/dgmr.ts:46  word: '0' becomes 'lignes'. exit 1
+  killed    web/src/lib/couches/routes/dgmr.ts:46  word: '0' becomes 'LineString'. exit 1
+  killed    web/src/lib/couches/routes/dgmr.ts:46  word: '0' becomes 'MultiLineString'. exit 1
+  killed    web/src/lib/couches/routes/dgmr.ts:47  arithmetic: - becomes +. exit 1
+  killed    web/src/lib/couches/routes/dgmr.ts:47  number: 1 becomes 0. exit 1
+  killed    web/src/lib/couches/routes/dgmr.ts:53  condition: d === null && s !== null becomes true. exit 1
+  killed    web/src/lib/couches/routes/dgmr.ts:53  condition: d === null && s !== null becomes false. exit 1
+  killed    web/src/lib/couches/routes/dgmr.ts:53  operand: delete d === null &&. exit 1
+  killed    web/src/lib/couches/routes/dgmr.ts:53  operand: delete && s !== null. exit 1
+  killed    web/src/lib/couches/routes/dgmr.ts:53  compare: === becomes !==. exit 1
+  killed    web/src/lib/couches/routes/dgmr.ts:53  logic: && becomes ||. exit 1
+  killed    web/src/lib/couches/routes/dgmr.ts:53  compare: !== becomes ===. exit 1
+  killed    web/src/lib/couches/routes/dgmr.ts:53  throw: delete throw new ErreurApi(`Réponse illisible ${DGMR.complement} : date « ${s} ».`);. exit 1
+  killed    web/src/lib/couches/routes/dgmr.ts:62  logic: && becomes ||. exit 1
+  killed    web/src/lib/couches/routes/dgmr.ts:62  word: 'lignes' becomes '0'. exit 1
+  killed    web/src/lib/couches/routes/dgmr.ts:62  word: 'lignes' becomes 'LineString'. exit 1
+  killed    web/src/lib/couches/routes/dgmr.ts:62  word: 'lignes' becomes 'MultiLineString'. exit 1
+  killed    web/src/lib/couches/routes/dgmr.ts:64  compare: === becomes !==. exit 1
+  killed    web/src/lib/couches/routes/dgmr.ts:64  number: 0 becomes 1. exit 1
+  killed    web/src/lib/couches/routes/dgmr.ts:66  compare: === becomes !==. exit 1
+  killed    web/src/lib/couches/routes/dgmr.ts:66  number: 1 becomes 0. exit 1
+  killed    web/src/lib/couches/routes/dgmr.ts:67  word: 'LineString' becomes '0'. exit 1
+  killed    web/src/lib/couches/routes/dgmr.ts:67  word: 'LineString' becomes 'lignes'. exit 1
+  killed    web/src/lib/couches/routes/dgmr.ts:67  word: 'LineString' becomes 'MultiLineString'. exit 1
+  killed    web/src/lib/couches/routes/dgmr.ts:67  number: 0 becomes 1. exit 1
+  killed    web/src/lib/couches/routes/dgmr.ts:68  word: 'MultiLineString' becomes '0'. exit 1
+  killed    web/src/lib/couches/routes/dgmr.ts:68  word: 'MultiLineString' becomes 'lignes'. exit 1
+  killed    web/src/lib/couches/routes/dgmr.ts:68  word: 'MultiLineString' becomes 'LineString'. exit 1
+  killed    web/src/lib/couches/routes/dgmr.ts:80  compare: < becomes <=. exit 1
+  killed    web/src/lib/couches/routes/dgmr.ts:80  compare: > becomes >=. exit 1
+  killed    web/src/lib/couches/routes/dgmr.ts:85  compare: < becomes <=. exit 1
+  killed    web/src/lib/couches/routes/dgmr.ts:85  compare: > becomes >=. exit 1

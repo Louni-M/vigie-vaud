@@ -46,6 +46,22 @@ describe('le client de la DGMR', () => {
 		});
 	});
 
+	it('rend une date vide comme null, et une restriction sans tracé sans géométrie', async () => {
+		// Le faux type ses restrictions comme le site les voit, dates toujours écrites : on force une date vide.
+		const dgmr = fauxDgmr({ enCours: [restriction(7, { DATE_FIN: null as unknown as number })] });
+		const sansTrace: typeof fetch = async (u, i) => {
+			const r = await dgmr.fetch(u, i);
+			const xml = (await r.text()).replace(
+				/<esri_wms:FieldGeometry>[\s\S]*?<\/esri_wms:FieldGeometry>/,
+				'<esri_wms:FieldGeometry></esri_wms:FieldGeometry>'
+			);
+			return new Response(xml, r);
+		};
+		const [lu] = await creerClientDgmr(sansTrace).chercher('en_cours', '1=1');
+		expect(lu.properties.DATE_FIN).toBeNull();
+		expect(lu.geometry).toBeNull();
+	});
+
 	it('rend une ligne seule en LineString', async () => {
 		const dgmr = fauxDgmr({ aVenir: [restriction(7)] });
 		const [lu] = await creerClientDgmr(dgmr.fetch).chercher('a_venir', '1=1');

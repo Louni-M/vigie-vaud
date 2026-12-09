@@ -1,0 +1,18 @@
+$ cd web && pnpm -s exec vitest run --project serveur src/lib/couches/permis/donnees.test.ts
+mutate actifs-jamais-vides
+files web/src/lib/couches/permis/donnees.svelte.ts (lines 198 to 202)
+planted 3 edits, every one this command can make here.
+killed    3. The check failed on a planted defect.
+survived  0. The check passed with the defect in place.
+invalid   0. The edit left code that does not parse, so it was not run.
+score     3 of 3 caught of the defects that ran, 100%.
+
+What this cannot show. A survivor is a defect the check did not notice, or an edit that changes nothing a person could see (an equivalent defect). Only a reader can tell which.
+A count is about the defects planted and says nothing about the ones that were not.
+Edits are single and come from a fixed list, so a defect that needs two is not measured.
+The automatic edits read JavaScript and TypeScript. --edits takes a list of edits for any other language.
+
+every defect
+  killed    web/src/lib/couches/permis/donnees.svelte.ts:200  condition: !ds.length becomes true. exit 1
+  killed    web/src/lib/couches/permis/donnees.svelte.ts:200  condition: !ds.length becomes false. exit 1
+  killed    web/src/lib/couches/permis/donnees.svelte.ts:200  throw: delete throw new ErreurApi('Le service du canton n’a rendu aucun dossier en cours.');. exit 1
