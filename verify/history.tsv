@@ -60,3 +60,7 @@ ts	id	event	commit	hash	note	result
 2026-12-09T19:16:03Z	dates-dgmr	run	11274cc	ffe4d1a82c6b4547	exit 0, 2.3 s	holds
 2026-12-09T19:16:05Z	dates-dgmr	sync	11274cc	ffe4d1a82c6b4547	test d'une date vide et d'une restriction sans tracé ; le faux écrit une date vide « Null »	holds
 2026-12-09T19:17:08Z	dates-dgmr	mutate	11274cc	ffe4d1a82c6b4547	killed 42, survived 0, invalid 0. 42 planted. Report in verify/mutation/dates-dgmr.txt	killed 42 of 42
+2026-12-09T19:41:50Z	pixel-couvre-emprise	amend	3c8af09	bb01382d05fe6603	was {"property":"Le pixel carré d'une emprise a une zone touchée (3,5 côtés de son centre) qui contient toute l'emprise, et l'adresse porte layerDefs, CRS:84, un pixel et le format raw_xml","covers":"web/src/lib/api.ts","command":"cd web && pnpm -s exec vitest run --project serveur src/lib/api.test.ts -t adresse","level":"sampled"} evidence: portée remesurée en direct le 9.12.2026 : ±3 côtés du coin nord-ouest (revue round 1, F2 ; d6dcc23)	unchecked
+2026-12-09T19:41:50Z	pixel-couvre-emprise	run	3c8af09	bb01382d05fe6603	exit 0, 1.6 s	holds
+2026-12-09T19:41:52Z	actifs-jamais-vides	run	3c8af09	a839c661db765db9	exit 0, 1.9 s	holds
+2026-12-09T19:41:54Z	actifs-jamais-vides	sync	3c8af09	a839c661db765db9	garde ajoutée sur les années d'historique passées rendues vides ; enCours inchangé	holds

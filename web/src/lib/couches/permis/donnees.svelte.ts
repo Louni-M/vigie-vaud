@@ -247,13 +247,20 @@ export function creerDonneesPermis({ fetch: f, maintenant = () => new Date() }: 
 	function chargerHisto(depuis: number): Promise<void> {
 		histoEchec = false;
 		const chargements = [];
-		for (let a = maintenant().getFullYear(); a >= depuis; a--) {
+		const cetteAnnee = maintenant().getFullYear();
+		for (let a = cetteAnnee; a >= depuis; a--) {
 			if (anneesDemandees.has(a)) continue;
 			anneesDemandees.add(a);
 			histoEnCours++;
 			chargements.push(
 				canton
 					.chercher({ where: `${ANNEE_SQL} = '${a}'` })
+					// Une année passée compte des milliers de dossiers : vide, sa lecture a échoué. L'année en cours peut
+					// encore n'en compter aucun, les premiers jours de janvier.
+					.then((es) => {
+						if (!es.length && a < cetteAnnee) throw new ErreurApi(`Aucun dossier rendu pour ${a}.`);
+						return es;
+					})
 					.then(
 						(es) => (histo = histo.concat(es.map(versPoint))),
 						() => {

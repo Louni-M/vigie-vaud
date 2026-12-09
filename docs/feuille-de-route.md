@@ -87,6 +87,11 @@ météo, radios, accidents.
 
 ## Actions de Loulou
 
+- Permis et Routes (branche `100x/retour-permis-routes`, ADR 0019) : relire et fusionner sur `main` ; après le
+  premier passage du cron, vérifier que les deux issues « Panne : … » se sont fermées et que la page Sources par
+  commune montre une réussite récente ; ensuite seulement, retirer « (MapServer/537) » et « (MapServer/596 et 595) »
+  des noms des deux sources dans `sources.json`. Si les nombres de Permis changent sans raison, remesurer la portée
+  du pixel (3 côtés) et le plafond (2000).
 - Contacter OpenParlData au sujet des scrapers communaux.
 - Créer le compte opentransportdata.swiss et accepter les conditions OFROU (phase 2).
 - Acheter le nom de domaine (après J5).

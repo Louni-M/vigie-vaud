@@ -103,6 +103,17 @@ describe('historique', () => {
 		expect(annees(canton.requetes).sort()).toEqual(['2023', '2024']);
 	});
 
+	it('signale une année passée rendue vide comme manquée, mais pas l’année en cours', async () => {
+		const canton = fauxCanton([historique[1]]);
+		const donnees = creerDonneesPermis({ fetch: canton.fetch, maintenant });
+
+		await donnees.chargerHisto(2025);
+		expect(donnees.histoEchec).toBe(false);
+		await donnees.chargerHisto(2024);
+		expect(donnees.histoEchec).toBe(true);
+		expect(ids(donnees.histo)).toEqual([2]);
+	});
+
 	it('signale un historique partiel, et recharge les années manquées au nouvel essai', async () => {
 		const canton = fauxCanton(historique);
 		const donnees = creerDonneesPermis({ fetch: canton.fetch, maintenant });
