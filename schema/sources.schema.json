@@ -374,7 +374,7 @@
     },
     "Sonde": {
       "additionalProperties": false,
-      "description": "Requête de vérification envoyée par le cron, sans conserver de données.\n\nUne seule requête GET par passage, sans nouvel essai. La réponse doit être un objet JSON dont une clé\n(`enregistrements`) liste les enregistrements ; elle doit donc rester légère (un enregistrement suffit).",
+      "description": "Requête de vérification envoyée par le cron, sans conserver de données.\n\nUne seule requête GET par passage, sans nouvel essai. La réponse doit être un objet JSON dont une clé\n(`enregistrements`) liste les enregistrements ; elle doit donc rester légère : un enregistrement suffit, sauf pour\nune sonde qui vérifie un plafond (`au_moins`).",
       "properties": {
         "url": {
           "$ref": "#/$defs/Lien"

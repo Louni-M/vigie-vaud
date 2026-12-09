@@ -666,7 +666,8 @@ export interface CouvertureDeclaree {
  * Requête de vérification envoyée par le cron, sans conserver de données.
  *
  * Une seule requête GET par passage, sans nouvel essai. La réponse doit être un objet JSON dont une clé
- * (`enregistrements`) liste les enregistrements ; elle doit donc rester légère (un enregistrement suffit).
+ * (`enregistrements`) liste les enregistrements ; elle doit donc rester légère : un enregistrement suffit, sauf pour
+ * une sonde qui vérifie un plafond (`au_moins`).
  */
 export interface Sonde {
 	url: Lien;
