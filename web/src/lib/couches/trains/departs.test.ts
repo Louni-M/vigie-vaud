@@ -5,6 +5,7 @@ import {
 	FENETRE_PASSEE_MIN,
 	heure,
 	heureDuService,
+	jourDuDepart,
 	libelleRetard,
 	lireDeparts,
 	ReponseIllisible,
@@ -130,6 +131,25 @@ describe('lecture des départs', () => {
 		});
 		expect(d.voie).toBe('5');
 		expect(d.voieChangee).toBe(true);
+		// La voie de l'horaire reste connue : un tableau qui n'est plus actuel la montre.
+		expect(d.voiePrevue).toBe('3');
+	});
+});
+
+describe('jour d’un départ', () => {
+	const MAINTENANT = Date.parse('2026-12-10T18:45:00+01:00');
+	it('ne dit rien le jour même, « demain » le lendemain, puis le nom du jour, à l’heure de Lausanne', () => {
+		expect(jourDuDepart(Date.parse('2026-12-10T23:59:00+01:00'), MAINTENANT)).toBeNull();
+		expect(jourDuDepart(Date.parse('2026-12-11T00:00:00+01:00'), MAINTENANT)).toBe('demain');
+		expect(jourDuDepart(Date.parse('2026-12-11T09:14:00+01:00'), MAINTENANT)).toBe('demain');
+		expect(jourDuDepart(Date.parse('2026-12-12T06:00:00+01:00'), MAINTENANT)).toBe('samedi');
+	});
+
+	it('compte les jours à Lausanne, pas en UTC : 0 h 30 à Lausanne est encore la veille en UTC', () => {
+		const minuitEtDemi = Date.parse('2026-12-11T00:30:00+01:00');
+		expect(jourDuDepart(minuitEtDemi, Date.parse('2026-12-10T23:50:00+01:00'))).toBe('demain');
+		expect(jourDuDepart(Date.parse('2026-07-01T00:30:00+02:00'), Date.parse('2026-06-30T23:00:00+02:00'))).toBe('demain');
+		expect(jourDuDepart(Date.parse('2026-12-10T18:40:00+01:00'), MAINTENANT)).toBeNull();
 	});
 });
 

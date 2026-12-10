@@ -88,8 +88,11 @@ export function ecrireUrl(couches: readonly CoucheInscrite[], e: EtatUrl): strin
 	if (e.panneau !== panneauDeLElement(couches, e.ouvert)) paires.push(['volet', e.panneau]);
 	if (e.affichage) paires.push(['affichage', e.affichage]);
 	if (e.onglet) paires.push(['onglet', e.onglet]);
-	// Virgules et barres obliques laissées en clair (`?c=vd/26_INT_140`) : l'adresse reste lisible.
-	const valeur = (v: string) => encodeURIComponent(v).replace(/%2C/g, ',').replace(/%2F/g, '/');
+	// Virgules et barres obliques laissées en clair (`?c=vd/26_INT_140`) : l'adresse reste lisible. L'apostrophe,
+	// qu'`encodeURIComponent` laisse en clair, est codée comme le navigateur la code dans une requête : sinon
+	// l'adresse écrite ne serait jamais celle relue, et le registre la réécrirait sans fin.
+	const valeur = (v: string) =>
+		encodeURIComponent(v).replace(/%2C/g, ',').replace(/%2F/g, '/').replace(/'/g, '%27');
 	return paires.length ? `?${paires.map(([k, v]) => `${k}=${valeur(v)}`).join('&')}`
 		: '';
 }

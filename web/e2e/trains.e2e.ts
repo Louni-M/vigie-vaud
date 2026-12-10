@@ -35,6 +35,22 @@ test.describe('sur bureau', { tag: '@bureau' }, () => {
 		expect(new URL(reseau.departs.requetes[0]).searchParams.get('id')).toBe('8501120');
 	});
 
+	// Une apostrophe dans l'adresse (`?g=a'b`) : le navigateur l'écrit `%27`, le registre l'écrivait en clair, et les deux
+	// ne s'accordaient jamais : la page se renavigait sans fin. Elle dit maintenant que la Gare est introuvable.
+	test('une apostrophe dans le n° de Gare ne fait pas boucler la page', async ({ page, reseau }) => {
+		let navigations = 0;
+		page.on('framenavigated', (f) => {
+			if (f === page.mainFrame()) navigations++;
+		});
+		await page.goto("/?g=a%27b");
+		await expect(page.getByText('Aucune gare vaudoise sous ce numéro.')).toBeVisible();
+		const apres = navigations;
+		await page.waitForTimeout(500);
+		expect(navigations - apres).toBe(0);
+		expect(navigations).toBeLessThan(5);
+		expect(reseau.departs.requetes).toEqual([]);
+	});
+
 	// Un clic sur la carte, au centre de la vue posée sur la Gare. Saint-Saphorin : la Gare est à 36 m de l'hôtel de
 	// ville (environ 40 px au zoom 17), qui est dessiné au-dessus ; le clic sur la Gare ouvre la Gare (`g=`, dans la fiche
 	// de sa commune), pas la seule fiche commune.

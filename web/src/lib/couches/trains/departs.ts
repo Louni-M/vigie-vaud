@@ -77,6 +77,8 @@ export interface Depart {
 	voie: string | null;
 	/** La voie annoncée en temps réel n'est pas celle de l'horaire. */
 	voieChangee: boolean;
+	/** Voie de l'horaire, montrée quand le tableau n'est plus actuel ; `null` si le service n'en donne pas. */
+	voiePrevue: string | null;
 	exploitant: string;
 }
 
@@ -130,6 +132,7 @@ function versDepart(b: DepartBrut): Depart | null {
 		destination: texte(b.to) ?? '',
 		voie: voieAnnoncee ?? voiePrevue,
 		voieChangee: voieAnnoncee !== null && voiePrevue !== null && voieAnnoncee !== voiePrevue,
+		voiePrevue,
 		exploitant: texte(b.operator) ?? ''
 	};
 }
@@ -161,6 +164,24 @@ export function libelleRetard(retard: number | null): string {
 }
 
 const HEURE = new Intl.DateTimeFormat('fr-CH', { timeZone: 'Europe/Zurich', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+
+const JOUR = new Intl.DateTimeFormat('fr-CH', { timeZone: 'Europe/Zurich', year: 'numeric', month: '2-digit', day: '2-digit' });
+const NOM_DU_JOUR = new Intl.DateTimeFormat('fr-CH', { timeZone: 'Europe/Zurich', weekday: 'long' });
+/** Le jour civil à Lausanne, compté en jours depuis 1970. */
+const jourCivil = (ms: number) => {
+	const [j, m, a] = JOUR.format(ms).split('.').map(Number);
+	return Date.UTC(a, m - 1, j) / 86_400_000;
+};
+
+/**
+ * Le jour d'un départ quand ce n'est pas aujourd'hui à Lausanne : « demain », puis le nom du jour ; `null` le jour même.
+ * Une Gare calme peut n'avoir son prochain train que le lendemain matin.
+ */
+export function jourDuDepart(ms: number, maintenant: number): string | null {
+	const ecart = jourCivil(ms) - jourCivil(maintenant);
+	if (ecart <= 0) return null;
+	return ecart === 1 ? 'demain' : NOM_DU_JOUR.format(ms);
+}
 
 /** « 17 h 23 », à l'heure de Lausanne. */
 export function heure(ms: number): string {

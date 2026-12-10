@@ -32,7 +32,7 @@
 		{/if}
 	</span>
 	{#if v.etat === 'lu' && v.departs.length}
-		<Tableau departs={v.departs.slice(0, 2)} actuel={v.actuel} compact />
+		<Tableau departs={v.departs.slice(0, 2)} actuel={v.actuel} maintenant={suivi.maintenant} compact />
 	{:else if v.etat === 'echec'}
 		<span class="alerte">Départs non lus.</span>
 	{/if}

@@ -274,7 +274,8 @@
 					«&nbsp;sans temps réel&nbsp;», jamais «&nbsp;à l’heure&nbsp;».
 				</p>
 				<p>
-					Les perturbations du réseau n’y sont pas encore. <strong>Les annonces en gare font foi</strong>.
+					Les trains supprimés n’y sont pas signalés, le service ne
+					les distinguant pas, et les perturbations du réseau n’y sont pas encore. <strong>Les annonces en gare font foi</strong>.
 				</p>
 			</section>
 

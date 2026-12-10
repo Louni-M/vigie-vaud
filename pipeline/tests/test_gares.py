@@ -68,6 +68,12 @@ def test_une_commune_inconnue_fait_echouer_la_preparation_en_nommant_la_gare():
         gares([point(8509999, "Nouvelle", fsonumber="9999")], {5586}, JOUR)
 
 
+@pytest.mark.parametrize("ofs", [None, "", " "])
+def test_une_gare_sans_numero_ofs_fait_echouer_la_preparation_en_la_nommant(ofs):
+    with pytest.raises(CommunesInconnues, match=r"Sans commune \(OFS None\)"):
+        gares([point(8509998, "Sans commune", fsonumber=ofs)], {5586}, JOUR)
+
+
 def test_l_edition_de_didok_s_ajoute_aux_millesimes_sans_effacer_les_autres(tmp_path):
     millesimes = tmp_path / "millesimes.json"
     millesimes.write_text('{"swisstopo-limites":2026}', encoding="utf-8")

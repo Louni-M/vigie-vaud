@@ -14,7 +14,7 @@ toutes les 5 minutes), et ses textes ne sont qu'en anglais.
 - **Les départs sont Directs : le navigateur du visiteur lit `transport.opendata.ch/v1/stationboard`**, service
   d'Opendata.ch sur les données d'opentransportdata.swiss (CORS ouvert, sans clé, sans limite fixe par client,
   hébergé en Suisse). Une lecture à l'ouverture d'une Gare, puis une par minute tant que sa fiche est ouverte et la
-  page visible ; aucune sans Gare ouverte. Le site ne garde ni ne republie les départs.
+  page visible ; aucune sans Gare ouverte. Rouvrir une Gare (précédent, suivant) la relit aussitôt. Le site ne garde ni ne republie les départs.
 - **Le tableau est demandé une heure plus tôt.** Le service ne rend que les départs dont l'heure prévue est à
   venir : un train en retard disparaît dès son heure prévue passée (Epesses, 10 décembre 2026 : le 17 h 12, en
   retard de 2 min, absent à 17 h 13). Le site demande donc le tableau à partir de l'heure qu'il était il y a
@@ -31,6 +31,8 @@ toutes les 5 minutes), et ses textes ne sont qu'en anglais.
 - transport.opendata.ch devient un destinataire de l'adresse IP des visiteurs qui ouvrent une Gare : la page
   Protection des données le nomme, avec la Gare demandée et la durée de son journal (30 jours).
 - Un train en retard de plus de 60 minutes peut manquer au tableau ; la fiche le dit.
+- Le service ne marque pas les trains supprimés : un train supprimé reste au tableau comme un autre. La fiche et la
+  page À propos disent qu'ils ne sont pas signalés et que les annonces en gare font foi.
 - Certains exploitants ne publient pas de retard pour tous leurs trains (LEB et TPC au-delà de l'heure qui vient,
   MOB sans voie) : ces départs sont « sans temps réel ».
 - Le fichier des Gares est à relancer au changement d'horaire (mi-décembre) ; une Gare ouverte ou fermée entre deux

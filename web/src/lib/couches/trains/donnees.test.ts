@@ -148,6 +148,35 @@ describe('suivi d’une Gare ouverte', () => {
 		expect(m.trains.source.erreur).toBeNull();
 	});
 
+	it('« Réessayer » pendant la lecture : l’échec reste dit jusqu’à la réponse, la lecture est signalée, une seule part', async () => {
+		const m = monde();
+		m.panne = true;
+		const s = m.trains.suivre(8501120);
+		await m.vider();
+		expect(s.lecture).toBe(false);
+		m.panne = false;
+		m.differer = true;
+		s.relire();
+		expect(s.lecture).toBe(true);
+		expect(m.trains.source.erreur).toBe('indisponible');
+		expect(s.vue.etat).toBe('echec');
+		s.relire();
+		expect(m.departs()).toBe(2);
+		m.repondre();
+		await m.vider();
+		expect(s.lecture).toBe(false);
+		expect(m.trains.source.erreur).toBeNull();
+		expect(s.vue).toMatchObject({ etat: 'lu', actuel: true });
+	});
+
+	it('donne l’heure de la vue, celle de la minuterie', async () => {
+		const m = monde();
+		const s = m.trains.suivre(8501120);
+		await m.vider();
+		await m.avancer(3 * PAS_MS);
+		expect(s.maintenant).toBe(T0 + 3 * PAS_MS);
+	});
+
 	it('montre l’échec, sans départ, quand la première lecture échoue', async () => {
 		const m = monde();
 		m.panne = true;

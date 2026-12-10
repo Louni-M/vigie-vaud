@@ -181,8 +181,9 @@ describe('À propos, section Trains', () => {
 		expect(texte(trains)).toContain('« sans temps réel », jamais « à l’heure »');
 	});
 
-	it('dit que les perturbations n’y sont pas encore', () => {
-		expect(texte(trains)).toContain('Les perturbations du réseau n’y sont pas encore');
+	it('dit que les trains supprimés n’y sont pas signalés et que les perturbations n’y sont pas encore', () => {
+		expect(texte(trains)).toContain('Les trains supprimés n’y sont pas signalés');
+		expect(texte(trains)).toContain('les perturbations du réseau n’y sont pas encore');
 	});
 });
 

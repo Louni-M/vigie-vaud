@@ -85,6 +85,13 @@ describe('adresse du registre', () => {
 		expect(lire(attendu.slice(1))).toEqual(e);
 	});
 
+	it('code l’apostrophe comme le navigateur, pour que l’adresse écrite soit celle qu’il relit', () => {
+		const e = { ...DEFAUTS, ouvert: { couche: 'a', element: "a'b" }, panneau: 'a' };
+		expect(ecrireUrl(COUCHES, e)).toBe('?d=a%27b');
+		expect(new URL(`https://x.ch/?d=a'b`).search).toBe('?d=a%27b');
+		expect(lire('d=a%27b')).toEqual(e);
+	});
+
 	it('ouvre la rubrique de l’élément que l’adresse ouvre, quand elle n’en nomme aucune', () => {
 		expect(lire('d=255360')).toMatchObject({ ouvert: { couche: 'a', element: '255360' }, panneau: 'a' });
 		expect(lire('e=12').panneau).toBe('b');

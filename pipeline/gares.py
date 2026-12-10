@@ -77,8 +77,9 @@ def gares(points: list[dict], communes: set[int], jour: date) -> list[dict]:
     for p in points:
         if not est_gare(p, jour):
             continue
-        bfs = int(p["fsonumber"])
-        if bfs not in communes:
+        # Un point sans n° OFS est une commune inconnue comme une autre : la préparation le nomme, sans planter.
+        bfs = int(p["fsonumber"]) if str(p.get("fsonumber") or "").strip().isdigit() else None
+        if bfs is None or bfs not in communes:
             inconnues.append(f"{p['designationofficial']} (OFS {bfs})")
             continue
         retenues[int(p["number"])] = {
@@ -105,7 +106,11 @@ def lire_didok(client: httpx.Client) -> list[dict]:
 
 
 def ecrire(liste: list[dict], jour: date, gares_json: Path = GARES, millesimes_json: Path = MILLESIMES) -> None:
-    """Écrit les Gares et ajoute l'édition de Didok aux millésimes, sans toucher ceux des autres sources."""
+    """Écrit les Gares et ajoute l'édition de Didok aux millésimes, sans toucher ceux des autres sources.
+
+    L'édition est l'année du jour de lecture de Didok, que le répertoire met à jour chaque jour : une préparation de
+    mi-décembre, pour l'horaire qui commence, est datée de l'année qui finit.
+    """
     gares_json.write_text(json.dumps(liste, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     editions = json.loads(millesimes_json.read_text(encoding="utf-8")) if millesimes_json.exists() else {}
     editions[SOURCE] = jour.year

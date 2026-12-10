@@ -42,6 +42,10 @@ export const PAS_MS = 5_000;
 export interface Suivi {
 	/** Ce que le tableau montre maintenant ; suit l'horloge et chaque lecture. */
 	readonly vue: Vue;
+	/** L'heure (ms) à laquelle la vue a été calculée : celle de la minuterie, d'un retour sur la page ou d'une lecture. */
+	readonly maintenant: number;
+	/** Une lecture est en cours : « Réessayer » attend sa réponse. */
+	readonly lecture: boolean;
 	/** Relit tout de suite (« Réessayer »). */
 	relire(): void;
 	/** Arrête les relectures ; une lecture en cours est ignorée à son arrivée. */
@@ -149,6 +153,12 @@ export function creerDonneesTrains({
 			get vue() {
 				return c.suivi.vue;
 			},
+			get maintenant() {
+				return c.suivi.maintenant;
+			},
+			get lecture() {
+				return c.suivi.lecture;
+			},
 			relire: () => c.suivi.relire(),
 			arreter() {
 				if (rendu) return;
@@ -204,24 +214,37 @@ export function creerDonneesTrains({
 		}
 
 		const arreterMinuterie = actif ? minuterie(pas, PAS_MS) : () => {};
+		// Un retour sur la page (onglet remontré, fenêtre reprise, appareil réveillé, page rendue par le cache
+		// d'historique) relit l'horloge sans attendre la minuterie : « En direct » ne survit pas au seuil.
 		const auRetour = () => pas();
-		if (actif && typeof document !== 'undefined') document.addEventListener('visibilitychange', auRetour);
+		const RETOURS = ['focus', 'pageshow'] as const;
+		if (actif && typeof document !== 'undefined') {
+			document.addEventListener('visibilitychange', auRetour);
+			for (const r of RETOURS) window.addEventListener(r, auRetour);
+		}
 		if (actif) lire(essai());
 
 		const suivi = {
 			get vue() {
 				return vue(s.tableau, horloge);
 			},
-			relire: () => {
-				erreur = null;
-				lire(essai());
+			get maintenant() {
+				return horloge;
 			},
+			get lecture() {
+				return s.enVol;
+			},
+			// L'échec reste affiché jusqu'à la réponse : la fiche et la pastille de la source disent la même chose.
+			relire: () => lire(essai()),
 			forcer: () => lire(essai()),
 			arreter: () => suivi.fin(),
 			fin() {
 				s = arreter(s);
 				arreterMinuterie();
-				if (typeof document !== 'undefined') document.removeEventListener('visibilitychange', auRetour);
+				if (typeof document !== 'undefined') {
+					document.removeEventListener('visibilitychange', auRetour);
+					for (const r of RETOURS) window.removeEventListener(r, auRetour);
+				}
 			}
 		};
 		return suivi;

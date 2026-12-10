@@ -44,6 +44,12 @@
 	});
 </script>
 
+{#snippet reessayer()}
+	<button class="bouton secondaire petit" type="button" disabled={suivi.lecture} onclick={() => suivi.relire()}
+		>{suivi.lecture ? 'Nouvelle lecture…' : 'Réessayer'}</button
+	>
+{/snippet}
+
 <header class="tete">
 	<p class="sur-titre">Gare{#if gare}&nbsp;· {gare.exploitant}{/if}</p>
 	<h3>{gare ? typographier(gare.nom) : 'Gare'}</h3>
@@ -58,29 +64,34 @@
 {:else if v.etat === 'echec'}
 	<p class="alerte" role="alert">
 		<span>Les départs n’ont pas pu être lus{v.cause === 'hors_ligne' ? ' : vous semblez hors ligne' : ' : le service ne répond pas'}.</span>
-		<button class="bouton secondaire petit" type="button" onclick={() => suivi.relire()}>Réessayer</button>
+		{@render reessayer()}
 	</p>
 {:else}
 	{#if v.actuel}
 		<p class="etat direct"><span class="pastille" aria-hidden="true"></span>En direct · consulté à {heure(v.consulteA!)}</p>
 	{:else}
 		<p class="etat alerte" role="alert">
-			<span>Retards non actualisés depuis {heure(v.consulteA!)}{v.cause === 'hors_ligne' ? ' : vous semblez hors ligne' : ''}. Les heures restent celles de l’horaire.</span>
-			<button class="bouton secondaire petit" type="button" onclick={() => suivi.relire()}>Réessayer</button>
+			<span
+				>Retards non actualisés depuis {heure(v.consulteA!)}{v.cause === 'hors_ligne' ? ' : vous semblez hors ligne' : ''}. Les heures et
+				les voies sont celles de l’horaire{#if v.departs.some((d) => d.prevu < suivi.maintenant)}&nbsp;; un train dont l’heure est passée
+					était en retard à la dernière lecture{/if}.</span
+			>
+			{@render reessayer()}
 		</p>
 	{/if}
 	{#if v.departs.length}
-		<Tableau departs={v.departs} actuel={v.actuel} />
+		<Tableau departs={v.departs} actuel={v.actuel} maintenant={suivi.maintenant} />
 	{:else}
-		<p class="muted">Aucun départ de train annoncé dans l’heure qui vient.</p>
+		<p class="muted">Aucun départ de train annoncé à cette gare.</p>
 	{/if}
 {/if}
 
 <p class="source">
 	Départs lus en direct auprès de transport.opendata.ch depuis votre navigateur, une fois par minute tant que la fiche est
-	ouverte&nbsp;; ce site ne les conserve pas. « Sans temps réel »&nbsp;: l’exploitant ne publie pas de retard pour ce train.
-	Un train en retard de plus de {FENETRE_PASSEE_MIN}&nbsp;minutes peut manquer. Les perturbations du réseau ne sont pas
-	encore affichées.
+	ouverte&nbsp;; ce site ne les conserve pas. « Sans temps réel »&nbsp;: aucun retard n’est annoncé pour ce train, parce que
+	l’exploitant n’en publie pas ou que le départ est encore lointain. Un train en retard de plus de
+	{FENETRE_PASSEE_MIN}&nbsp;minutes peut manquer. Les trains supprimés ne sont pas signalés, ni les perturbations du
+	réseau&nbsp;: les annonces en gare font foi.
 </p>
 <BadgeFraicheur source={source('transport-departs')} />
 

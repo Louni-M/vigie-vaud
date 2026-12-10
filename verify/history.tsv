@@ -182,3 +182,47 @@ ts	id	event	commit	hash	note	result
 2026-12-10T17:34:31Z	trains-donnees	run	a0cf3ec	ef07eb9b04709896	exit 0, 4.6 s	holds
 2026-12-10T17:34:36Z	gares-preparees	run	a0cf3ec	47cca6b76dff0ee7	exit 0, 1.2 s	holds
 2026-12-10T17:35:58Z	trains-recherche	mutate	a0cf3ec	49e7930f22c9876a	killed 56, survived 4, invalid 0. 60 planted of 126 possible, seed 1. Report in verify/mutation/trains-recherche.txt	killed 56 of 60
+2026-12-10T18:09:33Z	decoupage-complet	run	2b3947e	bb01382d05fe6603	exit 0, 3.9 s	holds
+2026-12-10T18:09:37Z	decoupage-termine	run	2b3947e	bb01382d05fe6603	exit 0, 4 s	holds
+2026-12-10T18:09:41Z	lecture-wms	run	2b3947e	bb01382d05fe6603	exit 0, 3.8 s	holds
+2026-12-10T18:09:45Z	pixel-couvre-emprise	run	2b3947e	bb01382d05fe6603	exit 0, 4.2 s	holds
+2026-12-10T18:09:49Z	dates-dgmr	run	2b3947e	ffe4d1a82c6b4547	exit 0, 4.3 s	holds
+2026-12-10T18:09:53Z	actifs-jamais-vides	run	2b3947e	a839c661db765db9	exit 0, 4.5 s	holds
+2026-12-10T18:09:58Z	sonde-au-moins	run	2b3947e	840c4e113032fc22	exit 0, 6.1 s	holds
+2026-12-10T18:10:04Z	trains-retard-frais	run	2b3947e	d3d9b48fe5edbc72	exit 0, 2.7 s	holds
+2026-12-10T18:10:07Z	trains-train-attendu	run	2b3947e	d3d9b48fe5edbc72	exit 0, 2.8 s	holds
+2026-12-10T18:10:10Z	trains-une-lecture	run	2b3947e	d3d9b48fe5edbc72	exit 0, 2.8 s	holds
+2026-12-10T18:10:12Z	trains-relecture	run	2b3947e	d3d9b48fe5edbc72	exit 0, 2.9 s	holds
+2026-12-10T18:10:15Z	trains-lecture-departs	run	2b3947e	9e3c09b0c58889e9	exit 0, 3.7 s	holds
+2026-12-10T18:10:19Z	trains-gares-zone	run	2b3947e	4c9ebd585927d7c0	exit 0, 3.7 s	holds
+2026-12-10T18:10:23Z	trains-ordre-liste	run	2b3947e	ad10c394d48b2bb8	exit 0, 3.8 s	holds
+2026-12-10T18:10:26Z	trains-recherche	run	2b3947e	49e7930f22c9876a	exit 0, 3.7 s	holds
+2026-12-10T18:10:30Z	trains-donnees	run	2b3947e	da92954d1cb74a13	exit 0, 6.6 s	holds
+2026-12-10T18:10:37Z	gares-preparees	run	2b3947e	e8ea330bdd89f230	exit 0, 2 s	holds
+2026-12-10T18:10:39Z	decoupage-complet	run	2b3947e	bb01382d05fe6603	exit 0, 3.9 s	holds
+2026-12-10T18:10:43Z	decoupage-termine	run	2b3947e	bb01382d05fe6603	exit 0, 3.9 s	holds
+2026-12-10T18:10:47Z	lecture-wms	run	2b3947e	bb01382d05fe6603	exit 0, 3.7 s	holds
+2026-12-10T18:10:51Z	pixel-couvre-emprise	run	2b3947e	bb01382d05fe6603	exit 0, 3.6 s	holds
+2026-12-10T18:10:54Z	dates-dgmr	run	2b3947e	ffe4d1a82c6b4547	exit 0, 3.6 s	holds
+2026-12-10T18:10:58Z	actifs-jamais-vides	run	2b3947e	a839c661db765db9	exit 0, 4.2 s	holds
+2026-12-10T18:11:02Z	sonde-au-moins	run	2b3947e	840c4e113032fc22	exit 0, 6 s	holds
+2026-12-10T18:11:08Z	trains-retard-frais	run	2b3947e	d3d9b48fe5edbc72	exit 0, 2.9 s	holds
+2026-12-10T18:11:11Z	trains-train-attendu	run	2b3947e	d3d9b48fe5edbc72	exit 0, 2.9 s	holds
+2026-12-10T18:11:14Z	trains-une-lecture	run	2b3947e	d3d9b48fe5edbc72	exit 0, 2.9 s	holds
+2026-12-10T18:11:17Z	trains-relecture	run	2b3947e	d3d9b48fe5edbc72	exit 0, 2.9 s	holds
+2026-12-10T18:11:20Z	trains-lecture-departs	run	2b3947e	9e3c09b0c58889e9	exit 0, 3.7 s	holds
+2026-12-10T18:11:23Z	trains-gares-zone	run	2b3947e	4c9ebd585927d7c0	exit 0, 3.7 s	holds
+2026-12-10T18:11:27Z	trains-ordre-liste	run	2b3947e	ad10c394d48b2bb8	exit 0, 3.7 s	holds
+2026-12-10T18:11:31Z	trains-recherche	run	2b3947e	49e7930f22c9876a	exit 0, 3.5 s	holds
+2026-12-10T18:11:34Z	trains-donnees	run	2b3947e	da92954d1cb74a13	exit 0, 6.7 s	holds
+2026-12-10T18:11:41Z	gares-preparees	run	2b3947e	e8ea330bdd89f230	exit 0, 1.9 s	holds
+2026-12-10T18:11:48Z	trains-retard-frais	sync	2b3947e	d3d9b48fe5edbc72	departs.ts : voiePrevue et jourDuDepart ajoutés pour l'affichage, aVenir et lireDeparts inchangés sinon ; vérification relancée, passe	holds
+2026-12-10T18:11:48Z	trains-train-attendu	sync	2b3947e	d3d9b48fe5edbc72	departs.ts : voiePrevue et jourDuDepart ajoutés pour l'affichage, aVenir et lireDeparts inchangés sinon ; vérification relancée, passe	holds
+2026-12-10T18:11:49Z	trains-une-lecture	sync	2b3947e	d3d9b48fe5edbc72	departs.ts : voiePrevue et jourDuDepart ajoutés pour l'affichage, aVenir et lireDeparts inchangés sinon ; vérification relancée, passe	holds
+2026-12-10T18:11:49Z	trains-relecture	sync	2b3947e	d3d9b48fe5edbc72	departs.ts : voiePrevue et jourDuDepart ajoutés pour l'affichage, aVenir et lireDeparts inchangés sinon ; vérification relancée, passe	holds
+2026-12-10T18:11:50Z	trains-lecture-departs	sync	2b3947e	9e3c09b0c58889e9	departs.ts : voiePrevue et jourDuDepart ajoutés pour l'affichage, aVenir et lireDeparts inchangés sinon ; vérification relancée, passe	holds
+2026-12-10T18:11:50Z	trains-donnees	sync	2b3947e	da92954d1cb74a13	Réessayer garde l'échec jusqu'à la réponse, lecture et maintenant exposés, focus et pageshow relisent l'horloge ; tests ajoutés	holds
+2026-12-10T18:11:51Z	gares-preparees	sync	2b3947e	e8ea330bdd89f230	un point sans n° OFS est une commune inconnue nommée, plus de TypeError ; test ajouté	holds
+2026-12-10T18:11:56Z	adresse-relue	add	2b3947e	12dda90f8377c237	ecrireUrl écrit chaque valeur comme le navigateur la relit (apostrophe en %27, virgule et barre oblique en clair) : l'adresse écrite égale l'adresse relue, et le registre ne la réécrit pas sans fin	unchecked
+2026-12-10T18:11:57Z	adresse-relue	run	2b3947e	12dda90f8377c237	exit 0, 3.6 s	holds
+2026-12-10T18:13:41Z	adresse-relue	mutate	2b3947e	12dda90f8377c237	killed 26, survived 14, invalid 0. 40 planted of 114 possible, seed 1. Report in verify/mutation/adresse-relue.txt	killed 26 of 40

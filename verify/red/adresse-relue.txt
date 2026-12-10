@@ -1,0 +1,35 @@
+# made by 100x verify mutate
+# command: cd web && pnpm -s exec vitest run --project serveur src/lib/registre/url.test.ts
+# defect: web/src/lib/registre/url.ts:7 word: 'sommaire' becomes 'vue'
+# exit: 1
+# digest: 1b63f1519be5873d
+FAIL  adresse-relue. a planted defect made the check fail at web/src/lib/registre/url.ts:7: word: 'sommaire' becomes 'vue' (exit 1)
+RUN  v5.1.2 <project>/web
+
+ ❯ |serveur| src/lib/registre/url.test.ts (24 tests | 1 failed) 24ms
+   ❯ adresse du registre (24)
+     × aller-retour : élément ouvert au sommaire 10ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |serveur| src/lib/registre/url.test.ts > adresse du registre > aller-retour : élément ouvert au sommaire
+AssertionError: expected '?d=7&volet=vue' to be '?d=7&volet=sommaire' // Object.is equality
+
+Expected: "?d=7&volet=sommaire"
+Received: "?d=7&volet=vue"
+
+ ❯ src/lib/registre/url.test.ts:84:33
+     82|  ])('aller-retour : %s', (_, changes, attendu) => {
+     83|   const e = { ...DEFAUTS, ...changes };
+     84|   expect(ecrireUrl(COUCHES, e)).toBe(attendu);
+       |                                 ^
+     85|   expect(lire(attendu.slice(1))).toEqual(e);
+     86|  });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 23 passed (24)
+   Start at  19:12:27
+   Duration  502ms (transform 50%, import 30%, tests 15%, worker 5%)

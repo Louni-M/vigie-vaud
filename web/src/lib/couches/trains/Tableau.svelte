@@ -6,18 +6,33 @@
 	 * à jour. Trois colonnes, dont celle du milieu prend la place qui reste : la destination ne s'écrase jamais.
 	 */
 	import { typographier } from '#lib/almanach/typographie.js';
-	import { heure, libelleRetard, type Depart } from './departs.js';
+	import { heure, jourDuDepart, libelleRetard, type Depart } from './departs.js';
 
-	let { departs, actuel, compact = false }: { departs: Depart[]; actuel: boolean; compact?: boolean } = $props();
+	let {
+		departs,
+		actuel,
+		maintenant,
+		compact = false
+	}: { departs: Depart[]; actuel: boolean; maintenant: number; compact?: boolean } = $props();
+
+	/*
+	 * Actuel, l'ordre est celui des heures attendues, que les retards montrés expliquent. Non actuel, les retards se
+	 * taisent : l'ordre redevient celui de l'horaire, et la voie celle de l'horaire.
+	 */
+	const lignes = $derived(actuel ? departs : departs.toSorted((a, b) => a.prevu - b.prevu));
 
 	/** Les trains grandes lignes, en accent ; les autres en encre. */
 	const GRANDES_LIGNES = new Set(['IC', 'ICN', 'IR', 'EC', 'ICE', 'TGV', 'RJX', 'EN', 'NJ']);
 </script>
 
 <ol class="tableau" class:compact class:fige={!actuel}>
-	{#each departs as d, i (`${d.prevu}-${d.ligne}-${d.destination}-${i}`)}
+	{#each lignes as d, i (`${d.prevu}-${d.ligne}-${d.destination}-${i}`)}
+		{@const jour = jourDuDepart(d.prevu, maintenant)}
+		{@const voie = actuel ? d.voie : d.voiePrevue}
 		<li>
-			<time class="heure" datetime={new Date(d.prevu).toISOString()}>{heure(d.prevu)}</time>
+			<time class="heure" datetime={new Date(d.prevu).toISOString()}
+				>{#if jour}<span class="jour">{jour}</span>{/if}{heure(d.prevu)}</time
+			>
 			<span class="milieu">
 				<span class="ligne" class:grande={GRANDES_LIGNES.has(d.categorie)}>{d.ligne}</span>
 				<span class="destination">{typographier(d.destination)}</span>
@@ -26,8 +41,9 @@
 				{#if actuel}
 					<span class="retard" class:en-retard={(d.retard ?? 0) > 0} class:inconnu={d.retard === null}>{libelleRetard(d.retard)}</span>
 				{/if}
-				{#if d.voie && !compact}
-					<span class="voie" class:changee={d.voieChangee}>voie&nbsp;{d.voie}{#if d.voieChangee}<span class="lecteur-seul"> (changée)</span>{/if}</span>
+				{#if voie && !compact}
+					{@const changee = actuel && d.voieChangee}
+					<span class="voie" class:changee>voie&nbsp;{voie}{#if changee}<span class="lecteur-seul"> (changée)</span>{/if}</span>
 				{/if}
 			</span>
 		</li>
@@ -60,6 +76,17 @@
 		font-size: 15px;
 		font-weight: 600;
 		color: var(--color-ink);
+	}
+	.jour {
+		display: block;
+		font-size: 11px;
+		font-weight: 600;
+		letter-spacing: 0.04em;
+		text-transform: uppercase;
+		color: var(--color-accent-2);
+	}
+	.jour::after {
+		content: ' ';
 	}
 	.milieu {
 		display: flex;
