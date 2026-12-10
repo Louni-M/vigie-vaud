@@ -1,0 +1,58 @@
+$ cd web && pnpm -s exec vitest run --project serveur src/lib/couches/trains/ordre.test.ts
+mutate trains-ordre-liste
+files web/src/lib/couches/trains/ordre.ts
+planted 33 edits, every one this command can make here.
+killed    27. The check failed on a planted defect.
+survived  6. The check passed with the defect in place.
+invalid   0. The edit left code that does not parse, so it was not run.
+score     27 of 33 caught of the defects that ran, 81.8%.
+
+survivors. Each is a defect the check did not notice.
+  web/src/lib/couches/trains/ordre.ts:11  word: 'proximite' becomes 'nom'
+  web/src/lib/couches/trains/ordre.ts:11  word: 'nom' becomes 'proximite'
+  web/src/lib/couches/trains/ordre.ts:12  word: 'proximite' becomes 'nom'
+  web/src/lib/couches/trains/ordre.ts:21  arithmetic: / becomes *
+  web/src/lib/couches/trains/ordre.ts:21  number: 180 becomes 181
+  web/src/lib/couches/trains/ordre.ts:34  arithmetic: - becomes +
+
+next. Read each survivor: is it a gap in the check, or an edit that changes nothing? For a gap, add a case that fails with that defect in, then run this again. --min <percent> makes a lower score exit 1.
+
+What this cannot show. A survivor is a defect the check did not notice, or an edit that changes nothing a person could see (an equivalent defect). Only a reader can tell which.
+A count is about the defects planted and says nothing about the ones that were not.
+Edits are single and come from a fixed list, so a defect that needs two is not measured.
+The automatic edits read JavaScript and TypeScript. --edits takes a list of edits for any other language.
+
+every defect
+  survived  web/src/lib/couches/trains/ordre.ts:11  word: 'proximite' becomes 'nom'
+  survived  web/src/lib/couches/trains/ordre.ts:11  word: 'nom' becomes 'proximite'
+  survived  web/src/lib/couches/trains/ordre.ts:12  word: 'proximite' becomes 'nom'
+  killed    web/src/lib/couches/trains/ordre.ts:20  arithmetic: + becomes -. exit 1
+  killed    web/src/lib/couches/trains/ordre.ts:20  arithmetic: / becomes *. exit 1
+  killed    web/src/lib/couches/trains/ordre.ts:20  number: 2 becomes 3. exit 1
+  killed    web/src/lib/couches/trains/ordre.ts:21  arithmetic: - becomes +. exit 1
+  killed    web/src/lib/couches/trains/ordre.ts:21  arithmetic: + becomes -. exit 1
+  killed    web/src/lib/couches/trains/ordre.ts:21  arithmetic: / becomes *. exit 1
+  killed    web/src/lib/couches/trains/ordre.ts:21  number: 2 becomes 3. exit 1
+  killed    web/src/lib/couches/trains/ordre.ts:21  arithmetic: * becomes /. exit 1
+  killed    web/src/lib/couches/trains/ordre.ts:21  arithmetic: * becomes /. exit 1
+  survived  web/src/lib/couches/trains/ordre.ts:21  arithmetic: / becomes *
+  survived  web/src/lib/couches/trains/ordre.ts:21  number: 180 becomes 181
+  killed    web/src/lib/couches/trains/ordre.ts:22  arithmetic: - becomes +. exit 1
+  killed    web/src/lib/couches/trains/ordre.ts:23  arithmetic: * becomes /. exit 1
+  killed    web/src/lib/couches/trains/ordre.ts:23  arithmetic: + becomes -. exit 1
+  killed    web/src/lib/couches/trains/ordre.ts:23  arithmetic: * becomes /. exit 1
+  killed    web/src/lib/couches/trains/ordre.ts:30  compare: < becomes <=. exit 1
+  killed    web/src/lib/couches/trains/ordre.ts:30  compare: > becomes >=. exit 1
+  killed    web/src/lib/couches/trains/ordre.ts:31  condition: ordre === 'nom' || !zone becomes true. exit 1
+  killed    web/src/lib/couches/trains/ordre.ts:31  condition: ordre === 'nom' || !zone becomes false. exit 1
+  killed    web/src/lib/couches/trains/ordre.ts:31  operand: delete ordre === 'nom' ||. exit 1
+  killed    web/src/lib/couches/trains/ordre.ts:31  operand: delete || !zone. exit 1
+  killed    web/src/lib/couches/trains/ordre.ts:31  compare: === becomes !==. exit 1
+  killed    web/src/lib/couches/trains/ordre.ts:31  word: 'nom' becomes 'proximite'. exit 1
+  killed    web/src/lib/couches/trains/ordre.ts:31  logic: || becomes &&. exit 1
+  killed    web/src/lib/couches/trains/ordre.ts:34  arithmetic: - becomes +. exit 1
+  killed    web/src/lib/couches/trains/ordre.ts:34  logic: || becomes &&. exit 1
+  survived  web/src/lib/couches/trains/ordre.ts:34  arithmetic: - becomes +
+  killed    web/src/lib/couches/trains/ordre.ts:40  compare: === becomes !==. exit 1
+  killed    web/src/lib/couches/trains/ordre.ts:40  word: 'proximite' becomes 'nom'. exit 1
+  killed    web/src/lib/couches/trains/ordre.ts:40  logic: && becomes ||. exit 1

@@ -5,7 +5,8 @@ import { inscrireEtat, type CauseEchec, type EtatSourceExecution } from '#lib/fr
 import { getCommunes, getGares } from '#lib/socle/communes.js';
 import type { Commune } from '#lib/types.js';
 import { adresseDeparts, lireDeparts } from './departs.js';
-import { aRelire, CHARGEMENT, echec, reussite, vue, type Tableau, type Vue } from './tableau.js';
+import { arreter, auPas, DEBUT, lancer, rate, recu, type EtatSuivi } from './suivi.js';
+import { vue, type Vue } from './tableau.js';
 
 /**
  * Module de données de la couche Trains, partagé par ses composants : les Gares (fichier préparé, lu une fois par
@@ -161,62 +162,64 @@ export function creerDonneesTrains({
 	}
 
 	function nouveauSuivi(id: number) {
-		let tableau = $state.raw<Tableau>(CHARGEMENT);
+		// Quand une lecture part et ce que sa réponse fait du tableau : les fonctions pures de suivi.ts. Ici, l'heure, la
+		// visibilité de la page, la requête et l'état de la source.
+		let s = $state.raw<EtatSuivi>(DEBUT);
 		let horloge = $state(maintenant());
-		let derniereTentative: number | null = null;
-		let enVol = false;
-		let arrete = false;
 
-		async function lire() {
-			if (arrete || enVol) return;
-			const demandeA = maintenant();
-			derniereTentative = demandeA;
-			enVol = true;
+		/** Fait la lecture que `suivant` vient de lancer ; rien si elle n'a pas pu partir (`null`). */
+		async function lire(suivant: EtatSuivi | null) {
+			if (!suivant) return;
+			s = suivant;
+			const demandeA = suivant.demandeA!;
 			requetes++;
 			try {
-				// Une réponse arrivée après l'arrêt du suivi est ignorée (`arrete`) : la requête n'est pas interrompue.
+				// Une réponse arrivée après l'arrêt du suivi est ignorée (`recu`, `rate`) : la requête n'est pas interrompue.
 				// eslint-disable-next-line svelte/prefer-svelte-reactivity -- date passée à l'adresse, jamais gardée
 				const r = await requeteAvecDelai(f, adresseDeparts(id, new Date(demandeA)));
 				if (!r.ok) throw new Error(`stationboard : ${r.status}`);
 				const departs = lireDeparts(await r.json());
-				if (arrete) return;
-				tableau = reussite(departs, demandeA);
+				const ignoree = s.arrete;
+				s = recu(s, departs);
+				if (ignoree) return;
 				// eslint-disable-next-line svelte/prefer-svelte-reactivity -- remplacée d'un bloc ($state.raw), jamais modifiée
 				derniere = new Date(demandeA);
 				erreur = null;
 			} catch (e) {
-				if (arrete) return;
+				const ignoree = s.arrete;
 				const cause = causeEchec(e);
-				tableau = echec(tableau, cause);
-				erreur = cause;
+				s = rate(s, cause);
+				if (!ignoree) erreur = cause;
 			} finally {
-				enVol = false;
 				horloge = maintenant();
 			}
 		}
 
+		/** Une lecture lancée maintenant, ou `null` si elle ne peut pas partir (arrêté, ou déjà en vol). */
+		const essai = () => (s.arrete || s.enVol ? null : lancer(s, maintenant()));
+
 		function pas() {
 			horloge = maintenant();
-			if (visible() && aRelire(derniereTentative, horloge)) lire();
+			lire(auPas(s, horloge, visible()));
 		}
 
 		const arreterMinuterie = actif ? minuterie(pas, PAS_MS) : () => {};
 		const auRetour = () => pas();
 		if (actif && typeof document !== 'undefined') document.addEventListener('visibilitychange', auRetour);
-		if (actif) lire();
+		if (actif) lire(essai());
 
 		const suivi = {
 			get vue() {
-				return vue(tableau, horloge);
+				return vue(s.tableau, horloge);
 			},
 			relire: () => {
 				erreur = null;
-				lire();
+				lire(essai());
 			},
-			forcer: () => lire(),
+			forcer: () => lire(essai()),
 			arreter: () => suivi.fin(),
 			fin() {
-				arrete = true;
+				s = arreter(s);
 				arreterMinuterie();
 				if (typeof document !== 'undefined') document.removeEventListener('visibilitychange', auRetour);
 			}

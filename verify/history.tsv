@@ -85,3 +85,100 @@ ts	id	event	commit	hash	note	result
 2026-12-09T19:49:10Z	waived-web-src-lib-schema-ts	waive	12c7dcf		types générés depuis pipeline/schema.py par pnpm schema	waived
 2026-12-09T19:53:34Z	sonde-au-moins	run	ff6350a	840c4e113032fc22	exit 0, 1.6 s	holds
 2026-12-09T19:53:36Z	sonde-au-moins	sync	ff6350a	840c4e113032fc22	seule la docstring de Sonde change	holds
+2026-12-10T17:15:06Z	trains-retard-frais	add	a0cf3ec	c563ec71d6d9698f	Un retard n'est présenté comme actuel (vue.actuel) que si la dernière lecture prise en compte a réussi il y a moins de 90 s ; jamais après un échec ; et une lecture réussie de moins de 90 s l'est toujours	unchecked
+2026-12-10T17:15:06Z	trains-train-attendu	add	a0cf3ec	c563ec71d6d9698f	La fiche montre tous les trains lus dont l'heure attendue n'est pas passée, dont un train en retard à l'heure prévue passée, triés par heure attendue, sans train parti ; un retard inconnu n'y est jamais « à l'heure » ni « +0 »	unchecked
+2026-12-10T17:15:07Z	trains-une-lecture	add	a0cf3ec	c563ec71d6d9698f	Une lecture ne part que pour une Gare ouverte, une seule à la fois ; au pas de la minuterie, seulement page visible et 60 s au moins après la tentative précédente ; « Réessayer » sans attendre ; une réponse arrivée après la fermeture ne change rien	unchecked
+2026-12-10T17:15:07Z	trains-relecture	add	a0cf3ec	c563ec71d6d9698f	Tant que la Gare est ouverte et la page visible, une lecture part dès que la précédente a 60 s, et toute lecture finit, sous équité forte et en supposant que le réseau réponde	unchecked
+2026-12-10T17:15:07Z	decoupage-complet	run	a0cf3ec	bb01382d05fe6603	exit 0, 2.4 s	holds
+2026-12-10T17:15:10Z	decoupage-termine	run	a0cf3ec	bb01382d05fe6603	exit 0, 2.4 s	holds
+2026-12-10T17:15:12Z	lecture-wms	run	a0cf3ec	bb01382d05fe6603	exit 0, 2.2 s	holds
+2026-12-10T17:15:14Z	pixel-couvre-emprise	run	a0cf3ec	bb01382d05fe6603	exit 0, 2.2 s	holds
+2026-12-10T17:15:16Z	dates-dgmr	run	a0cf3ec	ffe4d1a82c6b4547	exit 0, 2.2 s	holds
+2026-12-10T17:15:19Z	actifs-jamais-vides	run	a0cf3ec	a839c661db765db9	exit 0, 2.6 s	holds
+2026-12-10T17:15:21Z	sonde-au-moins	run	a0cf3ec	840c4e113032fc22	exit 0, 7.2 s	holds
+2026-12-10T17:15:28Z	trains-retard-frais	run	a0cf3ec	c563ec71d6d9698f	exit 0, 0.7 s	holds
+2026-12-10T17:15:29Z	trains-train-attendu	run	a0cf3ec	c563ec71d6d9698f	exit 0, 0.7 s	holds
+2026-12-10T17:15:30Z	trains-une-lecture	run	a0cf3ec	c563ec71d6d9698f	exit 0, 0.7 s	holds
+2026-12-10T17:15:30Z	trains-relecture	run	a0cf3ec	c563ec71d6d9698f	exit 0, 0.7 s	holds
+2026-12-10T17:15:59Z	trains-retard-frais	mutate	a0cf3ec	c563ec71d6d9698f	killed 63, survived 23, invalid 0. 86 planted. Report in verify/mutation/trains-retard-frais.txt	killed 63 of 86
+2026-12-10T17:16:21Z	trains-train-attendu	mutate	a0cf3ec	c563ec71d6d9698f	killed 63, survived 23, invalid 0. 86 planted. Report in verify/mutation/trains-train-attendu.txt	killed 63 of 86
+2026-12-10T17:16:42Z	trains-une-lecture	mutate	a0cf3ec	c563ec71d6d9698f	killed 63, survived 23, invalid 0. 86 planted. Report in verify/mutation/trains-une-lecture.txt	killed 63 of 86
+2026-12-10T17:17:04Z	trains-relecture	mutate	a0cf3ec	c563ec71d6d9698f	killed 63, survived 23, invalid 0. 86 planted. Report in verify/mutation/trains-relecture.txt	killed 63 of 86
+2026-12-10T17:19:09Z	trains-retard-frais	mutate	a0cf3ec	b5421736ae4c139c	killed 75, survived 13, invalid 0. 88 planted. Report in verify/mutation/trains-retard-frais.txt	killed 75 of 88
+2026-12-10T17:20:09Z	trains-train-attendu	mutate	a0cf3ec	b5421736ae4c139c	killed 75, survived 13, invalid 0. 88 planted. Report in verify/mutation/trains-train-attendu.txt	killed 75 of 88
+2026-12-10T17:21:02Z	trains-une-lecture	mutate	a0cf3ec	b5421736ae4c139c	killed 75, survived 13, invalid 0. 88 planted. Report in verify/mutation/trains-une-lecture.txt	killed 75 of 88
+2026-12-10T17:21:55Z	trains-relecture	mutate	a0cf3ec	b5421736ae4c139c	killed 75, survived 13, invalid 0. 88 planted. Report in verify/mutation/trains-relecture.txt	killed 75 of 88
+2026-12-10T17:22:01Z	trains-retard-frais	run	a0cf3ec	b5421736ae4c139c	exit 0, 1.8 s	holds
+2026-12-10T17:22:03Z	trains-retard-frais	sync	a0cf3ec	b5421736ae4c139c	modèle complété (chargement avant réponse, état et cause de la vue, auPas refuse sans erreur, horloge qui recule) ; aRelire relit quand l'horloge a reculé ; 41 vérifications, 5334 états, exhaustif ; 75 défauts sur 88 attrapés, les 13 restants équivalents (12 dans des déclarations de type effacées, 1 sur demandeA null en vol, exclu par une-lecture-a-la-fois)	holds
+2026-12-10T17:22:03Z	trains-train-attendu	run	a0cf3ec	b5421736ae4c139c	exit 0, 1.8 s	holds
+2026-12-10T17:22:05Z	trains-train-attendu	sync	a0cf3ec	b5421736ae4c139c	modèle complété (chargement avant réponse, état et cause de la vue, auPas refuse sans erreur, horloge qui recule) ; aRelire relit quand l'horloge a reculé ; 41 vérifications, 5334 états, exhaustif ; 75 défauts sur 88 attrapés, les 13 restants équivalents (12 dans des déclarations de type effacées, 1 sur demandeA null en vol, exclu par une-lecture-a-la-fois)	holds
+2026-12-10T17:22:06Z	trains-une-lecture	run	a0cf3ec	b5421736ae4c139c	exit 0, 1.8 s	holds
+2026-12-10T17:22:08Z	trains-une-lecture	sync	a0cf3ec	b5421736ae4c139c	modèle complété (chargement avant réponse, état et cause de la vue, auPas refuse sans erreur, horloge qui recule) ; aRelire relit quand l'horloge a reculé ; 41 vérifications, 5334 états, exhaustif ; 75 défauts sur 88 attrapés, les 13 restants équivalents (12 dans des déclarations de type effacées, 1 sur demandeA null en vol, exclu par une-lecture-a-la-fois)	holds
+2026-12-10T17:22:08Z	trains-relecture	run	a0cf3ec	b5421736ae4c139c	exit 0, 1.8 s	holds
+2026-12-10T17:22:10Z	trains-relecture	sync	a0cf3ec	b5421736ae4c139c	modèle complété (chargement avant réponse, état et cause de la vue, auPas refuse sans erreur, horloge qui recule) ; aRelire relit quand l'horloge a reculé ; 41 vérifications, 5334 états, exhaustif ; 75 défauts sur 88 attrapés, les 13 restants équivalents (12 dans des déclarations de type effacées, 1 sur demandeA null en vol, exclu par une-lecture-a-la-fois)	holds
+2026-12-10T17:22:49Z	trains-lecture-departs	add	a0cf3ec	5463c0726e2cf81d	lireDeparts rend un Départ par train (ligne sans numéro de train, destination, voie, retard en minutes ou null, heure attendue = prévue + retard) et rejette une réponse sans tableau ; l'adresse demande la Gare par son n° Didok, une heure plus tôt à l'heure de Lausanne, les trains seuls	unchecked
+2026-12-10T17:22:49Z	trains-gares-zone	add	a0cf3ec	4c9ebd585927d7c0	Les Gares d'une zone sont celles dont la position est dans ses bords (bords compris), d'une commune celles de son slug, rangées par nom ; un n° de Gare est un n° Didok suisse de sept chiffres	unchecked
+2026-12-10T17:22:50Z	trains-ordre-liste	add	a0cf3ec	ad10c394d48b2bb8	La liste de la rubrique met d'abord la Gare la plus proche du centre de la zone (longitudes ramenées à la latitude), à égalité par nom ; par nom sans zone ou quand on le choisit	unchecked
+2026-12-10T17:22:50Z	trains-recherche	add	a0cf3ec	49e7930f22c9876a	La recherche trouve une Gare par son nom sans accents dès trois lettres, celles qui commencent par le texte d'abord, cinq au plus, et charge les Gares à la première frappe	unchecked
+2026-12-10T17:22:50Z	trains-donnees	add	a0cf3ec	ef07eb9b04709896	Aucun départ n'est demandé sans Gare ouverte ; une Gare suivie à la fois, partagée entre fiche et aperçu ; relecture à la minute page visible, jamais page cachée ; échec puis « Réessayer » ; la source transport-departs suit chaque lecture	unchecked
+2026-12-10T17:22:50Z	gares-preparees	add	a0cf3ec	47cca6b76dff0ee7	pipeline/gares.py garde les points d'arrêt vaudois en service desservis par TRAIN ou RACK_RAILWAY, valides ce jour, positionnés, une fois chacun, rangés par nom, et échoue si un n° OFS manque à communes.json ; les millésimes sont fusionnés, jamais écrasés	unchecked
+2026-12-10T17:22:51Z	waived-web-src-lib-couches-trains-picto-ts	waive	a0cf3ec		dessin d'un pictogramme sur un canvas et ajout d'un calque, sans règle ; vérifié par capture et par les e2e de clic sur la carte	waived
+2026-12-10T17:22:51Z	waived-web-src-lib-registre-couches-ts	waive	a0cf3ec		la liste des couches inscrites ; son ordre est vérifié par les tests du registre (rubriques, clés, couverture)	waived
+2026-12-10T17:22:51Z	waived-web-src-lib-socle-communes-ts	waive	a0cf3ec		un accesseur d'une ligne (getGares) vers un fichier préparé	waived
+2026-12-10T17:22:52Z	waived-web-verify-suivi-tableau-mjs	waive	a0cf3ec		outillage de vérification : le moteur copié de la compétence 100x et le chargeur TypeScript de Node	waived
+2026-12-10T17:22:52Z	waived-web-verify-ts-mjs	waive	a0cf3ec		outillage de vérification : le moteur copié de la compétence 100x et le chargeur TypeScript de Node	waived
+2026-12-10T17:22:52Z	decoupage-complet	run	a0cf3ec	bb01382d05fe6603	exit 0, 2.4 s	holds
+2026-12-10T17:22:55Z	decoupage-termine	run	a0cf3ec	bb01382d05fe6603	exit 0, 2.4 s	holds
+2026-12-10T17:22:57Z	lecture-wms	run	a0cf3ec	bb01382d05fe6603	exit 0, 2.2 s	holds
+2026-12-10T17:22:59Z	pixel-couvre-emprise	run	a0cf3ec	bb01382d05fe6603	exit 0, 2.2 s	holds
+2026-12-10T17:23:02Z	dates-dgmr	run	a0cf3ec	ffe4d1a82c6b4547	exit 0, 2.2 s	holds
+2026-12-10T17:23:04Z	actifs-jamais-vides	run	a0cf3ec	a839c661db765db9	exit 0, 2.6 s	holds
+2026-12-10T17:23:06Z	sonde-au-moins	run	a0cf3ec	840c4e113032fc22	exit 0, 3.5 s	holds
+2026-12-10T17:23:10Z	trains-retard-frais	run	a0cf3ec	b5421736ae4c139c	exit 0, 1.8 s	holds
+2026-12-10T17:23:12Z	trains-train-attendu	run	a0cf3ec	b5421736ae4c139c	exit 0, 1.8 s	holds
+2026-12-10T17:23:13Z	trains-une-lecture	run	a0cf3ec	b5421736ae4c139c	exit 0, 1.8 s	holds
+2026-12-10T17:23:15Z	trains-relecture	run	a0cf3ec	b5421736ae4c139c	exit 0, 1.8 s	holds
+2026-12-10T17:23:17Z	trains-lecture-departs	run	a0cf3ec	5463c0726e2cf81d	exit 1, 2 s	broken
+2026-12-10T17:23:19Z	trains-gares-zone	run	a0cf3ec	4c9ebd585927d7c0	exit 1, 2 s	broken
+2026-12-10T17:23:21Z	trains-ordre-liste	run	a0cf3ec	ad10c394d48b2bb8	exit 1, 2 s	broken
+2026-12-10T17:23:23Z	trains-recherche	run	a0cf3ec	49e7930f22c9876a	exit 1, 2 s	broken
+2026-12-10T17:23:25Z	trains-donnees	run	a0cf3ec	ef07eb9b04709896	exit 1, 2 s	broken
+2026-12-10T17:23:27Z	gares-preparees	run	a0cf3ec	47cca6b76dff0ee7	exit 0, 2.9 s	holds
+2026-12-10T17:23:35Z	trains-lecture-departs	amend	a0cf3ec	5463c0726e2cf81d	was {"property":"lireDeparts rend un Départ par train (ligne sans numéro de train, destination, voie, retard en minutes ou null, heure attendue = prévue + retard) et rejette une réponse sans tableau ; l'adresse demande la Gare par son n° Didok, une heure plus tôt à l'heure de Lausanne, les trains seuls","covers":"web/src/lib/couches/trains/departs.ts","command":"cd web && pnpm -s exec vitest run --project serveur web/src/lib/couches/trains/departs.test.ts","level":"sampled"} evidence: chemin du test relatif à web/, la commande y entre déjà	unchecked
+2026-12-10T17:23:36Z	trains-gares-zone	amend	a0cf3ec	4c9ebd585927d7c0	was {"property":"Les Gares d'une zone sont celles dont la position est dans ses bords (bords compris), d'une commune celles de son slug, rangées par nom ; un n° de Gare est un n° Didok suisse de sept chiffres","covers":"web/src/lib/couches/trains/gares.ts","command":"cd web && pnpm -s exec vitest run --project serveur web/src/lib/couches/trains/gares.test.ts","level":"sampled"} evidence: chemin du test relatif à web/, la commande y entre déjà	unchecked
+2026-12-10T17:23:36Z	trains-ordre-liste	amend	a0cf3ec	ad10c394d48b2bb8	was {"property":"La liste de la rubrique met d'abord la Gare la plus proche du centre de la zone (longitudes ramenées à la latitude), à égalité par nom ; par nom sans zone ou quand on le choisit","covers":"web/src/lib/couches/trains/ordre.ts","command":"cd web && pnpm -s exec vitest run --project serveur web/src/lib/couches/trains/ordre.test.ts","level":"sampled"} evidence: chemin du test relatif à web/, la commande y entre déjà	unchecked
+2026-12-10T17:23:36Z	trains-recherche	amend	a0cf3ec	49e7930f22c9876a	was {"property":"La recherche trouve une Gare par son nom sans accents dès trois lettres, celles qui commencent par le texte d'abord, cinq au plus, et charge les Gares à la première frappe","covers":"web/src/lib/couches/trains/index.ts","command":"cd web && pnpm -s exec vitest run --project serveur web/src/lib/couches/trains/recherche.test.ts","level":"sampled"} evidence: chemin du test relatif à web/, la commande y entre déjà	unchecked
+2026-12-10T17:23:37Z	trains-donnees	amend	a0cf3ec	ef07eb9b04709896	was {"property":"Aucun départ n'est demandé sans Gare ouverte ; une Gare suivie à la fois, partagée entre fiche et aperçu ; relecture à la minute page visible, jamais page cachée ; échec puis « Réessayer » ; la source transport-departs suit chaque lecture","covers":"web/src/lib/couches/trains/donnees.svelte.ts","command":"cd web && pnpm -s exec vitest run --project serveur web/src/lib/couches/trains/donnees.test.ts","level":"sampled"} evidence: chemin du test relatif à web/, la commande y entre déjà	unchecked
+2026-12-10T17:23:37Z	decoupage-complet	run	a0cf3ec	bb01382d05fe6603	exit 0, 2.4 s	holds
+2026-12-10T17:23:39Z	decoupage-termine	run	a0cf3ec	bb01382d05fe6603	exit 0, 2.4 s	holds
+2026-12-10T17:23:42Z	lecture-wms	run	a0cf3ec	bb01382d05fe6603	exit 0, 2.2 s	holds
+2026-12-10T17:23:44Z	pixel-couvre-emprise	run	a0cf3ec	bb01382d05fe6603	exit 0, 2.2 s	holds
+2026-12-10T17:23:46Z	dates-dgmr	run	a0cf3ec	ffe4d1a82c6b4547	exit 0, 2.2 s	holds
+2026-12-10T17:23:48Z	actifs-jamais-vides	run	a0cf3ec	a839c661db765db9	exit 0, 2.6 s	holds
+2026-12-10T17:23:51Z	sonde-au-moins	run	a0cf3ec	840c4e113032fc22	exit 0, 1.8 s	holds
+2026-12-10T17:23:53Z	trains-retard-frais	run	a0cf3ec	b5421736ae4c139c	exit 0, 1.8 s	holds
+2026-12-10T17:23:54Z	trains-train-attendu	run	a0cf3ec	b5421736ae4c139c	exit 0, 1.8 s	holds
+2026-12-10T17:23:56Z	trains-une-lecture	run	a0cf3ec	b5421736ae4c139c	exit 0, 1.8 s	holds
+2026-12-10T17:23:58Z	trains-relecture	run	a0cf3ec	b5421736ae4c139c	exit 0, 1.8 s	holds
+2026-12-10T17:24:00Z	trains-lecture-departs	run	a0cf3ec	5463c0726e2cf81d	exit 0, 2.2 s	holds
+2026-12-10T17:24:02Z	trains-gares-zone	run	a0cf3ec	4c9ebd585927d7c0	exit 0, 2.2 s	holds
+2026-12-10T17:24:04Z	trains-ordre-liste	run	a0cf3ec	ad10c394d48b2bb8	exit 0, 2.1 s	holds
+2026-12-10T17:24:06Z	trains-recherche	run	a0cf3ec	49e7930f22c9876a	exit 0, 2.1 s	holds
+2026-12-10T17:24:08Z	trains-donnees	run	a0cf3ec	ef07eb9b04709896	exit 0, 4.6 s	holds
+2026-12-10T17:24:13Z	gares-preparees	run	a0cf3ec	47cca6b76dff0ee7	exit 0, 1.2 s	holds
+2026-12-10T17:25:45Z	trains-lecture-departs	mutate	a0cf3ec	5463c0726e2cf81d	killed 49, survived 11, invalid 0. 60 planted of 138 possible, seed 1. Report in verify/mutation/trains-lecture-departs.txt	killed 49 of 60
+2026-12-10T17:26:36Z	trains-gares-zone	mutate	a0cf3ec	4c9ebd585927d7c0	killed 22, survived 8, invalid 0. 30 planted. Report in verify/mutation/trains-gares-zone.txt	killed 22 of 30
+2026-12-10T17:27:30Z	trains-ordre-liste	mutate	a0cf3ec	ad10c394d48b2bb8	killed 27, survived 6, invalid 0. 33 planted. Report in verify/mutation/trains-ordre-liste.txt	killed 27 of 33
+2026-12-10T17:28:52Z	trains-recherche	mutate	a0cf3ec	49e7930f22c9876a	killed 13, survived 47, invalid 0. 60 planted of 126 possible, seed 1. Report in verify/mutation/trains-recherche.txt	killed 13 of 60
+2026-12-10T17:30:48Z	trains-donnees	mutate	a0cf3ec	ef07eb9b04709896	killed 40, survived 20, invalid 0. 60 planted of 90 possible, seed 1. Report in verify/mutation/trains-donnees.txt	killed 40 of 60
+2026-12-10T17:31:27Z	trains-recherche	run	a0cf3ec	49e7930f22c9876a	exit 0, 2.2 s	holds
+2026-12-10T17:32:49Z	trains-recherche	mutate	a0cf3ec	49e7930f22c9876a	killed 25, survived 35, invalid 0. 60 planted of 126 possible, seed 1. Report in verify/mutation/trains-recherche.txt	killed 25 of 60
+2026-12-10T17:32:49Z	trains-gares-zone	run	a0cf3ec	4c9ebd585927d7c0	exit 0, 2.2 s	holds
+2026-12-10T17:33:46Z	trains-gares-zone	mutate	a0cf3ec	4c9ebd585927d7c0	killed 24, survived 6, invalid 0. 30 planted. Report in verify/mutation/trains-gares-zone.txt	killed 24 of 30
+2026-12-10T17:34:21Z	trains-recherche	run	a0cf3ec	49e7930f22c9876a	exit 0, 2.2 s	holds
+2026-12-10T17:34:23Z	trains-lecture-departs	run	a0cf3ec	5463c0726e2cf81d	exit 0, 2.3 s	holds
+2026-12-10T17:34:26Z	trains-gares-zone	run	a0cf3ec	4c9ebd585927d7c0	exit 0, 2.2 s	holds
+2026-12-10T17:34:28Z	trains-ordre-liste	run	a0cf3ec	ad10c394d48b2bb8	exit 0, 2.2 s	holds
+2026-12-10T17:34:31Z	trains-donnees	run	a0cf3ec	ef07eb9b04709896	exit 0, 4.6 s	holds
+2026-12-10T17:34:36Z	gares-preparees	run	a0cf3ec	47cca6b76dff0ee7	exit 0, 1.2 s	holds
+2026-12-10T17:35:58Z	trains-recherche	mutate	a0cf3ec	49e7930f22c9876a	killed 56, survived 4, invalid 0. 60 planted of 126 possible, seed 1. Report in verify/mutation/trains-recherche.txt	killed 56 of 60

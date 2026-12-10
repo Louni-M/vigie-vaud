@@ -59,6 +59,9 @@ export function vue(t: Tableau, maintenant: number): Vue {
 	};
 }
 
-/** Il est temps de relire : jamais lu, ou dernière tentative il y a au moins `INTERVALLE_MS`. */
+/**
+ * Il est temps de relire : jamais lu, dernière tentative il y a au moins `INTERVALLE_MS`, ou horloge reculée depuis
+ * (remise à l'heure de l'appareil) : sans quoi le tableau attendrait, non actualisé, que l'horloge la rattrape.
+ */
 export const aRelire = (derniereTentative: number | null, maintenant: number): boolean =>
-	derniereTentative === null || maintenant - derniereTentative >= INTERVALLE_MS;
+	derniereTentative === null || maintenant - derniereTentative >= INTERVALLE_MS || maintenant < derniereTentative;

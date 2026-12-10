@@ -69,6 +69,11 @@ describe('relecture', () => {
 		expect(aRelire(T0, T0 + INTERVALLE_MS)).toBe(true);
 	});
 
+	it('relit tout de suite quand l’horloge a reculé depuis la dernière tentative (remise à l’heure)', () => {
+		expect(aRelire(T0, T0 - 1)).toBe(true);
+		expect(aRelire(T0, T0 - 3_600_000)).toBe(true);
+	});
+
 	it('relit avant que les retards cessent d’être actuels : la relecture précède le seuil', () => {
 		expect(INTERVALLE_MS).toBeLessThan(SEUIL_FRAIS_MS);
 	});

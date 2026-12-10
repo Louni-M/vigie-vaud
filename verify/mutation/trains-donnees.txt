@@ -1,0 +1,99 @@
+$ cd web && pnpm -s exec vitest run --project serveur src/lib/couches/trains/donnees.test.ts
+mutate trains-donnees
+files web/src/lib/couches/trains/donnees.svelte.ts
+planted 60 of 90 possible edits (sampled, seed 1, at most 60).
+killed    40. The check failed on a planted defect.
+survived  20. The check passed with the defect in place.
+invalid   0. The edit left code that does not parse, so it was not run.
+score     40 of 60 caught of the defects that ran, 66.7%.
+
+survivors. Each is a defect the check did not notice.
+  web/src/lib/couches/trains/donnees.svelte.ts:91  word: 'undefined' becomes 'hidden'
+  web/src/lib/couches/trains/donnees.svelte.ts:91  word: 'undefined' becomes 'visibilitychange'
+  web/src/lib/couches/trains/donnees.svelte.ts:91  word: 'undefined' becomes 'transport-departs'
+  web/src/lib/couches/trains/donnees.svelte.ts:91  logic: || becomes &&
+  web/src/lib/couches/trains/donnees.svelte.ts:91  compare: !== becomes ===
+  web/src/lib/couches/trains/donnees.svelte.ts:98  boolean: false becomes true
+  web/src/lib/couches/trains/donnees.svelte.ts:99  boolean: false becomes true
+  web/src/lib/couches/trains/donnees.svelte.ts:132  number: 0 becomes 1
+  web/src/lib/couches/trains/donnees.svelte.ts:158  condition: courant === c becomes true
+  web/src/lib/couches/trains/donnees.svelte.ts:158  condition: courant === c becomes false
+  web/src/lib/couches/trains/donnees.svelte.ts:158  compare: === becomes !==
+  web/src/lib/couches/trains/donnees.svelte.ts:180  throw: delete throw new Error(`stationboard : ${r.status}`);
+  web/src/lib/couches/trains/donnees.svelte.ts:192  condition: !ignoree becomes true
+  web/src/lib/couches/trains/donnees.svelte.ts:199  logic: || becomes &&
+  web/src/lib/couches/trains/donnees.svelte.ts:208  condition: actif && typeof document !== 'undefined' becomes false
+  web/src/lib/couches/trains/donnees.svelte.ts:208  operand: delete actif &&
+  web/src/lib/couches/trains/donnees.svelte.ts:208  word: 'visibilitychange' becomes 'undefined'
+  web/src/lib/couches/trains/donnees.svelte.ts:208  word: 'visibilitychange' becomes 'hidden'
+  web/src/lib/couches/trains/donnees.svelte.ts:209  condition: actif becomes true
+  web/src/lib/couches/trains/donnees.svelte.ts:224  word: 'visibilitychange' becomes 'undefined'
+
+next. Read each survivor: is it a gap in the check, or an edit that changes nothing? For a gap, add a case that fails with that defect in, then run this again. --min <percent> makes a lower score exit 1.
+
+What this cannot show. A survivor is a defect the check did not notice, or an edit that changes nothing a person could see (an equivalent defect). Only a reader can tell which.
+A count is about the defects planted and says nothing about the ones that were not.
+Edits are single and come from a fixed list, so a defect that needs two is not measured.
+The automatic edits read JavaScript and TypeScript. --edits takes a list of edits for any other language.
+
+every defect
+  killed    web/src/lib/couches/trains/donnees.svelte.ts:58  compare: > becomes >=. exit 1
+  killed    web/src/lib/couches/trains/donnees.svelte.ts:60  compare: > becomes >=. exit 1
+  survived  web/src/lib/couches/trains/donnees.svelte.ts:91  word: 'undefined' becomes 'hidden'
+  survived  web/src/lib/couches/trains/donnees.svelte.ts:91  word: 'undefined' becomes 'visibilitychange'
+  survived  web/src/lib/couches/trains/donnees.svelte.ts:91  word: 'undefined' becomes 'transport-departs'
+  survived  web/src/lib/couches/trains/donnees.svelte.ts:91  logic: || becomes &&
+  survived  web/src/lib/couches/trains/donnees.svelte.ts:91  compare: !== becomes ===
+  killed    web/src/lib/couches/trains/donnees.svelte.ts:97  compare: > becomes >=. exit 1
+  survived  web/src/lib/couches/trains/donnees.svelte.ts:98  boolean: false becomes true
+  survived  web/src/lib/couches/trains/donnees.svelte.ts:99  boolean: false becomes true
+  killed    web/src/lib/couches/trains/donnees.svelte.ts:100  compare: < becomes <=. exit 1
+  killed    web/src/lib/couches/trains/donnees.svelte.ts:102  compare: < becomes <=. exit 1
+  killed    web/src/lib/couches/trains/donnees.svelte.ts:103  compare: < becomes <=. exit 1
+  killed    web/src/lib/couches/trains/donnees.svelte.ts:103  compare: > becomes >=. exit 1
+  killed    web/src/lib/couches/trains/donnees.svelte.ts:112  boolean: false becomes true. exit 1
+  killed    web/src/lib/couches/trains/donnees.svelte.ts:117  boolean: true becomes false. exit 1
+  killed    web/src/lib/couches/trains/donnees.svelte.ts:118  throw: delete throw e;. exit 1
+  killed    web/src/lib/couches/trains/donnees.svelte.ts:118  throw: throw e; becomes return e;. exit 1
+  killed    web/src/lib/couches/trains/donnees.svelte.ts:124  compare: > becomes >=. exit 1
+  killed    web/src/lib/couches/trains/donnees.svelte.ts:125  compare: === becomes !==. exit 1
+  killed    web/src/lib/couches/trains/donnees.svelte.ts:130  compare: > becomes >=. exit 1
+  survived  web/src/lib/couches/trains/donnees.svelte.ts:132  number: 0 becomes 1
+  killed    web/src/lib/couches/trains/donnees.svelte.ts:141  condition: courant?.id !== id becomes false. exit 1
+  killed    web/src/lib/couches/trains/donnees.svelte.ts:143  number: 0 becomes 1. exit 1
+  killed    web/src/lib/couches/trains/donnees.svelte.ts:154  condition: rendu becomes true. exit 1
+  killed    web/src/lib/couches/trains/donnees.svelte.ts:154  condition: rendu becomes false. exit 1
+  killed    web/src/lib/couches/trains/donnees.svelte.ts:155  boolean: true becomes false. exit 1
+  killed    web/src/lib/couches/trains/donnees.svelte.ts:156  condition: --c.abonnes === 0 becomes true. exit 1
+  killed    web/src/lib/couches/trains/donnees.svelte.ts:156  condition: --c.abonnes === 0 becomes false. exit 1
+  killed    web/src/lib/couches/trains/donnees.svelte.ts:156  number: 0 becomes 1. exit 1
+  survived  web/src/lib/couches/trains/donnees.svelte.ts:158  condition: courant === c becomes true
+  survived  web/src/lib/couches/trains/donnees.svelte.ts:158  condition: courant === c becomes false
+  survived  web/src/lib/couches/trains/donnees.svelte.ts:158  compare: === becomes !==
+  killed    web/src/lib/couches/trains/donnees.svelte.ts:167  compare: > becomes >=. exit 1
+  killed    web/src/lib/couches/trains/donnees.svelte.ts:172  condition: !suivant becomes true. exit 1
+  killed    web/src/lib/couches/trains/donnees.svelte.ts:180  condition: !r.ok becomes true. exit 1
+  survived  web/src/lib/couches/trains/donnees.svelte.ts:180  throw: delete throw new Error(`stationboard : ${r.status}`);
+  killed    web/src/lib/couches/trains/donnees.svelte.ts:180  throw: throw new Error(`stationboard : ${r.status}`); becomes return suivant;. exit 1
+  killed    web/src/lib/couches/trains/donnees.svelte.ts:184  condition: ignoree becomes false. exit 1
+  survived  web/src/lib/couches/trains/donnees.svelte.ts:192  condition: !ignoree becomes true
+  killed    web/src/lib/couches/trains/donnees.svelte.ts:192  condition: !ignoree becomes false. exit 1
+  survived  web/src/lib/couches/trains/donnees.svelte.ts:199  logic: || becomes &&
+  killed    web/src/lib/couches/trains/donnees.svelte.ts:208  condition: actif && typeof document !== 'undefined' becomes true. exit 1
+  survived  web/src/lib/couches/trains/donnees.svelte.ts:208  condition: actif && typeof document !== 'undefined' becomes false
+  survived  web/src/lib/couches/trains/donnees.svelte.ts:208  operand: delete actif &&
+  killed    web/src/lib/couches/trains/donnees.svelte.ts:208  operand: delete && typeof document !== 'undefined'. exit 1
+  killed    web/src/lib/couches/trains/donnees.svelte.ts:208  logic: && becomes ||. exit 1
+  killed    web/src/lib/couches/trains/donnees.svelte.ts:208  compare: !== becomes ===. exit 1
+  killed    web/src/lib/couches/trains/donnees.svelte.ts:208  word: 'undefined' becomes 'hidden'. exit 1
+  killed    web/src/lib/couches/trains/donnees.svelte.ts:208  word: 'undefined' becomes 'transport-departs'. exit 1
+  survived  web/src/lib/couches/trains/donnees.svelte.ts:208  word: 'visibilitychange' becomes 'undefined'
+  survived  web/src/lib/couches/trains/donnees.svelte.ts:208  word: 'visibilitychange' becomes 'hidden'
+  survived  web/src/lib/couches/trains/donnees.svelte.ts:209  condition: actif becomes true
+  killed    web/src/lib/couches/trains/donnees.svelte.ts:209  condition: actif becomes false. exit 1
+  killed    web/src/lib/couches/trains/donnees.svelte.ts:224  word: 'undefined' becomes 'hidden'. exit 1
+  killed    web/src/lib/couches/trains/donnees.svelte.ts:224  word: 'undefined' becomes 'visibilitychange'. exit 1
+  survived  web/src/lib/couches/trains/donnees.svelte.ts:224  word: 'visibilitychange' becomes 'undefined'
+  killed    web/src/lib/couches/trains/donnees.svelte.ts:263  word: 'transport-departs' becomes 'undefined'. exit 1
+  killed    web/src/lib/couches/trains/donnees.svelte.ts:263  word: 'transport-departs' becomes 'hidden'. exit 1
+  killed    web/src/lib/couches/trains/donnees.svelte.ts:263  word: 'transport-departs' becomes 'visibilitychange'. exit 1

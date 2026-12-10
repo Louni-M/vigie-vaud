@@ -1,0 +1,83 @@
+$ cd web && pnpm -s exec vitest run --project serveur src/lib/couches/trains/recherche.test.ts
+mutate trains-recherche
+files web/src/lib/couches/trains/index.ts
+planted 60 of 126 possible edits (sampled, seed 1, at most 60).
+killed    56. The check failed on a planted defect.
+survived  4. The check passed with the defect in place.
+invalid   0. The edit left code that does not parse, so it was not run.
+score     56 of 60 caught of the defects that ran, 93.3%.
+
+survivors. Each is a defect the check did not notice.
+  web/src/lib/couches/trains/index.ts:50  word: 'fr-CH' becomes 'trains'
+  web/src/lib/couches/trains/index.ts:86  word: 'ouvrir' becomes 'transport-departs'
+  web/src/lib/couches/trains/index.ts:86  word: 'ouvrir' becomes 'g'
+  web/src/lib/couches/trains/index.ts:86  word: 'ouvrir' becomes 'fr-CH'
+
+next. Read each survivor: is it a gap in the check, or an edit that changes nothing? For a gap, add a case that fails with that defect in, then run this again. --min <percent> makes a lower score exit 1.
+
+What this cannot show. A survivor is a defect the check did not notice, or an edit that changes nothing a person could see (an equivalent defect). Only a reader can tell which.
+A count is about the defects planted and says nothing about the ones that were not.
+Edits are single and come from a fixed list, so a defect that needs two is not measured.
+The automatic edits read JavaScript and TypeScript. --edits takes a list of edits for any other language.
+
+every defect
+  killed    web/src/lib/couches/trains/index.ts:26  compare: < becomes <=. exit 1
+  killed    web/src/lib/couches/trains/index.ts:27  word: 'trains' becomes 'transport-departs'. exit 1
+  killed    web/src/lib/couches/trains/index.ts:27  word: 'trains' becomes 'g'. exit 1
+  killed    web/src/lib/couches/trains/index.ts:27  word: 'trains' becomes 'Gare'. exit 1
+  killed    web/src/lib/couches/trains/index.ts:28  word: 'Trains' becomes 'trains'. exit 1
+  killed    web/src/lib/couches/trains/index.ts:28  word: 'Trains' becomes 'transport-departs'. exit 1
+  killed    web/src/lib/couches/trains/index.ts:28  word: 'Trains' becomes 'Gare'. exit 1
+  killed    web/src/lib/couches/trains/index.ts:29  word: 'didok-gares' becomes 'Trains'. exit 1
+  killed    web/src/lib/couches/trains/index.ts:29  word: 'didok-gares' becomes 'fr-CH'. exit 1
+  killed    web/src/lib/couches/trains/index.ts:29  word: 'transport-departs' becomes 'Trains'. exit 1
+  killed    web/src/lib/couches/trains/index.ts:29  word: 'transport-departs' becomes 'didok-gares'. exit 1
+  killed    web/src/lib/couches/trains/index.ts:29  word: 'transport-departs' becomes 'g'. exit 1
+  killed    web/src/lib/couches/trains/index.ts:29  word: 'transport-departs' becomes 'fr-CH'. exit 1
+  killed    web/src/lib/couches/trains/index.ts:29  word: 'transport-departs' becomes 'Gare'. exit 1
+  killed    web/src/lib/couches/trains/index.ts:31  word: 'g' becomes 'transport-departs'. exit 1
+  killed    web/src/lib/couches/trains/index.ts:31  word: 'g' becomes 'fr-CH'. exit 1
+  killed    web/src/lib/couches/trains/index.ts:31  word: 'g' becomes 'Gare'. exit 1
+  killed    web/src/lib/couches/trains/index.ts:34  compare: === becomes !==. exit 1
+  killed    web/src/lib/couches/trains/index.ts:37  logic: && becomes ||. exit 1
+  killed    web/src/lib/couches/trains/index.ts:43  condition: t.length < 3 becomes true. exit 1
+  killed    web/src/lib/couches/trains/index.ts:43  condition: t.length < 3 becomes false. exit 1
+  killed    web/src/lib/couches/trains/index.ts:43  compare: < becomes <=. exit 1
+  killed    web/src/lib/couches/trains/index.ts:43  number: 3 becomes 4. exit 1
+  killed    web/src/lib/couches/trains/index.ts:45  condition: !gares.length becomes false. exit 1
+  survived  web/src/lib/couches/trains/index.ts:50  word: 'fr-CH' becomes 'trains'
+  killed    web/src/lib/couches/trains/index.ts:50  word: 'fr-CH' becomes 'transport-departs'. exit 1
+  killed    web/src/lib/couches/trains/index.ts:50  word: 'fr-CH' becomes 'Gare'. exit 1
+  killed    web/src/lib/couches/trains/index.ts:53  word: 'trains' becomes 'didok-gares'. exit 1
+  killed    web/src/lib/couches/trains/index.ts:53  word: 'trains' becomes 'fr-CH'. exit 1
+  killed    web/src/lib/couches/trains/index.ts:53  word: 'trains' becomes 'Gare'. exit 1
+  killed    web/src/lib/couches/trains/index.ts:55  word: 'Gare' becomes 'trains'. exit 1
+  killed    web/src/lib/couches/trains/index.ts:55  word: 'Gare' becomes 'transport-departs'. exit 1
+  killed    web/src/lib/couches/trains/index.ts:60  word: 'trains' becomes 'g'. exit 1
+  killed    web/src/lib/couches/trains/index.ts:60  word: 'trains' becomes 'fr-CH'. exit 1
+  killed    web/src/lib/couches/trains/index.ts:61  word: 'Trains' becomes 'trains'. exit 1
+  killed    web/src/lib/couches/trains/index.ts:61  word: 'Trains' becomes 'fr-CH'. exit 1
+  killed    web/src/lib/couches/trains/index.ts:64  word: 'gare' becomes 'trains'. exit 1
+  killed    web/src/lib/couches/trains/index.ts:64  word: 'gare' becomes 'fr-CH'. exit 1
+  killed    web/src/lib/couches/trains/index.ts:64  word: 'gares' becomes 'didok-gares'. exit 1
+  killed    web/src/lib/couches/trains/index.ts:64  word: 'gares' becomes 'transport-departs'. exit 1
+  killed    web/src/lib/couches/trains/index.ts:64  word: 'gares' becomes 'g'. exit 1
+  killed    web/src/lib/couches/trains/index.ts:65  word: 'zone' becomes 'trains'. exit 1
+  killed    web/src/lib/couches/trains/index.ts:65  word: 'zone' becomes 'Trains'. exit 1
+  killed    web/src/lib/couches/trains/index.ts:65  word: 'zone' becomes 'g'. exit 1
+  killed    web/src/lib/couches/trains/index.ts:65  word: 'zone' becomes 'fr-CH'. exit 1
+  killed    web/src/lib/couches/trains/index.ts:70  condition: trains.chargees becomes true. exit 1
+  killed    web/src/lib/couches/trains/index.ts:70  condition: trains.chargees becomes false. exit 1
+  killed    web/src/lib/couches/trains/index.ts:70  word: 'nombre' becomes 'Trains'. exit 1
+  killed    web/src/lib/couches/trains/index.ts:70  word: 'nombre' becomes 'transport-departs'. exit 1
+  killed    web/src/lib/couches/trains/index.ts:70  word: 'nombre' becomes 'g'. exit 1
+  killed    web/src/lib/couches/trains/index.ts:71  word: 'indisponible' becomes 'trains'. exit 1
+  killed    web/src/lib/couches/trains/index.ts:71  word: 'chargement' becomes 'trains'. exit 1
+  killed    web/src/lib/couches/trains/index.ts:71  word: 'chargement' becomes 'Trains'. exit 1
+  killed    web/src/lib/couches/trains/index.ts:71  word: 'chargement' becomes 'didok-gares'. exit 1
+  killed    web/src/lib/couches/trains/index.ts:71  word: 'chargement' becomes 'transport-departs'. exit 1
+  killed    web/src/lib/couches/trains/index.ts:86  compare: < becomes <=. exit 1
+  survived  web/src/lib/couches/trains/index.ts:86  word: 'ouvrir' becomes 'transport-departs'
+  survived  web/src/lib/couches/trains/index.ts:86  word: 'ouvrir' becomes 'g'
+  survived  web/src/lib/couches/trains/index.ts:86  word: 'ouvrir' becomes 'fr-CH'
+  killed    web/src/lib/couches/trains/index.ts:86  compare: > becomes >=. exit 1
