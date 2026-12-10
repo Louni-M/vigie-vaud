@@ -238,10 +238,11 @@
 		overflow-x: auto;
 	}
 	/* Les onglets se partagent la largeur de la fiche : un nom de sujet long passe à la ligne plutôt que de pousser le
-	   dernier onglet hors de la vue. */
+	   dernier onglet hors de la vue. Chacun garde au moins la largeur de son plus long mot (« communaux ») : en deçà, le
+	   nom débordait sur l'onglet voisin (le badge, lui, se coupe n'importe où et ne compte pas). */
 	.onglets button {
 		flex: 1 1 0;
-		min-width: 0;
+		min-width: min-content;
 		display: flex;
 		flex-direction: column;
 		align-items: flex-start;
@@ -262,6 +263,15 @@
 	.onglets button :global(.badge) {
 		white-space: normal;
 		overflow-wrap: anywhere;
+	}
+	/* Sur un petit téléphone, les marges se resserrent : quatre onglets y tiennent sans défiler. */
+	@media (max-width: 380px) {
+		.onglets {
+			padding: 0 4px;
+		}
+		.onglets button {
+			padding-inline: 5px;
+		}
 	}
 	.onglets button:hover {
 		color: var(--color-ink);

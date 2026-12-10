@@ -310,8 +310,8 @@
 							</th>
 							<td role="cell" data-titre="Pays">Suisse</td>
 							<td role="cell" data-titre="Données reçues">
-								votre adresse IP et la gare que vous ouvrez, une fois par minute tant que sa fiche est ouverte&nbsp;; rien tant
-								qu’aucune gare n’est ouverte
+								votre adresse IP et la gare que vous ouvrez, une fois par minute tant que sa fiche est ouverte, gardées
+								30&nbsp;jours dans son journal&nbsp;; rien tant qu’aucune gare n’est ouverte
 							</td>
 							<td role="cell" data-titre="Garantie">en Suisse</td>
 						</tr>

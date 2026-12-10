@@ -15,7 +15,11 @@ import laFaverge from './echantillons/la-faverge.json';
 import orbe from './echantillons/orbe.json';
 import glion from './echantillons/glion.json';
 
-/** Les échantillons ont été lus le 10 décembre 2026 à 17 h 24 min 30 s, heure de Lausanne. */
+/**
+ * Les échantillons ont été lus le 10 décembre 2026 à 17 h 24 min 30 s, heure de Lausanne, sur transport.opendata.ch
+ * (`echantillons/lus.json`). Source : opentransportdata.swiss, données ouvertes dont les conditions permettent la
+ * publication en citant la source (https://opentransportdata.swiss/en/terms-of-use/, ch. 1 et 5.1).
+ */
 const LU_A = Date.parse('2026-12-10T17:24:30+01:00');
 
 /** Un départ brut, tel que le service l'écrit, avec les seuls champs demandés. */
