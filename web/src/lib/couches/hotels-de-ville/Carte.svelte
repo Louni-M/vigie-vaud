@@ -73,6 +73,11 @@
 		let survole: string | null = null;
 
 		function survol(e: MapLayerMouseEvent) {
+			// Sous une Gare que la couche dessinée réclame, la bulle est la sienne, pas celle de la commune.
+			if (ctx.cede([e.point.x, e.point.y])) {
+				if (survole !== null) quitter();
+				return;
+			}
 			const f = e.features?.[0];
 			if (!f || !bulle) return;
 			const { slug, nom, adresse } = f.properties as { slug: string; nom: string; adresse: string };
@@ -103,6 +108,8 @@
 		}
 
 		function clic(e: MapLayerMouseEvent) {
+			// La couche dessinée réclame ce point (une Gare sous le disque) : elle l'ouvre, pas la commune.
+			if (ctx.cede([e.point.x, e.point.y])) return;
 			const slug = e.features?.[0]?.properties?.slug;
 			quitter();
 			if (typeof slug === 'string') ctx.ouvrir({ commune: slug });

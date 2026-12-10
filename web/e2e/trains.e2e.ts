@@ -67,6 +67,27 @@ test.describe('sur bureau', { tag: '@bureau' }, () => {
 			}).toPass();
 		});
 
+	// Au zoom du canton, le disque de l'hôtel de ville de Lausanne, dessiné au-dessus, couvre la Gare : la rubrique
+	// Trains ouverte, la Gare l'emporte quand même sous le clic (le registre demande « la couche dessinée réclame-t-elle
+	// ce point ? » aux deux).
+	test('au zoom du canton, un clic sur la Gare de Lausanne ouvre la Gare, pas la commune', async ({ page }) => {
+		await arriver(page, '/?volet=trains&vue=46.51679,6.62909,9.00');
+		await expect(async () => {
+			await page.mouse.click(...(await centreDeLaCarte(page)));
+			await expect(page).toHaveURL(/[?&]g=8501120/, { timeout: 1000 });
+		}).toPass();
+		await expect(page.locator('#panneau-trains').getByText(/^En direct · consulté à/)).toBeVisible();
+	});
+
+	test('la rubrique Trains ouverte, un hôtel de ville loin de toute Gare ouvre toujours sa commune', async ({ page }) => {
+		await arriver(page, '/?volet=trains&vue=46.72013,6.50745,11.00');
+		await expect(async () => {
+			await page.mouse.click(...(await centreDeLaCarte(page)));
+			await expect(page).toHaveURL(/\/commune\/agiez/, { timeout: 1000 });
+		}).toPass();
+		await expect(page).not.toHaveURL(/[?&]g=/);
+	});
+
 	test('un tableau qui ne peut pas être lu le dit, avec « Réessayer », qui le rétablit', async ({ page, reseau }) => {
 		reseau.departs.panne = true;
 		await arriver(page, `${LAUSANNE}&g=8501120`);
@@ -113,5 +134,15 @@ test.describe('sur téléphone', { tag: '@telephone' }, () => {
 		await expect(apercu.getByText('Genève-Aéroport')).toBeVisible();
 		await apercu.click();
 		await expect(page.locator('#panneau-trains').getByText(/^En direct · consulté à/)).toBeVisible();
+	});
+
+	// Au doigt, au zoom du canton : Morges, dont l'hôtel de ville est à 400 m, et que le doigt ouvrait comme
+	// Tolochenaz.
+	test('au zoom du canton, toucher la Gare de Morges ouvre la Gare', async ({ page }) => {
+		await arriver(page, '/?volet=trains&affichage=carte&vue=46.51110,6.49397,9.00');
+		await expect(async () => {
+			await page.touchscreen.tap(...(await centreDeLaCarte(page)));
+			await expect(page).toHaveURL(/[?&]g=8501037/, { timeout: 1000 });
+		}).toPass();
 	});
 });

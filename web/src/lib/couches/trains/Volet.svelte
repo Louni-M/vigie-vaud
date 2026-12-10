@@ -28,7 +28,7 @@
 
 	const dansLaZone = $derived(ctx.listee ? garesDeLaZone(trains.gares, ctx.zone) : []);
 	/*
-	 * Plus de gares que la liste n'en montre (le canton, une région) : « la plus proche du centre » y désigne une halte
+	 * Plus de gares que la liste n'en montre (le canton, une région) : « la plus proche du centre » y désigne une gare
 	 * au hasard. L'ordre par nom, avec l'invite à zoomer ou à chercher, s'y lit mieux ; la proximité revient au zoom.
 	 */
 	const nombreuses = $derived(dansLaZone.length > LISTE_MAX);

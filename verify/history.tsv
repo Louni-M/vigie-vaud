@@ -248,3 +248,26 @@ ts	id	event	commit	hash	note	result
 2026-12-10T18:57:43Z	trains-gares-zone	sync	cb5c255	e1b1d25ca8ad027e	gares.ts : nomCherche ajouté, testé dans gares.test.ts ; dansZone et garesDeLa* inchangés	holds
 2026-12-10T18:57:43Z	trains-recherche	run	cb5c255	e5e2adcff72f7d73	exit 0, 2 s	holds
 2026-12-10T18:57:46Z	trains-recherche	sync	cb5c255	e5e2adcff72f7d73	chercher passe par nomCherche	holds
+2026-12-10T19:41:12Z	decoupage-complet	run	0898acc	bb01382d05fe6603	exit 0, 2.4 s	holds
+2026-12-10T19:41:15Z	decoupage-termine	run	0898acc	bb01382d05fe6603	exit 0, 2.3 s	holds
+2026-12-10T19:41:17Z	lecture-wms	run	0898acc	bb01382d05fe6603	exit 0, 2.1 s	holds
+2026-12-10T19:41:19Z	pixel-couvre-emprise	run	0898acc	bb01382d05fe6603	exit 0, 2.2 s	holds
+2026-12-10T19:41:21Z	dates-dgmr	run	0898acc	ffe4d1a82c6b4547	exit 0, 2.1 s	holds
+2026-12-10T19:41:24Z	actifs-jamais-vides	run	0898acc	a839c661db765db9	exit 0, 2.5 s	holds
+2026-12-10T19:41:26Z	sonde-au-moins	run	0898acc	840c4e113032fc22	exit 0, 2 s	holds
+2026-12-10T19:41:28Z	trains-retard-frais	run	0898acc	d3d9b48fe5edbc72	exit 0, 1.8 s	holds
+2026-12-10T19:41:30Z	trains-train-attendu	run	0898acc	d3d9b48fe5edbc72	exit 0, 1.8 s	holds
+2026-12-10T19:41:32Z	trains-une-lecture	run	0898acc	d3d9b48fe5edbc72	exit 0, 1.8 s	holds
+2026-12-10T19:41:33Z	trains-relecture	run	0898acc	d3d9b48fe5edbc72	exit 0, 1.8 s	holds
+2026-12-10T19:41:35Z	trains-lecture-departs	run	0898acc	9e3c09b0c58889e9	exit 0, 2.1 s	holds
+2026-12-10T19:41:37Z	trains-gares-zone	run	0898acc	cf1eab6d3120b436	exit 0, 2.1 s	holds
+2026-12-10T19:41:39Z	trains-ordre-liste	run	0898acc	ad10c394d48b2bb8	exit 0, 2.1 s	holds
+2026-12-10T19:41:42Z	trains-recherche	run	0898acc	e5e2adcff72f7d73	exit 0, 2.2 s	holds
+2026-12-10T19:41:44Z	trains-donnees	run	0898acc	da92954d1cb74a13	exit 0, 4.6 s	holds
+2026-12-10T19:41:48Z	gares-preparees	run	0898acc	e8ea330bdd89f230	exit 0, 1.2 s	holds
+2026-12-10T19:41:49Z	adresse-relue	run	0898acc	12dda90f8377c237	exit 0, 2.1 s	holds
+2026-12-10T19:42:52Z	trains-gares-zone	sync	0898acc	cf1eab6d3120b436	nomCherche retire aussi « gare » en fin de texte ; testé	holds
+2026-12-10T19:42:52Z	clic-reclame	add	0898acc	d8487af506da5ff2	La rubrique Trains ouverte, un clic ou un doigt à moins de 10 px du centre d'une Gare ouvre la Gare, même sous le disque d'un hôtel de ville, qui cède (Contexte.reclamer et cede) ; un hôtel de ville loin de toute Gare ouvre toujours sa commune	unchecked
+2026-12-10T19:44:34Z	clic-reclame	run	0898acc	d8487af506da5ff2	exit 1, 0.1 s	broken
+2026-12-10T19:44:58Z	clic-reclame	amend	0898acc	d8487af506da5ff2	was {"property":"La rubrique Trains ouverte, un clic ou un doigt à moins de 10 px du centre d'une Gare ouvre la Gare, même sous le disque d'un hôtel de ville, qui cède (Contexte.reclamer et cede) ; un hôtel de ville loin de toute Gare ouvre toujours sa commune","covers":"web/src/lib/registre/registre.svelte.ts,web/src/lib/registre/types.ts,web/src/lib/couches/trains/Carte.svelte,web/src/lib/couches/hotels-de-ville/Carte.svelte","command":"cd web && pnpm -s build >/dev/null && pnpm -s exec playwright test e2e/trains.e2e.ts -g 'zoom du canton|loin de toute' --reporter=line","level":"sampled"} evidence: commande sans redirection vers /dev/null, que le shell du registre ne connaît pas	unchecked
+2026-12-10T19:44:58Z	clic-reclame	run	0898acc	d8487af506da5ff2	exit 0, 14.5 s	holds

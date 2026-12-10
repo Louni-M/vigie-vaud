@@ -31,8 +31,10 @@ toutes les 5 minutes), et ses textes ne sont qu'en anglais.
 - transport.opendata.ch devient un destinataire de l'adresse IP des visiteurs qui ouvrent une Gare : la page
   Protection des données le nomme, avec la Gare demandée et la durée de son journal (30 jours).
 - Un train en retard de plus de 60 minutes peut manquer au tableau ; la fiche le dit.
-- Le service ne marque pas les trains supprimés : un train supprimé reste au tableau comme un autre. La fiche et la
-  page À propos disent qu'ils ne sont pas signalés et que les annonces en gare font foi.
+- Le service ne marque pas les trains supprimés : aucun champ ne les distingue. Le 10 décembre 2026 à 20 h 06, l'IC 5
+  de 20 h 34 pour Zürich, que search.ch donnait supprimé, manquait au tableau : un train supprimé peut disparaître
+  sans mention (une seule observation). La fiche et la page À propos disent que les suppressions ne sont pas
+  signalées et que les annonces en gare font foi.
 - Certains exploitants ne publient pas de retard pour tous leurs trains (LEB et TPC au-delà de l'heure qui vient,
   MOB sans voie) : ces départs sont « sans temps réel ».
 - Le fichier des Gares est à relancer au changement d'horaire (mi-décembre) ; une Gare ouverte ou fermée entre deux

@@ -26,6 +26,11 @@
 	const ACCENT = '#c8471f';
 	/** Demi-côté du carré où un clic cherche une Gare : 44 px de côté, la cible d'un doigt. */
 	const TOLERANCE_PX = 22;
+	/**
+	 * Rayon où une Gare réclame le clic même sous un hôtel de ville : son disque au zoom du canton (3,5 px et son
+	 * trait), plus la marge d'un doigt. Au-delà, l'hôtel de ville garde son clic.
+	 */
+	const RAYON_RECLAME_PX = 10;
 	const FONDU = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 350;
 
 	function versGeoJSON(gares: readonly Gare[]) {
@@ -84,6 +89,25 @@
 		map.setPaintProperty(GARES, 'circle-stroke-color', ['case', ouverte, ACCENT, ENCRE] as ExpressionSpecification);
 	});
 
+	/**
+	 * La Gare dessinée dont le centre est à moins de `RAYON_RECLAME_PX` du point (pixels), la plus proche : celle que
+	 * le clic vise, même sous un hôtel de ville. `null` quand la couche n'est pas dessinée.
+	 */
+	function gareSous([x, y]: [number, number]): Gare | null {
+		if (!ctx.dessinee) return null;
+		let meilleure: Gare | null = null;
+		let ecart = RAYON_RECLAME_PX;
+		for (const g of trains.gares) {
+			const p = map.project(g.position);
+			const d = Math.hypot(p.x - x, p.y - y);
+			if (d <= ecart) {
+				ecart = d;
+				meilleure = g;
+			}
+		}
+		return meilleure;
+	}
+
 	onMount(() => {
 		let detruit = false;
 		let bulle: Popup | undefined;
@@ -91,7 +115,7 @@
 
 		function survol(e: MapLayerMouseEvent) {
 			if (!ctx.dessinee || !bulle) return;
-			if (ctx.recouvert([e.point.x, e.point.y])) return quitter();
+			if (ctx.recouvert([e.point.x, e.point.y]) && !gareSous([e.point.x, e.point.y])) return quitter();
 			const f = e.features?.[0];
 			if (!f) return;
 			const { id, nom, exploitant, commune } = f.properties as { id: number; nom: string; exploitant: string; commune: string };
@@ -123,7 +147,14 @@
 		 * quelques pixels ne se touche pas du premier coup. Un hôtel de ville, dessiné au-dessus, l'emporte sous le clic.
 		 */
 		function clic(e: MapMouseEvent) {
-			if (!ctx.dessinee || ctx.recouvert([e.point.x, e.point.y])) return;
+			if (!ctx.dessinee) return;
+			// Une Gare sous le doigt l'emporte, même sous le disque d'un hôtel de ville (qui cède : `ctx.reclamer`).
+			const sous = gareSous([e.point.x, e.point.y]);
+			if (sous) {
+				quitter();
+				return ouvrirGare(ctx, sous);
+			}
+			if (ctx.recouvert([e.point.x, e.point.y])) return;
 			const proches = map.queryRenderedFeatures(
 				[
 					[e.point.x - TOLERANCE_PX, e.point.y - TOLERANCE_PX],
@@ -143,6 +174,8 @@
 			if (g) ouvrirGare(ctx, g);
 		}
 
+		ctx.reclamer((p) => gareSous(p) !== null);
+
 		import('maplibre-gl').then(({ Popup }) => {
 			if (!detruit) bulle = new Popup({ closeButton: false, closeOnClick: false, offset: 10 });
 		});
@@ -152,6 +185,7 @@
 		map.on('movestart', quitter);
 
 		return () => {
+			ctx.reclamer(null);
 			detruit = true;
 			bulle?.remove();
 			map.off('mousemove', GARES, survol);

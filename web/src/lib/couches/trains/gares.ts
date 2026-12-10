@@ -42,7 +42,8 @@ export const nomCherche = (s: string) =>
 	sansAccents(s)
 		.replace(/\bsainte\b/g, 'ste')
 		.replace(/\bsaint\b/g, 'st')
-		.replace(/^gare (de |du |des |d )?(?=\S)/, '');
+		.replace(/^gare (de |du |des |d )?(?=\S)/, '')
+		.replace(/(?<=\S) gare$/, '');
 
 /** N° Didok de l'élément `?g=`, ou `null` si ce n'en est pas un (sept chiffres, 85… en Suisse). */
 export const idGare = (element: string) => (/^85\d{5}$/.test(element) ? Number(element) : null);

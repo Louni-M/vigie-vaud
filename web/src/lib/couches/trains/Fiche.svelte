@@ -84,8 +84,12 @@
 		<Tableau departs={v.departs} actuel={v.actuel} maintenant={suivi.maintenant} />
 	{:else}
 		<p class="muted">
-			Aucun départ de train annoncé à cette gare (lu à {heure(v.consulteA!)}). Une ligne fermée pour travaux, ou une
-			halte sans train en ce moment, n’en a pas.
+			{#if v.actuel}
+				Aucun départ de train annoncé à cette gare (lu à {heure(v.consulteA!)}). Une ligne fermée pour travaux, ou une
+				gare sans train en ce moment, n’en a pas.
+			{:else}
+				Les départs lus à {heure(v.consulteA!)} sont tous passés.
+			{/if}
 		</p>
 	{/if}
 {/if}

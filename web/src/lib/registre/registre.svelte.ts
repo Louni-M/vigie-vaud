@@ -464,6 +464,9 @@ export function creerRegistre(
 	 * listée tant que vit le composant, quel que soit le panneau demandé (la feuille d'une rubrique sur bureau garde sa
 	 * liste pendant qu'elle sort, ou qu'elle attend la suivante).
 	 */
+	/** Réclamations des couches (`Contexte.reclamer`), par couche. */
+	const reclamations = new Map<string, (point: [number, number]) => boolean>();
+
 	function contexte(c: CoucheInscrite, { listee = false }: { listee?: boolean } = {}): Contexte {
 		return {
 			get map() {
@@ -500,6 +503,15 @@ export function creerRegistre(
 				if (!map) return false;
 				const calques = calquesAuDessus(map.getStyle().layers.map((l) => l.id), ancre(c.id));
 				return calques.length > 0 && map.queryRenderedFeatures(point, { layers: calques }).length > 0;
+			},
+			reclamer(test) {
+				if (test) reclamations.set(c.id, test);
+				else reclamations.delete(c.id);
+			},
+			cede(point) {
+				const d = dessinee;
+				if (!d || d === c.id) return false;
+				return reclamations.get(d)?.(point) ?? false;
 			},
 			ouvrir,
 			fermer

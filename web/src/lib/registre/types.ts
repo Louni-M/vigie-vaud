@@ -106,6 +106,19 @@ export interface Contexte<P = unknown> {
 	 * le clic. Une couche qui ouvre ses éléments par un clic à quelques pixels près s'abstient alors.
 	 */
 	recouvert(point: [number, number]): boolean;
+	/**
+	 * La couche réclame les clics qui tombent sur ses éléments, même sous une couche dessinée au-dessus : `test` dit si
+	 * un point de la carte (pixels) en touche un. Seule compte la réclamation de la couche dessinée hors couches
+	 * permanentes (sa rubrique ou son onglet ouvert) ; `null` la retire. Trains s'en sert : au zoom du canton, le disque
+	 * d'un hôtel de ville couvre les Gares voisines.
+	 */
+	reclamer(test: ((point: [number, number]) => boolean) | null): void;
+	/**
+	 * La couche dessinée (hors couches permanentes), si ce n'est celle-ci, réclame ce point : un clic ou un survol de
+	 * cette couche-ci s'abstient alors, pour qu'un seul élément s'ouvre. Le pendant de `recouvert` pour les couches
+	 * du dessus.
+	 */
+	cede(point: [number, number]): boolean;
 	ouvrir(cible: Cible): void;
 	fermer(): void;
 }

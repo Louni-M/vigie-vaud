@@ -49,10 +49,12 @@ describe('nom tapé', () => {
 	});
 
 	it('trouve « Gare de Lausanne » et « Saint-Saphorin » sous les noms de Didok', () => {
-		for (const t of ['Gare Lausanne', 'gare de lausanne', 'Gare du Lausanne', 'lausanne']) expect(nomCherche(t)).toBe('lausanne');
+		for (const t of ['Gare Lausanne', 'gare de lausanne', 'Gare du Lausanne', 'lausanne gare', 'lausanne']) expect(nomCherche(t)).toBe('lausanne');
 		expect(nomCherche('Saint-Saphorin')).toBe(nomCherche('St-Saphorin'));
 		expect(nomCherche('Sainte-Croix')).toBe('ste croix');
 		expect(nomCherche('gare')).toBe('gare');
+		// Comparé des deux côtés : « St-Légier-Gare » se trouve par « st legier » comme par son nom entier.
+		expect(nomCherche('St-Légier-Gare')).toBe(nomCherche('st legier'));
 		expect(nomCherche('Saintes')).toBe('saintes');
 	});
 });

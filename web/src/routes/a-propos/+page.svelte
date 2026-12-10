@@ -276,8 +276,8 @@
 					manquer.
 				</p>
 				<p>
-					Ni les trains supprimés, que le service ne distingue pas, ni les perturbations du réseau n’y sont
-					signalés. <strong>Les annonces en gare font foi</strong>.
+					Ni les trains supprimés, que le service ne distingue pas et qui peuvent manquer au tableau sans
+					mention, ni les perturbations du réseau n’y sont signalés. <strong>Les annonces en gare font foi</strong>.
 				</p>
 			</section>
 

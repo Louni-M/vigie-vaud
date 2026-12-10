@@ -182,7 +182,7 @@ describe('À propos, section Trains', () => {
 	});
 
 	it('dit que ni les trains supprimés ni les perturbations n’y sont signalés, sans les annoncer pour plus tard', () => {
-		expect(texte(trains)).toContain('Ni les trains supprimés, que le service ne distingue pas, ni les perturbations du réseau n’y sont signalés');
+		expect(texte(trains)).toContain('Ni les trains supprimés, que le service ne distingue pas et qui peuvent manquer au tableau sans mention, ni les perturbations du réseau n’y sont signalés');
 		expect(texte(trains)).not.toMatch(/perturbations[^.]*pas encore/);
 	});
 });
