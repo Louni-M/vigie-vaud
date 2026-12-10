@@ -270,12 +270,14 @@
 					<a href={DEPARTS.attribution.lien} target="_blank" rel="noopener">transport.opendata.ch</a>, d’après
 					l’horaire et le temps réel d’opentransportdata.swiss, puis une fois par minute tant que la gare reste ouverte.
 					Un retard lu il y a plus d’une minute et demie n’est plus présenté comme actuel&nbsp;: la fiche dit depuis
-					quand. Certains exploitants ne publient pas de retard pour tous leurs trains&nbsp;; ces départs sont marqués
-					«&nbsp;sans temps réel&nbsp;», jamais «&nbsp;à l’heure&nbsp;».
+					quand. Quand aucun retard n’est annoncé pour un train, parce que l’exploitant n’en publie pas ou que le départ est
+					encore lointain, il est marqué «&nbsp;sans temps réel&nbsp;», jamais «&nbsp;à l’heure&nbsp;». Le tableau part
+					d’une heure plus tôt, pour garder les trains en retard&nbsp;: un train en retard de plus d’une heure peut y
+					manquer.
 				</p>
 				<p>
-					Les trains supprimés n’y sont pas signalés, le service ne
-					les distinguant pas, et les perturbations du réseau n’y sont pas encore. <strong>Les annonces en gare font foi</strong>.
+					Ni les trains supprimés, que le service ne distingue pas, ni les perturbations du réseau n’y sont
+					signalés. <strong>Les annonces en gare font foi</strong>.
 				</p>
 			</section>
 

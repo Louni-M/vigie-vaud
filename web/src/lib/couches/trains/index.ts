@@ -1,5 +1,5 @@
 import type { Contexte, Couche, Ouvert } from '#lib/registre/types.js';
-import { dansZone, idGare, sansAccents } from './gares.js';
+import { dansZone, idGare, nomCherche } from './gares.js';
 
 /**
  * Les Gares déjà chargées, pour la recherche, synchrone : vide tant que le module de données ne l'est pas. Tout ce
@@ -39,14 +39,14 @@ export const coucheTrains: Couche<undefined> = {
 	introuvable: () => 'Aucune gare vaudoise sous ce numéro.',
 	nonCherche: () => 'La gare n’a pas pu être cherchée : vérifiez votre connexion, puis réessayez.',
 	chercher(texte) {
-		const t = sansAccents(texte);
+		const t = nomCherche(texte);
 		if (t.length < 3) return [];
 		const gares = pourLaRecherche();
 		if (!gares.length) preparerLaRecherche();
 		return gares
-			.filter((g) => sansAccents(g.nom).includes(t))
+			.filter((g) => nomCherche(g.nom).includes(t))
 			// Celles dont le nom commence par le texte d'abord, puis par nom.
-			.map((g) => ({ g, debut: sansAccents(g.nom).startsWith(t) }))
+			.map((g) => ({ g, debut: nomCherche(g.nom).startsWith(t) }))
 			.sort((a, b) => Number(b.debut) - Number(a.debut) || a.g.nom.localeCompare(b.g.nom, 'fr-CH'))
 			.map(({ g }) => g)
 			.slice(0, RESULTATS)

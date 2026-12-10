@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Zone } from '#lib/types.js';
-import { dansZone, garesDeLaCommune, garesDeLaZone, idGare, sansAccents } from './gares.js';
+import { dansZone, garesDeLaCommune, garesDeLaZone, idGare, nomCherche, sansAccents } from './gares.js';
 
 const gare = (id: number, nom: string, position: [number, number], slug: string) => ({ id, nom, position, commune: { slug } });
 const GARES = [
@@ -46,5 +46,13 @@ describe('nom tapé', () => {
 		expect(sansAccents('Épesses')).toBe('epesses');
 		expect(sansAccents('Lausanne-Flon')).toBe('lausanne flon');
 		expect(sansAccents('  St.-Saphorin ')).toBe('st saphorin');
+	});
+
+	it('trouve « Gare de Lausanne » et « Saint-Saphorin » sous les noms de Didok', () => {
+		for (const t of ['Gare Lausanne', 'gare de lausanne', 'Gare du Lausanne', 'lausanne']) expect(nomCherche(t)).toBe('lausanne');
+		expect(nomCherche('Saint-Saphorin')).toBe(nomCherche('St-Saphorin'));
+		expect(nomCherche('Sainte-Croix')).toBe('ste croix');
+		expect(nomCherche('gare')).toBe('gare');
+		expect(nomCherche('Saintes')).toBe('saintes');
 	});
 });

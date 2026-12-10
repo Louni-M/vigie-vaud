@@ -51,7 +51,8 @@
 	}
 	.gare {
 		display: grid;
-		grid-template-columns: 14px minmax(0, 1fr) auto 10px;
+		/* Le nom de la Gare passe d'abord ; l'exploitant et la commune prennent ce qui reste, et se coupent avant lui. */
+		grid-template-columns: 14px minmax(0, max-content) minmax(0, 1fr) 10px;
 		align-items: center;
 		gap: 10px;
 		min-height: 44px;
@@ -87,6 +88,9 @@
 		font-size: 13px;
 		color: var(--color-muted);
 		white-space: nowrap;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		text-align: right;
 	}
 	.fleche {
 		color: var(--color-muted);

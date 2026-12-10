@@ -31,10 +31,14 @@
 			<span class="etat" class:alerte={!v.actuel}>{v.actuel ? `En direct · ${heure(v.consulteA!)}` : `Non actualisé depuis ${heure(v.consulteA!)}`}</span>
 		{/if}
 	</span>
-	{#if v.etat === 'lu' && v.departs.length}
-		<Tableau departs={v.departs.slice(0, 2)} actuel={v.actuel} maintenant={suivi.maintenant} compact />
+	{#if v.etat === 'chargement'}
+		<span class="etat">Lecture des prochains départs…</span>
 	{:else if v.etat === 'echec'}
-		<span class="alerte">Départs non lus.</span>
+		<span class="alerte">Départs non lus&nbsp;: la fiche permet de réessayer.</span>
+	{:else if v.departs.length}
+		<Tableau departs={v.departs.slice(0, 2)} actuel={v.actuel} maintenant={suivi.maintenant} compact />
+	{:else}
+		<span class="etat">Aucun départ de train annoncé.</span>
 	{/if}
 	<span class="voir">Voir la fiche&nbsp;<span aria-hidden="true">›</span></span>
 </button>

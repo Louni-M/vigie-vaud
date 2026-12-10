@@ -104,7 +104,7 @@
 	}
 </script>
 
-<section class="fiche" aria-labelledby="fiche-titre">
+<section class="fiche" class:avec-element={element !== null} aria-labelledby="fiche-titre">
 	<div class="entete">
 		<h2 id="fiche-titre" tabindex="-1">{nom}</h2>
 		<button class="fermer" type="button" aria-label={fermerLibelle} onclick={registre.fermerFiche}>
@@ -271,6 +271,24 @@
 		}
 		.onglets button {
 			padding-inline: 5px;
+		}
+	}
+	/*
+	 * Un élément ouvert (une Gare, un dossier) sur un téléphone, debout ou couché : l'adresse de l'hôtel de ville et les
+	 * badges des onglets cèdent la place, pour que l'élément paraisse sur le premier écran. Le nom de la commune et les
+	 * onglets restent ; les badges reviennent quand l'élément se ferme.
+	 */
+	@media (max-width: 700px), (max-height: 500px) {
+		.avec-element .infos,
+		.avec-element .onglets button :global(.badge) {
+			display: none;
+		}
+	}
+	/* Couché, l'écran n'a que quelques lignes : la barre d'onglets cède aussi la place. Le fil d'Ariane de l'élément
+	   (« Trains › Gare ») ramène à l'onglet, et la fermeture de l'élément rend la barre. */
+	@media (max-height: 500px) {
+		.avec-element .onglets {
+			display: none;
 		}
 	}
 	.onglets button:hover {

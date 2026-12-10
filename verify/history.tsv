@@ -226,3 +226,25 @@ ts	id	event	commit	hash	note	result
 2026-12-10T18:11:56Z	adresse-relue	add	2b3947e	12dda90f8377c237	ecrireUrl écrit chaque valeur comme le navigateur la relit (apostrophe en %27, virgule et barre oblique en clair) : l'adresse écrite égale l'adresse relue, et le registre ne la réécrit pas sans fin	unchecked
 2026-12-10T18:11:57Z	adresse-relue	run	2b3947e	12dda90f8377c237	exit 0, 3.6 s	holds
 2026-12-10T18:13:41Z	adresse-relue	mutate	2b3947e	12dda90f8377c237	killed 26, survived 14, invalid 0. 40 planted of 114 possible, seed 1. Report in verify/mutation/adresse-relue.txt	killed 26 of 40
+2026-12-10T18:56:57Z	decoupage-complet	run	cb5c255	bb01382d05fe6603	exit 0, 2.2 s	holds
+2026-12-10T18:56:59Z	decoupage-termine	run	cb5c255	bb01382d05fe6603	exit 0, 2.3 s	holds
+2026-12-10T18:57:01Z	lecture-wms	run	cb5c255	bb01382d05fe6603	exit 0, 2.1 s	holds
+2026-12-10T18:57:03Z	pixel-couvre-emprise	run	cb5c255	bb01382d05fe6603	exit 0, 2 s	holds
+2026-12-10T18:57:05Z	dates-dgmr	run	cb5c255	ffe4d1a82c6b4547	exit 0, 2.1 s	holds
+2026-12-10T18:57:08Z	actifs-jamais-vides	run	cb5c255	a839c661db765db9	exit 0, 2.4 s	holds
+2026-12-10T18:57:10Z	sonde-au-moins	run	cb5c255	840c4e113032fc22	exit 0, 5.6 s	holds
+2026-12-10T18:57:16Z	trains-retard-frais	run	cb5c255	d3d9b48fe5edbc72	exit 0, 1.6 s	holds
+2026-12-10T18:57:17Z	trains-train-attendu	run	cb5c255	d3d9b48fe5edbc72	exit 0, 1.7 s	holds
+2026-12-10T18:57:19Z	trains-une-lecture	run	cb5c255	d3d9b48fe5edbc72	exit 0, 1.6 s	holds
+2026-12-10T18:57:21Z	trains-relecture	run	cb5c255	d3d9b48fe5edbc72	exit 0, 1.7 s	holds
+2026-12-10T18:57:22Z	trains-lecture-departs	run	cb5c255	9e3c09b0c58889e9	exit 0, 2.1 s	holds
+2026-12-10T18:57:24Z	trains-gares-zone	run	cb5c255	e1b1d25ca8ad027e	exit 0, 2 s	holds
+2026-12-10T18:57:26Z	trains-ordre-liste	run	cb5c255	ad10c394d48b2bb8	exit 0, 2 s	holds
+2026-12-10T18:57:28Z	trains-recherche	run	cb5c255	e5e2adcff72f7d73	exit 0, 2 s	holds
+2026-12-10T18:57:30Z	trains-donnees	run	cb5c255	da92954d1cb74a13	exit 0, 4.1 s	holds
+2026-12-10T18:57:34Z	gares-preparees	run	cb5c255	e8ea330bdd89f230	exit 0, 1.2 s	holds
+2026-12-10T18:57:36Z	adresse-relue	run	cb5c255	12dda90f8377c237	exit 0, 2 s	holds
+2026-12-10T18:57:43Z	trains-recherche	amend	cb5c255	e5e2adcff72f7d73	was {"property":"La recherche trouve une Gare par son nom sans accents dès trois lettres, celles qui commencent par le texte d'abord, cinq au plus, et charge les Gares à la première frappe","covers":"web/src/lib/couches/trains/index.ts","command":"cd web && pnpm -s exec vitest run --project serveur src/lib/couches/trains/recherche.test.ts","level":"sampled"} evidence: nomCherche : « gare (de) » en tête et Saint/Sainte abrégés	unchecked
+2026-12-10T18:57:43Z	trains-gares-zone	sync	cb5c255	e1b1d25ca8ad027e	gares.ts : nomCherche ajouté, testé dans gares.test.ts ; dansZone et garesDeLa* inchangés	holds
+2026-12-10T18:57:43Z	trains-recherche	run	cb5c255	e5e2adcff72f7d73	exit 0, 2 s	holds
+2026-12-10T18:57:46Z	trains-recherche	sync	cb5c255	e5e2adcff72f7d73	chercher passe par nomCherche	holds

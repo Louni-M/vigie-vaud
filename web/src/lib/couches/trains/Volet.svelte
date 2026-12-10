@@ -11,7 +11,7 @@
 	import { garesDeLaZone } from './gares.js';
 	import { coucheTrains, gareOuverte } from './index.js';
 	import ListeGares from './ListeGares.svelte';
-	import { inviteListe, ordonner } from './ordre.js';
+	import { inviteListe, ORDRE_LISTE, ordonner, type Ordre } from './ordre.js';
 
 	let { ctx }: { ctx: Contexte<undefined> } = $props();
 
@@ -26,7 +26,14 @@
 	}
 	charger();
 
-	const visibles = $derived(ctx.listee ? ordonner(garesDeLaZone(trains.gares, ctx.zone), ctx.zone) : []);
+	const dansLaZone = $derived(ctx.listee ? garesDeLaZone(trains.gares, ctx.zone) : []);
+	/*
+	 * Plus de gares que la liste n'en montre (le canton, une région) : « la plus proche du centre » y désigne une halte
+	 * au hasard. L'ordre par nom, avec l'invite à zoomer ou à chercher, s'y lit mieux ; la proximité revient au zoom.
+	 */
+	const nombreuses = $derived(dansLaZone.length > LISTE_MAX);
+	const ordre = $derived<Ordre>(nombreuses ? 'nom' : ORDRE_LISTE);
+	const visibles = $derived(ordonner(dansLaZone, ctx.zone, ordre));
 </script>
 
 {#if ctx.listee}
@@ -42,7 +49,9 @@
 			{@const c = phraseCompte(rubrique, visibles.length)}
 			<p class="compte">{#if c.nombre}<strong>{c.nombre}</strong>{/if}{c.texte}</p>
 			{#if visibles.length}
-				<p class="muted invite">{inviteListe(ctx.zone)}</p>
+				<p class="muted invite">
+					{nombreuses ? 'Par nom. Zoomez sur la carte, ou cherchez une gare par son nom ; choisissez-en une pour voir ses prochains départs.' : inviteListe(ctx.zone, ordre)}
+				</p>
 				<ListeGares {ctx} gares={visibles.slice(0, LISTE_MAX)} ouverte={gareOuverte(ctx.ouvert)} avecCommune />
 				{#if visibles.length > LISTE_MAX}
 					<p class="muted">… et {nombre.format(visibles.length - LISTE_MAX)}&nbsp;autres&nbsp;: zoomez pour affiner.</p>
@@ -56,7 +65,7 @@
 
 <p class="source">
 	Gares de toutes les compagnies (CFF, MOB, LEB, TPC…), trains à crémaillère compris&nbsp;; ni métro, ni bus, ni bateau.
-	Les départs sont lus en direct, à l’ouverture d’une gare. Les perturbations du réseau ne sont pas encore affichées.
+	Les départs sont lus en direct, à l’ouverture d’une gare. Les perturbations du réseau ne sont pas affichées.
 </p>
 
 <style>

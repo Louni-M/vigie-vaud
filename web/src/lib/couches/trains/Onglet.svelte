@@ -13,6 +13,7 @@
 	import { garesDeLaCommune } from './gares.js';
 	import { gareOuverte } from './index.js';
 	import ListeGares from './ListeGares.svelte';
+	import { ordonner } from './ordre.js';
 
 	let { ctx }: { ctx: Contexte<undefined> } = $props();
 
@@ -25,7 +26,12 @@
 	}
 	charger();
 
+	const VOISINES = 3;
 	const gares = $derived(garesDeLaCommune(trains.gares, commune.slug));
+	/** Sans gare sur son territoire, les trois plus proches de son hôtel de ville : une issue plutôt qu'une impasse. */
+	const voisines = $derived(
+		gares.length ? [] : ordonner(trains.gares, [commune.hotel[0], commune.hotel[1], commune.hotel[0], commune.hotel[1]], 'proximite').slice(0, VOISINES)
+	);
 </script>
 
 {#if echec}
@@ -43,11 +49,15 @@
 	<ListeGares {ctx} {gares} ouverte={gareOuverte(ctx.ouvert)} />
 {:else}
 	<p class="muted vide">Aucune gare sur le territoire {deNom(typographier(commune.nom))}.</p>
+	{#if voisines.length}
+		<h3>Les plus proches</h3>
+		<ListeGares {ctx} gares={voisines} ouverte={gareOuverte(ctx.ouvert)} avecCommune />
+	{/if}
 {/if}
 
 <p class="source">
-	Gares de toutes les compagnies, trains à crémaillère compris (répertoire Didok). Choisissez une gare pour voir ses
-	prochains départs, lus en direct. Les perturbations du réseau ne sont pas encore affichées.
+	Gares de toutes les compagnies, trains à crémaillère compris (répertoire Didok). Une gare ouverte montre ses prochains
+	départs, lus en direct&nbsp;; les perturbations du réseau ne sont pas affichées.
 </p>
 
 <style>

@@ -34,5 +34,15 @@ export const sansAccents = (s: string) =>
 		.replace(/[^a-z0-9]+/g, ' ')
 		.trim();
 
+/**
+ * Le nom d'une Gare tel qu'on le cherche : sans accents, « Saint » et « Sainte » abrégés comme Didok les écrit
+ * (« St-Saphorin »), et sans le mot « gare » en tête, que le site écrit devant chaque nom (« Gare de Lausanne »).
+ */
+export const nomCherche = (s: string) =>
+	sansAccents(s)
+		.replace(/\bsainte\b/g, 'ste')
+		.replace(/\bsaint\b/g, 'st')
+		.replace(/^gare (de |du |des |d )?(?=\S)/, '');
+
 /** N° Didok de l'élément `?g=`, ou `null` si ce n'en est pas un (sept chiffres, 85… en Suisse). */
 export const idGare = (element: string) => (/^85\d{5}$/.test(element) ? Number(element) : null);

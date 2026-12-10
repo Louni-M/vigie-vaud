@@ -86,6 +86,10 @@ test.describe('sur bureau', { tag: '@bureau' }, () => {
 
 		await arriver(page, '/commune/agiez?onglet=trains');
 		await expect(page.getByText('Aucune gare sur le territoire d’Agiez.')).toBeVisible();
+		// Pas d'impasse : les trois Gares les plus proches de son hôtel de ville.
+		const voisines = page.locator('#panneau-trains').getByRole('heading', { name: 'Les plus proches' });
+		await expect(voisines).toBeVisible();
+		await expect(page.locator('#panneau-trains').getByRole('link')).toHaveCount(3);
 		expect(reseau.departs.requetes).toEqual([]);
 	});
 

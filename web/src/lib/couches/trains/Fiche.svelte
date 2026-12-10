@@ -5,12 +5,13 @@
 	 * (« En direct · consulté à 17 h 23 », ou depuis quand il n'est plus à jour, avec « Réessayer »), puis ses
 	 * prochains départs. Le tableau est suivi tant que la fiche est montée : une relecture par minute, page visible.
 	 */
+	import { resolve } from '$app/paths';
 	import { onDestroy, untrack } from 'svelte';
 	import { typographier } from '#lib/almanach/typographie.js';
 	import BadgeFraicheur from '#lib/components/BadgeFraicheur.svelte';
 	import type { Contexte } from '#lib/registre/types.js';
 	import { source } from '#lib/sources.js';
-	import { FENETRE_PASSEE_MIN, heure } from './departs.js';
+	import { heure } from './departs.js';
 	import { trains, type Gare } from './donnees.svelte.js';
 	import Tableau from './Tableau.svelte';
 
@@ -67,9 +68,9 @@
 		{@render reessayer()}
 	</p>
 {:else}
-	{#if v.actuel}
+	{#if v.actuel && v.departs.length}
 		<p class="etat direct"><span class="pastille" aria-hidden="true"></span>En direct · consulté à {heure(v.consulteA!)}</p>
-	{:else}
+	{:else if !v.actuel}
 		<p class="etat alerte" role="alert">
 			<span
 				>Retards non actualisés depuis {heure(v.consulteA!)}{v.cause === 'hors_ligne' ? ' : vous semblez hors ligne' : ''}. Les heures et
@@ -82,16 +83,16 @@
 	{#if v.departs.length}
 		<Tableau departs={v.departs} actuel={v.actuel} maintenant={suivi.maintenant} />
 	{:else}
-		<p class="muted">Aucun départ de train annoncé à cette gare.</p>
+		<p class="muted">
+			Aucun départ de train annoncé à cette gare (lu à {heure(v.consulteA!)}). Une ligne fermée pour travaux, ou une
+			halte sans train en ce moment, n’en a pas.
+		</p>
 	{/if}
 {/if}
 
 <p class="source">
-	Départs lus en direct auprès de transport.opendata.ch depuis votre navigateur, une fois par minute tant que la fiche est
-	ouverte&nbsp;; ce site ne les conserve pas. « Sans temps réel »&nbsp;: aucun retard n’est annoncé pour ce train, parce que
-	l’exploitant n’en publie pas ou que le départ est encore lointain. Un train en retard de plus de
-	{FENETRE_PASSEE_MIN}&nbsp;minutes peut manquer. Les trains supprimés ne sont pas signalés, ni les perturbations du
-	réseau&nbsp;: les annonces en gare font foi.
+	Lus en direct sur transport.opendata.ch, une fois par minute, sans être conservés. Ni les trains supprimés ni les
+	perturbations ne sont signalés&nbsp;: les annonces en gare font foi. <a href="{resolve('/a-propos')}#trains">Ce que le tableau ne dit pas</a>
 </p>
 <BadgeFraicheur source={source('transport-departs')} />
 
@@ -110,6 +111,25 @@
 		margin: 2px 0 0;
 		font-size: 22px;
 		letter-spacing: var(--tracking-display);
+	}
+	/* Sur un écran bas (téléphone couché, petit téléphone), le nom de la Gare et son exploitant tiennent sur une ligne :
+	   le tableau commence sur le premier écran. */
+	@media (max-height: 500px), (max-width: 380px) {
+		.tete {
+			display: flex;
+			flex-direction: row-reverse;
+			justify-content: flex-end;
+			align-items: baseline;
+			gap: 8px;
+			margin: 0 0 6px;
+		}
+		h3 {
+			margin: 0;
+			font-size: 18px;
+		}
+		.sur-titre {
+			font-size: 12px;
+		}
 	}
 	.etat {
 		display: flex;

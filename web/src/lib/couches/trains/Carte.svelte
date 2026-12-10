@@ -8,7 +8,7 @@
 	 * ouverte. Fondu quand la couche est dessinée ou cesse de l'être.
 	 */
 	import { onMount, untrack } from 'svelte';
-	import type { ExpressionSpecification, GeoJSONSource, MapLayerMouseEvent, Popup } from 'maplibre-gl';
+	import type { ExpressionSpecification, GeoJSONSource, MapLayerMouseEvent, MapMouseEvent, Popup } from 'maplibre-gl';
 	import { typographier } from '#lib/almanach/typographie.js';
 	import type { Contexte } from '#lib/registre/types.js';
 	import { retirerDeLaCarte } from '#lib/socle/carte.js';
@@ -24,6 +24,8 @@
 	const GARES = 'trains-gares';
 	const ENCRE = '#1b2433';
 	const ACCENT = '#c8471f';
+	/** Demi-côté du carré où un clic cherche une Gare : 44 px de côté, la cible d'un doigt. */
+	const TOLERANCE_PX = 22;
 	const FONDU = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 350;
 
 	function versGeoJSON(gares: readonly Gare[]) {
@@ -76,8 +78,9 @@
 		const selon = (zooms: [number, number, number][]) =>
 			['interpolate', ['linear'], ['zoom'], ...zooms.flatMap(([z, o, n]) => [z, ['case', ouverte, o, n]])] as ExpressionSpecification;
 		// Dès le zoom 14, le disque grandit pour porter le pictogramme (picto.ts).
-		map.setPaintProperty(GARES, 'circle-radius', selon([[8, 6, 2.5], [11, 8, 4], [14, 11, 8], [17, 14, 11]]));
-		map.setPaintProperty(GARES, 'circle-stroke-width', selon([[8, 3, 1.5], [11, 3.5, 2], [14, 4, 2.5], [17, 4.5, 3]]));
+		// Au zoom du canton, une Gare reste plus grande qu'une tête d'épingle : le doigt doit la trouver.
+		map.setPaintProperty(GARES, 'circle-radius', selon([[8, 6, 3.5], [11, 8, 5], [14, 11, 8], [17, 14, 11]]));
+		map.setPaintProperty(GARES, 'circle-stroke-width', selon([[8, 3, 2], [11, 3.5, 2.5], [14, 4, 2.5], [17, 4.5, 3]]));
 		map.setPaintProperty(GARES, 'circle-stroke-color', ['case', ouverte, ACCENT, ENCRE] as ExpressionSpecification);
 	});
 
@@ -115,11 +118,26 @@
 			bulle?.remove();
 		}
 
-		function clic(e: MapLayerMouseEvent) {
-			// Un hôtel de ville, dessiné au-dessus, l'emporte sous le clic.
+		/**
+		 * Un clic ou un doigt ouvre la Gare la plus proche dans un carré de 44 px autour du point : un disque de
+		 * quelques pixels ne se touche pas du premier coup. Un hôtel de ville, dessiné au-dessus, l'emporte sous le clic.
+		 */
+		function clic(e: MapMouseEvent) {
 			if (!ctx.dessinee || ctx.recouvert([e.point.x, e.point.y])) return;
-			const f = e.features?.[0];
-			const id = Number(f?.properties?.id);
+			const proches = map.queryRenderedFeatures(
+				[
+					[e.point.x - TOLERANCE_PX, e.point.y - TOLERANCE_PX],
+					[e.point.x + TOLERANCE_PX, e.point.y + TOLERANCE_PX]
+				],
+				{ layers: [GARES] }
+			);
+			const ecart = (id: number) => {
+				const g = trains.gares.find((x) => x.id === id);
+				if (!g) return Infinity;
+				const p = map.project(g.position);
+				return Math.hypot(p.x - e.point.x, p.y - e.point.y);
+			};
+			const id = proches.map((f) => Number(f.properties?.id)).sort((a, b) => ecart(a) - ecart(b))[0];
 			const g = trains.gares.find((x) => x.id === id);
 			quitter();
 			if (g) ouvrirGare(ctx, g);
@@ -130,7 +148,7 @@
 		});
 		map.on('mousemove', GARES, survol);
 		map.on('mouseleave', GARES, quitter);
-		map.on('click', GARES, clic);
+		map.on('click', clic);
 		map.on('movestart', quitter);
 
 		return () => {
@@ -138,7 +156,7 @@
 			bulle?.remove();
 			map.off('mousemove', GARES, survol);
 			map.off('mouseleave', GARES, quitter);
-			map.off('click', GARES, clic);
+			map.off('click', clic);
 			map.off('movestart', quitter);
 			retirerDeLaCarte(map, [PICTO, GARES], [SOURCE]);
 		};

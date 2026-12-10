@@ -30,9 +30,17 @@
 		{@const jour = jourDuDepart(d.prevu, maintenant)}
 		{@const voie = actuel ? d.voie : d.voiePrevue}
 		<li>
-			<time class="heure" datetime={new Date(d.prevu).toISOString()}
-				>{#if jour}<span class="jour">{jour}</span>{/if}{heure(d.prevu)}</time
-			>
+			<span class="heure">
+				{#if jour}<span class="jour">{jour}</span> {/if}<time datetime={new Date(d.prevu).toISOString()}>{heure(d.prevu)}</time>
+				{#if actuel && (d.retard ?? 0) > 0}
+					<!-- La liste est rangée par heure attendue : elle se lit sous l'heure prévue d'un train en retard. -->
+					<span class="attendu"
+						><span class="lecteur-seul">attendu à </span><span aria-hidden="true">→&nbsp;</span><time
+							datetime={new Date(d.attendu).toISOString()}>{heure(d.attendu)}</time
+						></span
+					>
+				{/if}
+			</span>
 			<span class="milieu">
 				<span class="ligne" class:grande={GRANDES_LIGNES.has(d.categorie)}>{d.ligne}</span>
 				<span class="destination">{typographier(d.destination)}</span>
@@ -43,7 +51,7 @@
 				{/if}
 				{#if voie && !compact}
 					{@const changee = actuel && d.voieChangee}
-					<span class="voie" class:changee>voie&nbsp;{voie}{#if changee}<span class="lecteur-seul"> (changée)</span>{/if}</span>
+					<span class="voie" class:changee>voie&nbsp;{voie}{#if changee}&nbsp;(changée){/if}</span>
 				{/if}
 			</span>
 		</li>
@@ -71,7 +79,6 @@
 	}
 	.heure {
 		min-width: 4.6em;
-		font-family: var(--font-outlier);
 		font-variant-numeric: tabular-nums;
 		font-size: 15px;
 		font-weight: 600;
@@ -83,10 +90,13 @@
 		font-weight: 600;
 		letter-spacing: 0.04em;
 		text-transform: uppercase;
-		color: var(--color-accent-2);
+		color: var(--color-muted);
 	}
-	.jour::after {
-		content: ' ';
+	.attendu {
+		display: block;
+		font-size: 13px;
+		font-weight: 600;
+		color: var(--color-accent-2);
 	}
 	.milieu {
 		display: flex;
