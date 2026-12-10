@@ -97,6 +97,39 @@
 			}
 		},
 		{
+			"id": "transport-departs",
+			"nom": "Départs des gares (transport.opendata.ch)",
+			"nom_court": "transport.opendata.ch",
+			"attribution": {
+				"texte": "Horaire et temps réel : transport.opendata.ch, d'après opentransportdata.swiss",
+				"lien": "https://transport.opendata.ch/",
+				"licence": "Données ouvertes (opentransportdata.swiss)"
+			},
+			"voie_acces": "direct",
+			"fraicheur": "requete",
+			"couverture": { "communes": "canton", "mode": "api" },
+			"limites": "certains exploitants ne publient pas de retard en temps réel pour tous leurs trains",
+			"sonde": {
+				"url": "https://transport.opendata.ch/v1/stationboard?id=8501120&limit=3&transportations%5B%5D=train&fields%5B%5D=stationboard%2Fstop%2Fdeparture&fields%5B%5D=stationboard%2Fstop%2Fdelay&fields%5B%5D=stationboard%2Fcategory&fields%5B%5D=stationboard%2Fto",
+				"delai": 20,
+				"enregistrements": "stationboard",
+				"champs": ["stop", "category", "to"],
+				"jamais_vide": true
+			}
+		},
+		{
+			"id": "didok-gares",
+			"nom": "Points d'arrêt du répertoire Didok (data.sbb.ch)",
+			"nom_court": "Didok",
+			"attribution": {
+				"texte": "Points d'arrêt Didok, CFF / opentransportdata.swiss",
+				"lien": "https://data.sbb.ch/explore/dataset/dienststellen-gemass-opentransportdataswiss/",
+				"licence": "Données ouvertes des CFF (data.sbb.ch)"
+			},
+			"voie_acces": "preparee",
+			"fraicheur": "millesime"
+		},
+		{
 			"id": "swisstopo-fond",
 			"nom": "Fond de carte swisstopo (carte de base et SWISSIMAGE)",
 			"nom_court": "swisstopo",

@@ -1,0 +1,219 @@
+import { browser } from '$app/env';
+import { causeEchec } from '#lib/api.js';
+import { requeteAvecDelai } from '#lib/chargement.js';
+import { inscrireEtat, type CauseEchec, type EtatSourceExecution } from '#lib/fraicheur.js';
+import { getCommunes, getGares } from '#lib/socle/communes.js';
+import type { Commune } from '#lib/types.js';
+import { adresseDeparts, lireDeparts } from './departs.js';
+import { aRelire, CHARGEMENT, echec, reussite, vue, type Tableau, type Vue } from './tableau.js';
+
+/**
+ * Module de données de la couche Trains, partagé par ses composants : les Gares (fichier préparé, lu une fois par
+ * visite) et le tableau des départs de la Gare ouverte, lu en direct auprès de transport.opendata.ch.
+ *
+ * Une seule Gare est suivie à la fois, celle qui est ouverte : la carte, le sommaire, le volet et l'onglet ne lisent
+ * que le fichier préparé et n'envoient aucune requête de départs. Le tableau se relit chaque minute tant que la page
+ * est visible ; cachée, il ne se relit pas, et ses retards cessent d'être actuels au bout de 90 s (`tableau.ts`).
+ */
+
+type Fetch = typeof fetch;
+
+/** Une Gare, telle que l'écrit pipeline/gares.py. */
+export interface GarePreparee {
+	/** N° Didok, sept chiffres (8501120 pour Lausanne) : l'élément `?g=`. */
+	id: number;
+	nom: string;
+	position: [number, number];
+	/** N° OFS de sa commune. */
+	bfs: number;
+	/** Abréviation française de l'exploitant du point d'arrêt (« CFF », « LEB », « MVR-mtgn »). */
+	exploitant: string;
+}
+
+/** Une Gare et sa commune. */
+export interface Gare extends GarePreparee {
+	commune: Commune;
+}
+
+/** Fréquence à laquelle l'horloge du tableau avance et décide d'une relecture. */
+export const PAS_MS = 5_000;
+
+export interface Suivi {
+	/** Ce que le tableau montre maintenant ; suit l'horloge et chaque lecture. */
+	readonly vue: Vue;
+	/** Relit tout de suite (« Réessayer »). */
+	relire(): void;
+	/** Arrête les relectures ; une lecture en cours est ignorée à son arrivée. */
+	arreter(): void;
+}
+
+export interface DonneesTrains {
+	/** Les Gares, une fois le fichier chargé ; vide avant. */
+	readonly gares: Gare[];
+	readonly chargees: boolean;
+	/** Charge le fichier des Gares, une fois par visite ; un échec est redemandé au prochain appel. */
+	charger(): Promise<Gare[]>;
+	/** Une Gare par son n° Didok, ou `null` si le canton n'en a pas sous ce numéro. */
+	gare(id: number): Promise<Gare | null>;
+	/** Commence à suivre les départs d'une Gare ; la précédente cesse d'être suivie. */
+	suivre(id: number): Suivi;
+	/** Nombre de requêtes de départs envoyées depuis le début de la visite (preuve : zéro sans Gare ouverte). */
+	readonly requetes: number;
+	/** État de la source des départs : dernière lecture réussie, échec. */
+	readonly source: EtatSourceExecution;
+}
+
+export interface Options {
+	fetch: Fetch;
+	/** Horloge, en ms. */
+	maintenant?: () => number;
+	/** La page est visible : sinon, pas de relecture. */
+	visible?: () => boolean;
+	/** Minuterie de l'horloge du tableau ; rend de quoi l'arrêter. */
+	minuterie?: (rappel: () => void, ms: number) => () => void;
+	actif?: boolean;
+}
+
+const minuterieDuNavigateur = (rappel: () => void, ms: number) => {
+	const id = setInterval(rappel, ms);
+	return () => clearInterval(id);
+};
+
+export function creerDonneesTrains({
+	fetch: f,
+	maintenant = () => Date.now(),
+	visible = () => typeof document === 'undefined' || document.visibilityState !== 'hidden',
+	minuterie = minuterieDuNavigateur,
+	actif = browser
+}: Options): DonneesTrains {
+	/* ---- Les Gares ---- */
+
+	let gares = $state.raw<Gare[]>([]);
+	let chargees = $state(false);
+	let enCours: Promise<Gare[]> | null = null;
+
+	function charger(): Promise<Gare[]> {
+		enCours ??= Promise.all([getGares<GarePreparee>(f), getCommunes(f)]).then(
+			([gs, cs]) => {
+				const parBfs = new Map(cs.map((c) => [c.bfs, c]));
+				gares = gs.flatMap((g) => {
+					const commune = parBfs.get(g.bfs);
+					return commune ? { ...g, commune } : [];
+				});
+				chargees = true;
+				return gares;
+			},
+			(e) => {
+				enCours = null;
+				throw e;
+			}
+		);
+		return enCours;
+	}
+
+	async function gare(id: number): Promise<Gare | null> {
+		return (await charger()).find((g) => g.id === id) ?? null;
+	}
+
+	/* ---- La source des départs : toute lecture la met en erreur ou la rétablit. ---- */
+
+	let derniere = $state.raw<Date | null>(null);
+	let erreur = $state<CauseEchec | null>(null);
+	let requetes = $state(0);
+	let courant: (Suivi & { forcer(): void }) | null = null;
+
+	function suivre(id: number): Suivi {
+		courant?.arreter();
+		let tableau = $state.raw<Tableau>(CHARGEMENT);
+		let horloge = $state(maintenant());
+		let derniereTentative: number | null = null;
+		let enVol = false;
+		let arrete = false;
+
+		async function lire() {
+			if (arrete || enVol) return;
+			const demandeA = maintenant();
+			derniereTentative = demandeA;
+			enVol = true;
+			requetes++;
+			try {
+				// Une réponse arrivée après l'arrêt du suivi est ignorée (`arrete`) : la requête n'est pas interrompue.
+				const r = await requeteAvecDelai(f, adresseDeparts(id, new Date(demandeA)));
+				if (!r.ok) throw new Error(`stationboard : ${r.status}`);
+				const departs = lireDeparts(await r.json());
+				if (arrete) return;
+				tableau = reussite(departs, demandeA);
+				derniere = new Date(demandeA);
+				erreur = null;
+			} catch (e) {
+				if (arrete) return;
+				const cause = causeEchec(e);
+				tableau = echec(tableau, cause);
+				erreur = cause;
+			} finally {
+				enVol = false;
+				horloge = maintenant();
+			}
+		}
+
+		function pas() {
+			horloge = maintenant();
+			if (visible() && aRelire(derniereTentative, horloge)) lire();
+		}
+
+		const arreterMinuterie = actif ? minuterie(pas, PAS_MS) : () => {};
+		const auRetour = () => pas();
+		if (actif && typeof document !== 'undefined') document.addEventListener('visibilitychange', auRetour);
+		if (actif) lire();
+
+		const suivi = {
+			get vue() {
+				return vue(tableau, horloge);
+			},
+			relire: () => {
+				erreur = null;
+				lire();
+			},
+			forcer: () => lire(),
+			arreter() {
+				arrete = true;
+				arreterMinuterie();
+				if (typeof document !== 'undefined') document.removeEventListener('visibilitychange', auRetour);
+				if (courant === suivi) courant = null;
+			}
+		};
+		courant = suivi;
+		return suivi;
+	}
+
+	return {
+		get gares() {
+			return gares;
+		},
+		get chargees() {
+			return chargees;
+		},
+		charger,
+		gare,
+		suivre,
+		get requetes() {
+			return requetes;
+		},
+		source: {
+			get derniere() {
+				return derniere;
+			},
+			get erreur() {
+				return erreur;
+			},
+			recharger() {
+				erreur = null;
+				courant?.forcer();
+			}
+		}
+	};
+}
+
+/** Le module de données de la couche Trains, créé une seule fois et partagé par ses composants. */
+export const trains = creerDonneesTrains({ fetch: (entree, init) => fetch(entree, init) });
+inscrireEtat('transport-departs', trains.source);

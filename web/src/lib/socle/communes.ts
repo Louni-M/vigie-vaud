@@ -28,6 +28,11 @@ const getJson = <T>(f: Fetch, path: string): Promise<T> =>
 	});
 
 export const getCommunes = (f: Fetch) => getJson<Commune[]>(f, 'communes.json');
+/**
+ * Les Gares du canton (pipeline/gares.py, répertoire Didok), publiées avec le site comme l'index des communes :
+ * une Gare par point d'arrêt, avec le n° OFS de sa commune.
+ */
+export const getGares = <T>(f: Fetch) => getJson<T[]>(f, 'gares.json');
 /** Limites des communes, par n° OFS. */
 export const getLimites = (f: Fetch) => getJson<Record<string, Limites>>(f, 'communes-limites.json');
 

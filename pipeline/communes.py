@@ -259,8 +259,10 @@ def preparer(
         raise HotelsHorsTerre(hors_terre)
     index.sort(key=lambda c: c["slug"])
     sortie.mkdir(parents=True, exist_ok=True)
+    # Les éditions des autres sources Préparées (Didok, écrite par gares.py) restent.
+    editions = json.loads(millesimes_json.read_text(encoding="utf-8")) if millesimes_json.exists() else {}
     fichiers = {sortie / "communes.json": index, sortie / "communes-limites.json": limites,
-                millesimes_json: millesimes(jusqu_au)}
+                millesimes_json: {**editions, **millesimes(jusqu_au)}}
     for chemin, contenu in fichiers.items():
         chemin.write_text(json.dumps(contenu, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     print(f"{len(index)} communes écrites dans {sortie}", file=sys.stderr)

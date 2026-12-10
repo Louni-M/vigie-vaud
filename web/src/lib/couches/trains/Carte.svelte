@@ -1,0 +1,152 @@
+<script lang="ts">
+	/*
+	 * Carte de la couche Trains : une Gare par point d'arrêt, en disque blanc cerclé d'encre comme sur les plans
+	 * de ligne, distinct du disque plein d'un hôtel de ville ; la Gare ouverte plus grande, cerclée de la couleur
+	 * d'accent. Au survol, une bulle donne son nom et son exploitant ; un clic ouvre sa fiche (la carte vole vers
+	 * elle). Rien d'autre n'est lu que le fichier des Gares : aucun départ n'est demandé tant qu'aucune Gare n'est
+	 * ouverte. Fondu quand la couche est dessinée ou cesse de l'être.
+	 */
+	import { onMount, untrack } from 'svelte';
+	import type { ExpressionSpecification, GeoJSONSource, MapLayerMouseEvent, Popup } from 'maplibre-gl';
+	import { typographier } from '#lib/almanach/typographie.js';
+	import type { Contexte } from '#lib/registre/types.js';
+	import { retirerDeLaCarte } from '#lib/socle/carte.js';
+	import { trains, type Gare } from './donnees.svelte.js';
+	import { gareOuverte, ouvrirGare } from './index.js';
+
+	let { ctx }: { ctx: Contexte<undefined> } = $props();
+
+	const map = untrack(() => ctx.map);
+	const avant = untrack(() => ctx.avant);
+	const SOURCE = 'trains-gares';
+	const GARES = 'trains-gares';
+	const ENCRE = '#1b2433';
+	const ACCENT = '#c8471f';
+	const FONDU = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 350;
+
+	function versGeoJSON(gares: readonly Gare[]) {
+		return {
+			type: 'FeatureCollection' as const,
+			features: gares.map((g) => ({
+				type: 'Feature' as const,
+				id: g.id,
+				geometry: { type: 'Point' as const, coordinates: g.position },
+				properties: { id: g.id, nom: g.nom, exploitant: g.exploitant, commune: g.commune.nom }
+			}))
+		};
+	}
+
+	map.addSource(SOURCE, { type: 'geojson', data: versGeoJSON(untrack(() => trains.gares)) });
+	map.addLayer(
+		{
+			id: GARES,
+			type: 'circle',
+			source: SOURCE,
+			paint: {
+				'circle-color': '#ffffff',
+				'circle-opacity': 0,
+				'circle-stroke-opacity': 0,
+				'circle-opacity-transition': { duration: FONDU, delay: 0 },
+				'circle-stroke-opacity-transition': { duration: FONDU, delay: 0 }
+			}
+		},
+		avant
+	);
+
+	trains.charger().catch(() => {});
+	$effect(() => {
+		(map.getSource(SOURCE) as GeoJSONSource | undefined)?.setData(versGeoJSON(trains.gares));
+	});
+
+	// Fondu : pleine quand la couche est dessinée, transparente (et sans clic) sinon.
+	$effect(() => {
+		const o = ctx.dessinee ? 1 : 0;
+		map.setPaintProperty(GARES, 'circle-opacity', o);
+		map.setPaintProperty(GARES, 'circle-stroke-opacity', o);
+	});
+
+	// La Gare ouverte, plus grande et cerclée d'accent, sans calque à part (tout calque reçoit le clic).
+	$effect(() => {
+		const ouverte: ExpressionSpecification = ['==', ['get', 'id'], gareOuverte(ctx.ouvert) ?? -1];
+		const selon = (zooms: [number, number, number][]) =>
+			['interpolate', ['linear'], ['zoom'], ...zooms.flatMap(([z, o, n]) => [z, ['case', ouverte, o, n]])] as ExpressionSpecification;
+		map.setPaintProperty(GARES, 'circle-radius', selon([[8, 6, 2.5], [11, 8, 4], [14, 10, 6.5], [17, 12, 8]]));
+		map.setPaintProperty(GARES, 'circle-stroke-width', selon([[8, 3, 1.5], [11, 3.5, 2], [14, 4, 2.5], [17, 4.5, 3]]));
+		map.setPaintProperty(GARES, 'circle-stroke-color', ['case', ouverte, ACCENT, ENCRE] as ExpressionSpecification);
+	});
+
+	onMount(() => {
+		let detruit = false;
+		let bulle: Popup | undefined;
+		let survolee: number | null = null;
+
+		function survol(e: MapLayerMouseEvent) {
+			if (!ctx.dessinee || !bulle) return;
+			if (ctx.recouvert([e.point.x, e.point.y])) return quitter();
+			const f = e.features?.[0];
+			if (!f) return;
+			const { id, nom, exploitant, commune } = f.properties as { id: number; nom: string; exploitant: string; commune: string };
+			if (id === survolee) return;
+			survolee = id;
+			const contenu = document.createElement('div');
+			contenu.className = 'bulle-gare';
+			const titre = document.createElement('strong');
+			titre.textContent = `Gare ${typographier(nom)}`;
+			const ligne = document.createElement('span');
+			ligne.textContent = `${exploitant} · ${typographier(commune)}`;
+			contenu.append(titre, ligne);
+			map.getCanvas().style.cursor = 'pointer';
+			bulle
+				.setLngLat((f.geometry as { coordinates: [number, number] }).coordinates)
+				.setDOMContent(contenu)
+				.addTo(map);
+		}
+
+		function quitter() {
+			if (survolee === null) return;
+			survolee = null;
+			map.getCanvas().style.cursor = '';
+			bulle?.remove();
+		}
+
+		function clic(e: MapLayerMouseEvent) {
+			// Un hôtel de ville, dessiné au-dessus, l'emporte sous le clic.
+			if (!ctx.dessinee || ctx.recouvert([e.point.x, e.point.y])) return;
+			const f = e.features?.[0];
+			const id = Number(f?.properties?.id);
+			const g = trains.gares.find((x) => x.id === id);
+			quitter();
+			if (g) ouvrirGare(ctx, g);
+		}
+
+		import('maplibre-gl').then(({ Popup }) => {
+			if (!detruit) bulle = new Popup({ closeButton: false, closeOnClick: false, offset: 10 });
+		});
+		map.on('mousemove', GARES, survol);
+		map.on('mouseleave', GARES, quitter);
+		map.on('click', GARES, clic);
+		map.on('movestart', quitter);
+
+		return () => {
+			detruit = true;
+			bulle?.remove();
+			map.off('mousemove', GARES, survol);
+			map.off('mouseleave', GARES, quitter);
+			map.off('click', GARES, clic);
+			map.off('movestart', quitter);
+			retirerDeLaCarte(map, [GARES], [SOURCE]);
+		};
+	});
+</script>
+
+<style>
+	:global(.bulle-gare) {
+		display: flex;
+		flex-direction: column;
+		gap: 2px;
+		font-size: 13px;
+	}
+	:global(.bulle-gare span) {
+		color: var(--color-muted);
+	}
+</style>

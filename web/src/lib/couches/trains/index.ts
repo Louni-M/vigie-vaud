@@ -1,0 +1,84 @@
+import type { Contexte, Couche, Ouvert } from '#lib/registre/types.js';
+import { dansZone, idGare, sansAccents } from './gares.js';
+
+/** Les Gares déjà chargées, pour la recherche, synchrone : vide tant que le module de données ne l'est pas. */
+let pourLaRecherche: () => readonly { id: number; nom: string; commune: { nom: string } }[] = () => [];
+function preparerLaRecherche() {
+	import('./donnees.svelte.js').then(({ trains }) => {
+		trains.charger().catch(() => {});
+		pourLaRecherche = () => trains.gares;
+	});
+}
+
+/** Résultats de la recherche au plus. */
+const RESULTATS = 5;
+
+/**
+ * La couche Trains : les Gares du canton (fichier préparé depuis Didok, pipeline/gares.py) et, pour la Gare ouverte
+ * seulement (`?g=<n° Didok>`), ses prochains départs et leurs retards, lus en direct auprès de transport.opendata.ch.
+ * Les Perturbations n'en font pas partie (le flux des CFF est figé depuis le 17 novembre 2026). Sans réglage.
+ */
+export const coucheTrains: Couche<undefined> = {
+	id: 'trains',
+	nom: 'Trains',
+	sources: ['didok-gares', 'transport-departs'],
+	permanente: false,
+	cleElement: 'g',
+	async localiser(element) {
+		const id = idGare(element);
+		if (id === null) return null;
+		const { trains } = await import('./donnees.svelte.js');
+		const g = await trains.gare(id);
+		return g && { fiches: [{ commune: g.commune.slug }], position: g.position };
+	},
+	introuvable: () => 'Aucune gare vaudoise sous ce numéro.',
+	nonCherche: () => 'La gare n’a pas pu être cherchée : vérifiez votre connexion, puis réessayez.',
+	chercher(texte) {
+		const t = sansAccents(texte);
+		if (t.length < 3) return [];
+		const gares = pourLaRecherche();
+		if (!gares.length) preparerLaRecherche();
+		return gares
+			.filter((g) => sansAccents(g.nom).includes(t))
+			// Celles dont le nom commence par le texte d'abord, puis par nom.
+			.map((g) => ({ g, debut: sansAccents(g.nom).startsWith(t) }))
+			.sort((a, b) => Number(b.debut) - Number(a.debut) || a.g.nom.localeCompare(b.g.nom, 'fr-CH'))
+			.map(({ g }) => g)
+			.slice(0, RESULTATS)
+			.map((g) => ({ couche: 'trains', element: String(g.id), libelle: `Gare ${g.nom} · ${g.commune.nom}` }));
+	},
+	libelle: () => 'Gare',
+	titre: (_, nomDeLaFiche) => `Gare – ${nomDeLaFiche} – Vigie Vaud`,
+	resume: 'les gares et leurs prochains départs, avec les retards en direct',
+	rubriques: [
+		{
+			id: 'trains',
+			nom: 'Trains',
+			phrase: 'Gares et prochains départs, avec les retards en direct.',
+			rang: 35,
+			unite: { un: 'gare', plusieurs: 'gares', feminin: true },
+			portee: 'zone',
+			async compteur() {
+				const { trains } = await import('./donnees.svelte.js');
+				trains.charger().catch(() => {});
+				return (zone) =>
+					trains.chargees ? { etat: 'nombre', nombre: trains.gares.filter((g) => dansZone(g, zone)).length } : { etat: 'chargement' };
+			}
+		}
+	],
+	composants: {
+		Carte: () => import('./Carte.svelte'),
+		Volet: () => import('./Volet.svelte'),
+		Onglet: () => import('./Onglet.svelte'),
+		Fiche: () => import('./Fiche.svelte'),
+		Apercu: () => import('./Apercu.svelte')
+	}
+};
+
+/** Ouvre une Gare par le registre, dans la fiche de sa commune ; la carte vole tout de suite vers elle. */
+export function ouvrirGare(ctx: Pick<Contexte, 'ouvrir'>, g: { id: number; position: [number, number] }) {
+	ctx.ouvrir({ couche: coucheTrains.id, element: String(g.id), position: g.position });
+}
+
+/** N° Didok de la Gare ouverte, ou `null` si ce qui est ouvert n'en est pas une. */
+export const gareOuverte = (o: Ouvert | null) => (o?.couche === coucheTrains.id ? idGare(o.element) : null);
