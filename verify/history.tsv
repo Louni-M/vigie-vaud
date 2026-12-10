@@ -273,3 +273,17 @@ ts	id	event	commit	hash	note	result
 2026-12-10T19:44:58Z	clic-reclame	run	0898acc	d8487af506da5ff2	exit 0, 14.5 s	holds
 2026-12-10T21:29:01Z	clic-reclame	run	7980a33	3421c70af3933789	exit 0, 15.4 s	holds
 2026-12-10T21:29:16Z	clic-reclame	sync	7980a33	3421c70af3933789	7980a33 : la bulle suit gareSous et les hôtels de ville s'estompent ; la réclamation au clic est inchangée, e2e zoom du canton et Agiez passent	holds
+2026-12-10T22:56:54Z	trains-retard-frais	run	b48ee23	b85134d9db938723	exit 0, 1.7 s	holds
+2026-12-10T22:56:56Z	trains-train-attendu	run	b48ee23	b85134d9db938723	exit 0, 1.7 s	holds
+2026-12-10T22:56:58Z	trains-une-lecture	run	b48ee23	b85134d9db938723	exit 0, 1.7 s	holds
+2026-12-10T22:57:00Z	trains-relecture	run	b48ee23	b85134d9db938723	exit 0, 1.7 s	holds
+2026-12-10T22:57:02Z	trains-lecture-departs	run	b48ee23	bf1dca0745e411c2	exit 0, 2.1 s	holds
+2026-12-10T22:57:04Z	trains-recherche	run	b48ee23	dd8f7e0f3ae0e405	exit 0, 2.1 s	holds
+2026-12-10T22:57:06Z	clic-reclame	run	b48ee23	2be8d54bdcdbc1f7	exit 0, 15.1 s	holds
+2026-12-10T22:57:27Z	trains-retard-frais	sync	b48ee23	b85134d9db938723	b48ee23 : prochains garde les trains très en retard (12 + ceux prévus avant le 12e), lireDate, Contexte.sujet ; le modèle de suivi et les tests passent sur le code actuel	holds
+2026-12-10T22:57:27Z	trains-train-attendu	sync	b48ee23	b85134d9db938723	b48ee23 : prochains garde les trains très en retard (12 + ceux prévus avant le 12e), lireDate, Contexte.sujet ; le modèle de suivi et les tests passent sur le code actuel	holds
+2026-12-10T22:57:27Z	trains-une-lecture	sync	b48ee23	b85134d9db938723	b48ee23 : prochains garde les trains très en retard (12 + ceux prévus avant le 12e), lireDate, Contexte.sujet ; le modèle de suivi et les tests passent sur le code actuel	holds
+2026-12-10T22:57:28Z	trains-relecture	sync	b48ee23	b85134d9db938723	b48ee23 : prochains garde les trains très en retard (12 + ceux prévus avant le 12e), lireDate, Contexte.sujet ; le modèle de suivi et les tests passent sur le code actuel	holds
+2026-12-10T22:57:28Z	trains-lecture-departs	sync	b48ee23	bf1dca0745e411c2	b48ee23 : prochains garde les trains très en retard (12 + ceux prévus avant le 12e), lireDate, Contexte.sujet ; le modèle de suivi et les tests passent sur le code actuel	holds
+2026-12-10T22:57:28Z	trains-recherche	sync	b48ee23	dd8f7e0f3ae0e405	b48ee23 : prochains garde les trains très en retard (12 + ceux prévus avant le 12e), lireDate, Contexte.sujet ; le modèle de suivi et les tests passent sur le code actuel	holds
+2026-12-10T22:57:28Z	clic-reclame	sync	b48ee23	2be8d54bdcdbc1f7	b48ee23 : prochains garde les trains très en retard (12 + ceux prévus avant le 12e), lireDate, Contexte.sujet ; le modèle de suivi et les tests passent sur le code actuel	holds
