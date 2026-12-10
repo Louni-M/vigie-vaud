@@ -60,6 +60,8 @@ test.describe('sur bureau', { tag: '@bureau' }, () => {
 		reseau.departs.panne = false;
 		await fiche.getByRole('button', { name: 'Réessayer' }).click();
 		await expect(fiche.getByText(/^En direct · consulté à/)).toBeVisible();
+		// Le retour au direct est dit aux lecteurs d'écran, une fois.
+		await expect(fiche.getByRole('status').filter({ hasText: 'Départs de nouveau en direct.' })).toBeAttached();
 	});
 
 	test('l’onglet Trains d’une commune liste ses Gares, ou dit qu’elle n’en a pas', async ({ page, reseau }) => {

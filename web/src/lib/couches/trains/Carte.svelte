@@ -1,7 +1,8 @@
 <script lang="ts">
 	/*
 	 * Carte de la couche Trains : une Gare par point d'arrêt, en disque blanc cerclé d'encre comme sur les plans
-	 * de ligne, distinct du disque plein d'un hôtel de ville ; la Gare ouverte plus grande, cerclée de la couleur
+	 * de ligne, distinct du disque plein d'un hôtel de ville, avec dès le zoom 14 un avant de train dedans (picto.ts) ;
+	 * la Gare ouverte plus grande, cerclée de la couleur
 	 * d'accent. Au survol, une bulle donne son nom et son exploitant ; un clic ouvre sa fiche (la carte vole vers
 	 * elle). Rien d'autre n'est lu que le fichier des Gares : aucun départ n'est demandé tant qu'aucune Gare n'est
 	 * ouverte. Fondu quand la couche est dessinée ou cesse de l'être.
@@ -13,6 +14,7 @@
 	import { retirerDeLaCarte } from '#lib/socle/carte.js';
 	import { trains, type Gare } from './donnees.svelte.js';
 	import { gareOuverte, ouvrirGare } from './index.js';
+	import { ajouterPicto, PICTO } from './picto.js';
 
 	let { ctx }: { ctx: Contexte<undefined> } = $props();
 
@@ -53,6 +55,8 @@
 		avant
 	);
 
+	ajouterPicto(map, SOURCE, avant, ENCRE, FONDU);
+
 	trains.charger().catch(() => {});
 	$effect(() => {
 		(map.getSource(SOURCE) as GeoJSONSource | undefined)?.setData(versGeoJSON(trains.gares));
@@ -63,6 +67,7 @@
 		const o = ctx.dessinee ? 1 : 0;
 		map.setPaintProperty(GARES, 'circle-opacity', o);
 		map.setPaintProperty(GARES, 'circle-stroke-opacity', o);
+		map.setPaintProperty(PICTO, 'icon-opacity', o);
 	});
 
 	// La Gare ouverte, plus grande et cerclée d'accent, sans calque à part (tout calque reçoit le clic).
@@ -70,7 +75,8 @@
 		const ouverte: ExpressionSpecification = ['==', ['get', 'id'], gareOuverte(ctx.ouvert) ?? -1];
 		const selon = (zooms: [number, number, number][]) =>
 			['interpolate', ['linear'], ['zoom'], ...zooms.flatMap(([z, o, n]) => [z, ['case', ouverte, o, n]])] as ExpressionSpecification;
-		map.setPaintProperty(GARES, 'circle-radius', selon([[8, 6, 2.5], [11, 8, 4], [14, 10, 6.5], [17, 12, 8]]));
+		// Dès le zoom 14, le disque grandit pour porter le pictogramme (picto.ts).
+		map.setPaintProperty(GARES, 'circle-radius', selon([[8, 6, 2.5], [11, 8, 4], [14, 11, 8], [17, 14, 11]]));
 		map.setPaintProperty(GARES, 'circle-stroke-width', selon([[8, 3, 1.5], [11, 3.5, 2], [14, 4, 2.5], [17, 4.5, 3]]));
 		map.setPaintProperty(GARES, 'circle-stroke-color', ['case', ouverte, ACCENT, ENCRE] as ExpressionSpecification);
 	});
@@ -134,7 +140,7 @@
 			map.off('mouseleave', GARES, quitter);
 			map.off('click', GARES, clic);
 			map.off('movestart', quitter);
-			retirerDeLaCarte(map, [GARES], [SOURCE]);
+			retirerDeLaCarte(map, [PICTO, GARES], [SOURCE]);
 		};
 	});
 </script>

@@ -26,12 +26,29 @@
 	const suivi = trains.suivre(id);
 	onDestroy(() => suivi.arreter());
 	const v = $derived(suivi.vue);
+
+	// Pour les lecteurs d'écran (Profondeur) : le passage à « non actualisé » ou à l'échec est dit par son alerte ; le
+	// retour au direct, lui, n'avait pas de voix. Il est dit une fois, au passage, jamais à chaque relecture.
+	// Pour couper : supprimer ce bloc et le paragraphe `role="status"` qui suit l'en-tête.
+	let enPanne = false;
+	let retour = $state('');
+	$effect(() => {
+		const direct = v.etat === 'lu' && v.actuel;
+		if (!direct && v.etat !== 'chargement') {
+			enPanne = true;
+			retour = '';
+		} else if (direct && enPanne) {
+			enPanne = false;
+			retour = 'Départs de nouveau en direct.';
+		}
+	});
 </script>
 
 <header class="tete">
 	<p class="sur-titre">Gare{#if gare}&nbsp;· {gare.exploitant}{/if}</p>
 	<h3>{gare ? typographier(gare.nom) : 'Gare'}</h3>
 </header>
+<p class="lecteur-seul" role="status">{retour}</p>
 
 {#if v.etat === 'chargement'}
 	<div role="status">

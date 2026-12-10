@@ -11,6 +11,7 @@
 	import { garesDeLaZone } from './gares.js';
 	import { coucheTrains, gareOuverte } from './index.js';
 	import ListeGares from './ListeGares.svelte';
+	import { inviteListe, ordonner } from './ordre.js';
 
 	let { ctx }: { ctx: Contexte<undefined> } = $props();
 
@@ -25,7 +26,7 @@
 	}
 	charger();
 
-	const visibles = $derived(ctx.listee ? garesDeLaZone(trains.gares, ctx.zone) : []);
+	const visibles = $derived(ctx.listee ? ordonner(garesDeLaZone(trains.gares, ctx.zone), ctx.zone) : []);
 </script>
 
 {#if ctx.listee}
@@ -41,7 +42,7 @@
 			{@const c = phraseCompte(rubrique, visibles.length)}
 			<p class="compte">{#if c.nombre}<strong>{c.nombre}</strong>{/if}{c.texte}</p>
 			{#if visibles.length}
-				<p class="muted invite">Choisissez une gare pour voir ses prochains départs.</p>
+				<p class="muted invite">{inviteListe(ctx.zone)}</p>
 				<ListeGares {ctx} gares={visibles.slice(0, LISTE_MAX)} ouverte={gareOuverte(ctx.ouvert)} avecCommune />
 				{#if visibles.length > LISTE_MAX}
 					<p class="muted">… et {nombre.format(visibles.length - LISTE_MAX)}&nbsp;autres&nbsp;: zoomez pour affiner.</p>
