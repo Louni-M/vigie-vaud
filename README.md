@@ -77,8 +77,9 @@ sommaire vient du rang que chaque couche donne à ses rubriques. Chaque couche a
   Gare ouverte (`?g=<n° Didok>`). Les Gares sont Préparées depuis le répertoire Didok des CFF par `pipeline/gares.py`
   (`web/static/gares.json`) ; les départs sont lus en Direct sur transport.opendata.ch, pour la seule Gare ouverte, une
   fois par minute tant que sa fiche l'est. Un retard lu il y a plus de 90 s, ou suivi d'un échec, n'est plus présenté
-  comme actuel (`web/src/lib/couches/trains/tableau.ts`). Les Perturbations n'y sont pas encore : le flux des CFF est
-  figé depuis le 17 novembre 2026.
+  comme actuel (`web/src/lib/couches/trains/tableau.ts`). Les Perturbations n'y sont pas : le flux des CFF est figé
+  depuis le 17 novembre 2026. Rubrique ou onglet Trains ouvert, les Gares sont le sujet de la carte : les hôtels de
+  ville s'estompent, et un clic près d'une Gare l'ouvre (`Contexte.reclamer`).
 - **Hôtels de ville** (`web/src/lib/couches/hotels-de-ville/`) : un marqueur par commune, sur le siège de son
   administration, ou en terre ferme quand sa position est approximative. Couche permanente, dessinée au-dessus des
   autres. Voie d'accès Préparée : les positions viennent de `pipeline/hotels-de-ville.csv` par

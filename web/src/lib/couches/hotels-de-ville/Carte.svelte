@@ -24,6 +24,8 @@
 	const SOURCE = 'hotels-de-ville';
 	const MARQUEURS = 'hotels-de-ville';
 	const COULEUR = '#1f3a5f';
+	/** Opacité d'un hôtel de ville quand la couche dessinée réclame ses éléments. */
+	const OPACITE_ESTOMPEE = 0.25;
 
 	function versGeoJSON(communes: readonly Commune[]): GeoJSONSourceSpecification['data'] {
 		return {
@@ -64,6 +66,11 @@
 			] as ExpressionSpecification;
 		map.setPaintProperty(MARQUEURS, 'circle-radius', selon([[8, 6, 4], [13, 10, 7], [17, 13, 10]]));
 		map.setPaintProperty(MARQUEURS, 'circle-stroke-width', selon([[8, 2.5, 1.5], [13, 3.5, 2.5], [17, 3.5, 2.5]]));
+		// Une couche qui réclame ses éléments (Trains) est le sujet de la carte : les hôtels de ville, dessinés
+		// au-dessus, s'estompent pour laisser voir ses Gares ; celui de la commune ouverte reste plein.
+		const opacite = ctx.estompee ? (['case', ouvert, 1, OPACITE_ESTOMPEE] as ExpressionSpecification) : 1;
+		map.setPaintProperty(MARQUEURS, 'circle-opacity', opacite);
+		map.setPaintProperty(MARQUEURS, 'circle-stroke-opacity', opacite);
 	});
 
 	onMount(() => {

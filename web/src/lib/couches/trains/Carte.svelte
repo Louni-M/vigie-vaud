@@ -116,9 +116,13 @@
 		function survol(e: MapLayerMouseEvent) {
 			if (!ctx.dessinee || !bulle) return;
 			if (ctx.recouvert([e.point.x, e.point.y]) && !gareSous([e.point.x, e.point.y])) return quitter();
+			// La bulle nomme la Gare que le clic ouvrirait : la plus proche du pointeur, pas la première dessinée.
+			const proche = gareSous([e.point.x, e.point.y]);
 			const f = e.features?.[0];
-			if (!f) return;
-			const { id, nom, exploitant, commune } = f.properties as { id: number; nom: string; exploitant: string; commune: string };
+			if (!f && !proche) return;
+			const { id, nom, exploitant, commune } = proche
+				? { id: proche.id, nom: proche.nom, exploitant: proche.exploitant, commune: proche.commune.nom }
+				: (f!.properties as { id: number; nom: string; exploitant: string; commune: string });
 			if (id === survolee) return;
 			survolee = id;
 			const contenu = document.createElement('div');
@@ -130,7 +134,7 @@
 			contenu.append(titre, ligne);
 			map.getCanvas().style.cursor = 'pointer';
 			bulle
-				.setLngLat((f.geometry as { coordinates: [number, number] }).coordinates)
+				.setLngLat(proche ? proche.position : (f!.geometry as { coordinates: [number, number] }).coordinates)
 				.setDOMContent(contenu)
 				.addTo(map);
 		}

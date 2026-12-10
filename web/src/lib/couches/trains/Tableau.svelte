@@ -119,12 +119,17 @@
 		background: var(--color-accent-2);
 		color: var(--color-accent-ink);
 	}
+	/* Sur la fiche, la destination passe à la ligne plutôt que d'être coupée (« Zürich HB » à 320 px) ; dans l'aperçu,
+	   compact, elle se coupe pour garder deux lignes. */
 	.destination {
 		min-width: 0;
+		overflow-wrap: break-word;
+		font-size: 15px;
+	}
+	.compact .destination {
 		overflow: hidden;
 		text-overflow: ellipsis;
 		white-space: nowrap;
-		font-size: 15px;
 	}
 	.droite {
 		display: flex;

@@ -28,7 +28,9 @@
 	<span class="tete">
 		<strong>Gare {gare ? typographier(gare.nom) : ''}</strong>
 		{#if v.etat === 'lu'}
-			<span class="etat" class:alerte={!v.actuel}>{v.actuel ? `En direct · ${heure(v.consulteA!)}` : `Non actualisé depuis ${heure(v.consulteA!)}`}</span>
+			<span class="etat" class:alerte={!v.actuel}
+				>{v.actuel ? `En direct · ${heure(v.consulteA!)}` : `Non actualisé depuis ${heure(v.consulteA!)} : heures de l’horaire`}</span
+			>
 		{/if}
 	</span>
 	{#if v.etat === 'chargement'}
@@ -37,8 +39,10 @@
 		<span class="alerte">Départs non lus&nbsp;: la fiche permet de réessayer.</span>
 	{:else if v.departs.length}
 		<Tableau departs={v.departs.slice(0, 2)} actuel={v.actuel} maintenant={suivi.maintenant} compact />
-	{:else}
+	{:else if v.actuel}
 		<span class="etat">Aucun départ de train annoncé.</span>
+	{:else}
+		<span class="etat">Les départs lus à {heure(v.consulteA!)} sont tous passés.</span>
 	{/if}
 	<span class="voir">Voir la fiche&nbsp;<span aria-hidden="true">›</span></span>
 </button>

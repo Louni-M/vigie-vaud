@@ -119,6 +119,11 @@ export interface Contexte<P = unknown> {
 	 * du dessus.
 	 */
 	cede(point: [number, number]): boolean;
+	/**
+	 * La couche dessinée (hors couches permanentes), si ce n'est celle-ci, réclame ses éléments : elle est le sujet de
+	 * la carte. Une couche permanente dessinée au-dessus (les hôtels de ville) s'estompe alors, pour la laisser voir.
+	 */
+	readonly estompee: boolean;
 	ouvrir(cible: Cible): void;
 	fermer(): void;
 }

@@ -350,6 +350,34 @@ describe('panneau : le sommaire ou une rubrique', () => {
 });
 
 describe('couche dessinée', () => {
+	// Les hôtels de ville, couche permanente, sont dessinés au-dessus : quand la couche dessinée réclame ses éléments
+	// (Trains, ses Gares), ils s'estompent et lui cèdent les points qu'elle réclame, et seulement ceux-là.
+	it('réclame ses points : les autres couches les lui cèdent et s’estompent, tant qu’elle est dessinée', async () => {
+		const { registre } = await arriver('/?volet=routes');
+		const routes = registre.contexte(COUCHES[2]);
+		const permis = registre.contexte(COUCHES[0]);
+		flushSync();
+		const pres: [number, number] = [10, 10];
+		routes.reclamer(([x, y]) => Math.hypot(x - pres[0], y - pres[1]) <= 10);
+		flushSync();
+		expect(permis.estompee).toBe(true);
+		expect(permis.cede(pres)).toBe(true);
+		expect(permis.cede([100, 100])).toBe(false);
+		expect(routes.estompee).toBe(false);
+		expect(routes.cede(pres)).toBe(false);
+
+		registre.panneau = 'permis';
+		flushSync();
+		expect(permis.estompee).toBe(false);
+		expect(permis.cede(pres)).toBe(false);
+
+		registre.panneau = 'routes';
+		routes.reclamer(null);
+		flushSync();
+		expect(permis.estompee).toBe(false);
+		expect(permis.cede(pres)).toBe(false);
+	});
+
 	it('aucune au sommaire, celle de la rubrique ouverte ensuite', async () => {
 		const { registre } = await arriver('/');
 		expect(registre.dessinee).toBeNull();

@@ -1,5 +1,5 @@
 import { createContext, untrack } from 'svelte';
-import { SvelteSet } from 'svelte/reactivity';
+import { SvelteMap, SvelteSet } from 'svelte/reactivity';
 import { browser } from '$app/env';
 import { resolve } from '$app/paths';
 import type { Map as MlMap } from 'maplibre-gl';
@@ -465,7 +465,7 @@ export function creerRegistre(
 	 * liste pendant qu'elle sort, ou qu'elle attend la suivante).
 	 */
 	/** Réclamations des couches (`Contexte.reclamer`), par couche. */
-	const reclamations = new Map<string, (point: [number, number]) => boolean>();
+	const reclamations = new SvelteMap<string, (point: [number, number]) => boolean>();
 
 	function contexte(c: CoucheInscrite, { listee = false }: { listee?: boolean } = {}): Contexte {
 		return {
@@ -507,6 +507,10 @@ export function creerRegistre(
 			reclamer(test) {
 				if (test) reclamations.set(c.id, test);
 				else reclamations.delete(c.id);
+			},
+			get estompee() {
+				const d = dessinee;
+				return !!d && d !== c.id && reclamations.has(d);
 			},
 			cede(point) {
 				const d = dessinee;
