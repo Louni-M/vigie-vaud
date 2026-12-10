@@ -119,7 +119,8 @@
 			if (ctx.cede([e.point.x, e.point.y])) return;
 			const slug = e.features?.[0]?.properties?.slug;
 			quitter();
-			if (typeof slug === 'string') ctx.ouvrir({ commune: slug });
+			// Trains ouverte, la commune s'ouvre sur son onglet Trains : on regardait les Gares, pas les permis.
+			if (typeof slug === 'string') ctx.ouvrir(ctx.sujet ? { commune: slug, onglet: ctx.sujet } : { commune: slug });
 		}
 
 		import('maplibre-gl').then(({ Popup }) => {

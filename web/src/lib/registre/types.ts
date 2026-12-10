@@ -124,6 +124,8 @@ export interface Contexte<P = unknown> {
 	 * la carte. Une couche permanente dessinée au-dessus (les hôtels de ville) s'estompe alors, pour la laisser voir.
 	 */
 	readonly estompee: boolean;
+	/** L'id de cette couche dessinée qui réclame ses éléments (`'trains'`), quand `estompee` ; sinon `null`. */
+	readonly sujet: string | null;
 	ouvrir(cible: Cible): void;
 	fermer(): void;
 }

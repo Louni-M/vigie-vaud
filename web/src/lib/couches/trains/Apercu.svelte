@@ -29,7 +29,13 @@
 		<strong>Gare {gare ? typographier(gare.nom) : ''}</strong>
 		{#if v.etat === 'lu'}
 			<span class="etat" class:alerte={!v.actuel}
-				>{v.actuel ? `En direct · ${heure(v.consulteA!)}` : `Non actualisé depuis ${heure(v.consulteA!)} : heures de l’horaire`}</span
+				>{v.departs.length === 0
+					? v.actuel
+						? `Lu à ${heure(v.consulteA!)}`
+						: `Non actualisé depuis ${heure(v.consulteA!)}`
+					: v.actuel
+						? `En direct · ${heure(v.consulteA!)}`
+						: `Non actualisé depuis ${heure(v.consulteA!)} : heures de l’horaire`}</span
 			>
 		{/if}
 	</span>

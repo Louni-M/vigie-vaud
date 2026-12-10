@@ -1,4 +1,5 @@
 import type { Contexte, Couche, Ouvert } from '#lib/registre/types.js';
+import { typographier } from '#lib/almanach/typographie.js';
 import { dansZone, idGare, nomCherche } from './gares.js';
 
 /**
@@ -50,7 +51,7 @@ export const coucheTrains: Couche<undefined> = {
 			.sort((a, b) => Number(b.debut) - Number(a.debut) || a.g.nom.localeCompare(b.g.nom, 'fr-CH'))
 			.map(({ g }) => g)
 			.slice(0, RESULTATS)
-			.map((g) => ({ couche: 'trains', element: String(g.id), libelle: `Gare ${g.nom} · ${g.commune.nom}` }));
+			.map((g) => ({ couche: 'trains', element: String(g.id), libelle: typographier(`Gare ${g.nom} · ${g.commune.nom}`).replace(/'/g, '’') }));
 	},
 	libelle: () => 'Gare',
 	titre: (_, nomDeLaFiche) => `Gare – ${nomDeLaFiche} – Vigie Vaud`,

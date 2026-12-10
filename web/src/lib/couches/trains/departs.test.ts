@@ -7,7 +7,10 @@ import {
 	heureDuService,
 	jourDuDepart,
 	libelleRetard,
+	lireDate,
 	lireDeparts,
+	NOMBRE_AFFICHE,
+	prochains,
 	ReponseIllisible,
 	type Depart
 } from './departs.js';
@@ -199,5 +202,42 @@ describe('libellé du retard', () => {
 	it('dit « à l’heure » pour un retard de 0 et « +3 min » pour 3', () => {
 		expect(libelleRetard(0)).toBe('à l’heure');
 		expect(libelleRetard(3)).toBe('+3 min');
+	});
+});
+
+describe('ce que le tableau montre', () => {
+	// Tour 5 de revue, Lausanne à 23 h 21 : l'EC de 23 h 16 annoncé à +42 min était 13e par heure attendue, et le
+	// tableau, coupé à 12, le perdait alors que search.ch le montrait en tête.
+	const MAINTENANT = Date.parse('2026-12-10T23:21:00+01:00');
+	const reguliers = Array.from({ length: 14 }, (_, i) => brut(`23:${String(22 + i * 2).padStart(2, '0')}`, 0, { to: `Gare ${i}` }));
+	const ec = brut('23:16', 42, { category: 'EC', number: null, to: 'Genève' });
+
+	it('garde un train très en retard, 13e par heure attendue, pour qui l’attend à son heure prévue', () => {
+		const montres = prochains(lireDeparts({ stationboard: [ec, ...reguliers] }), MAINTENANT);
+		expect(montres.map((d) => d.destination)).toContain('Genève');
+		expect(montres.length).toBe(NOMBRE_AFFICHE + 1);
+		// Toujours trié par heure attendue : l'EC vient après les douze premiers.
+		expect(montres.at(-1)!.destination).toBe('Genève');
+	});
+
+	it('coupe à douze quand aucun train plus loin n’était prévu avant le douzième', () => {
+		const montres = prochains(lireDeparts({ stationboard: reguliers }), MAINTENANT);
+		expect(montres.length).toBe(NOMBRE_AFFICHE);
+	});
+});
+
+describe('dates du service', () => {
+	it('lit le décalage sans deux-points comme avec, ce que tout navigateur sait lire', () => {
+		expect(lireDate('2026-12-10T23:16:00+0100')).toBe(Date.parse('2026-12-10T23:16:00+01:00'));
+		expect(lireDate('2026-06-10T23:16:00+0200')).toBe(Date.parse('2026-06-10T22:16:00+01:00'));
+		expect(lireDate('2026-12-10T23:16:00+01:00')).toBe(Date.parse('2026-12-10T23:16:00+01:00'));
+		expect(lireDate(null)).toBeNaN();
+	});
+
+	it('refuse une réponse dont aucune ligne ne se lit, plutôt que de dire « aucun départ »', () => {
+		const ligne = brut('23:16', 0);
+		ligne.stop.departure = 'jeudi soir';
+		expect(() => lireDeparts({ stationboard: [ligne] })).toThrow(ReponseIllisible);
+		expect(lireDeparts({ stationboard: [] })).toEqual([]);
 	});
 });

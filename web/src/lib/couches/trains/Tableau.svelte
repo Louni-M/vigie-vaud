@@ -65,6 +65,7 @@
 		padding: 0;
 		border-top: var(--rule-bar) solid var(--color-ink);
 		font-family: var(--font-display);
+		container-type: inline-size;
 	}
 	li {
 		display: grid;
@@ -157,6 +158,21 @@
 	.changee {
 		color: var(--color-accent-2);
 		font-weight: 700;
+	}
+	/* Tableau étroit (téléphone de 320 px et moins) : le retard et la voie passent sous la destination, qui garde la
+	   largeur pour ses mots entiers (« Genève-Aéroport », « Villeneuve VD »). */
+	@container (max-width: 340px) {
+		.tableau:not(.compact) li {
+			grid-template-columns: auto minmax(0, 1fr);
+		}
+		.tableau:not(.compact) .droite {
+			grid-column: 2;
+			flex-direction: row;
+			flex-wrap: wrap;
+			align-items: baseline;
+			gap: 0 10px;
+			text-align: left;
+		}
 	}
 	.fige .heure,
 	.fige .destination {

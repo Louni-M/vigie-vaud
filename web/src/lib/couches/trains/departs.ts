@@ -113,12 +113,21 @@ function ligneDe(categorie: string, numero: string | null): string {
 	return `${categorie} ${numero}`;
 }
 
+/**
+ * Une date du service en ms. Il écrit le décalage sans deux-points (`2026-12-10T23:16:00+0100`), hors du format que
+ * tout navigateur doit lire : Chromium le lit, Safari pas forcément. On l'écrit `+01:00` avant de la lire.
+ */
+export function lireDate(v: string | null | undefined): number {
+	if (!v) return NaN;
+	return Date.parse(v.trim().replace(/([+-]\d{2})(\d{2})$/, '$1:$2'));
+}
+
 function versDepart(b: DepartBrut): Depart | null {
 	const s = b.stop;
-	const prevu = s?.departure ? Date.parse(s.departure) : NaN;
+	const prevu = lireDate(s?.departure);
 	if (!s || Number.isNaN(prevu)) return null;
 	const retard = typeof s.delay === 'number' && Number.isFinite(s.delay) ? s.delay : null;
-	const annonce = s.prognosis?.departure ? Date.parse(s.prognosis.departure) : NaN;
+	const annonce = lireDate(s.prognosis?.departure);
 	const attendu = !Number.isNaN(annonce) ? annonce : prevu + (retard ?? 0) * 60_000;
 	const categorie = texte(b.category) ?? 'Train';
 	const voiePrevue = texte(s.platform);
@@ -137,11 +146,16 @@ function versDepart(b: DepartBrut): Depart | null {
 	};
 }
 
-/** Tous les départs lisibles de la réponse, dans son ordre ; lève `ReponseIllisible` si ce n'en est pas une. */
+/**
+ * Tous les départs lisibles de la réponse, dans son ordre. Lève `ReponseIllisible` si ce n'en est pas une, ou si elle
+ * a des lignes et qu'aucune ne se lit : ce serait sinon montré comme « aucun départ », un fait qu'on ignore.
+ */
 export function lireDeparts(json: unknown): Depart[] {
 	const liste = (json as { stationboard?: unknown } | null)?.stationboard;
 	if (!Array.isArray(liste)) throw new ReponseIllisible();
-	return liste.flatMap((b) => versDepart(b as DepartBrut) ?? []);
+	const departs = liste.flatMap((b) => versDepart(b as DepartBrut) ?? []);
+	if (liste.length > 0 && departs.length === 0) throw new ReponseIllisible();
+	return departs;
 }
 
 /**
@@ -154,6 +168,18 @@ export function aVenir(departs: readonly Depart[], maintenant: number): Depart[]
 		.filter(({ d }) => d.attendu >= maintenant)
 		.sort((a, b) => a.d.attendu - b.d.attendu || a.i - b.i)
 		.map(({ d }) => d);
+}
+
+/**
+ * Ce que le tableau montre : les `NOMBRE_AFFICHE` premiers départs à venir par heure attendue, plus tout train dont
+ * l'heure **prévue** tombe avant l'heure attendue du dernier d'entre eux. Un train très en retard (l'EC de 23 h 16
+ * annoncé à +42 min, 13e par heure attendue) reste ainsi au tableau pour qui l'attend à son heure.
+ */
+export function prochains(departs: readonly Depart[], maintenant: number): Depart[] {
+	const tous = aVenir(departs, maintenant);
+	if (tous.length <= NOMBRE_AFFICHE) return tous;
+	const limite = tous[NOMBRE_AFFICHE - 1].attendu;
+	return tous.filter((d, i) => i < NOMBRE_AFFICHE || d.prevu <= limite);
 }
 
 /** « +3 min », « à l'heure », « sans temps réel » : jamais « à l'heure » pour un retard inconnu. */

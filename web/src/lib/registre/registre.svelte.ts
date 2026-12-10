@@ -512,6 +512,10 @@ export function creerRegistre(
 				const d = dessinee;
 				return !!d && d !== c.id && reclamations.has(d);
 			},
+			get sujet() {
+				const d = dessinee;
+				return d && d !== c.id && reclamations.has(d) ? d : null;
+			},
 			cede(point) {
 				const d = dessinee;
 				if (!d || d === c.id) return false;

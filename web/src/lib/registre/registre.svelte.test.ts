@@ -365,6 +365,8 @@ describe('couche dessinée', () => {
 		expect(permis.cede([100, 100])).toBe(false);
 		expect(routes.estompee).toBe(false);
 		expect(routes.cede(pres)).toBe(false);
+		expect(permis.sujet).toBe('routes');
+		expect(routes.sujet).toBeNull();
 
 		registre.panneau = 'permis';
 		flushSync();

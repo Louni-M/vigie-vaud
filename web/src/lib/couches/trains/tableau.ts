@@ -1,4 +1,4 @@
-import { aVenir, NOMBRE_AFFICHE, type Depart } from './departs.js';
+import { prochains, type Depart } from './departs.js';
 import type { CauseEchec } from '#lib/fraicheur.js';
 
 /**
@@ -35,7 +35,7 @@ export const echec = (t: Tableau, cause: CauseEchec): Tableau =>
 export interface Vue {
 	/** Rien encore : squelette ou message d'échec. */
 	etat: 'chargement' | 'echec' | 'lu';
-	/** Les prochains départs, à venir à `maintenant`, au plus `NOMBRE_AFFICHE`. */
+	/** Les prochains départs, à venir à `maintenant` (`prochains`). */
 	departs: Depart[];
 	/** Les retards sont actuels : lecture réussie, la dernière, il y a moins de `SEUIL_FRAIS_MS`. */
 	actuel: boolean;
@@ -52,7 +52,7 @@ export function vue(t: Tableau, maintenant: number): Vue {
 	if (t.etat !== 'lu') return { etat: t.etat, departs: [], actuel: false, consulteA: null, cause: t.etat === 'echec' ? t.cause : null };
 	return {
 		etat: 'lu',
-		departs: aVenir(t.departs, maintenant).slice(0, NOMBRE_AFFICHE),
+		departs: prochains(t.departs, maintenant),
 		actuel: actuel(t, maintenant),
 		consulteA: t.consulteA,
 		cause: t.echec

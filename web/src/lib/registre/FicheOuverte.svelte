@@ -279,7 +279,13 @@
 	 * onglets restent ; les badges reviennent quand l'élément se ferme.
 	 */
 	@media (max-width: 700px), (max-height: 500px) {
-		.avec-element .infos,
+		.avec-element .infos {
+			display: none;
+		}
+	}
+	/* Jusqu'à la tablette, la colonne de la fiche est trop étroite pour un badge sous chaque onglet : coupé au milieu
+	   des mots, il prenait onze lignes au-dessus de l'élément (820 px). L'élément ouvert dit sa propre fraîcheur. */
+	@media (max-width: 1100px), (max-height: 500px) {
 		.avec-element .onglets button :global(.badge) {
 			display: none;
 		}

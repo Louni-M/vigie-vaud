@@ -15,7 +15,8 @@ const GARES = [
 	{ id: 8501401, nom: 'Montreux-Collège', commune: { nom: 'Montreux' } },
 	{ id: 8501402, nom: 'Montreux-Est', commune: { nom: 'Montreux' } },
 	{ id: 8501403, nom: 'Montreux-Ouest', commune: { nom: 'Montreux' } },
-	{ id: 8501404, nom: 'Montreux-Sud', commune: { nom: 'Montreux' } }
+	{ id: 8501404, nom: 'Montreux-Sud', commune: { nom: 'Montreux' } },
+	{ id: 8504050, nom: "Château-d'Oex", commune: { nom: "Château-d'Oex" } }
 ];
 const charger = vi.fn(async () => GARES);
 /** Le module de données remplacé : ses drapeaux se changent d'un test à l'autre. */
@@ -70,6 +71,8 @@ describe('recherche d’une Gare', () => {
 			'Gare Montreux-Sud · Montreux'
 		]);
 		expect(chercher('lly').map((r) => r.libelle)).toEqual(['Gare Prilly-Malley · Prilly']);
+		// L'apostrophe typographique, comme partout ailleurs dans le site.
+		expect(chercher('chateau-d').map((r) => r.libelle)).toContain('Gare Château-d’Oex · Château-d’Oex');
 	});
 });
 

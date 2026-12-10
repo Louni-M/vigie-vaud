@@ -79,13 +79,15 @@ test.describe('sur bureau', { tag: '@bureau' }, () => {
 		await expect(page.locator('#panneau-trains').getByText(/^En direct · consulté à/)).toBeVisible();
 	});
 
-	test('la rubrique Trains ouverte, un hôtel de ville loin de toute Gare ouvre toujours sa commune', async ({ page }) => {
+	test('la rubrique Trains ouverte, un hôtel de ville loin de toute Gare ouvre sa commune, sur l’onglet Trains', async ({ page }) => {
 		await arriver(page, '/?volet=trains&vue=46.72013,6.50745,11.00');
 		await expect(async () => {
 			await page.mouse.click(...(await centreDeLaCarte(page)));
 			await expect(page).toHaveURL(/\/commune\/agiez/, { timeout: 1000 });
 		}).toPass();
 		await expect(page).not.toHaveURL(/[?&]g=/);
+		await expect(page.getByRole('tab', { name: /^Trains/, selected: true })).toBeVisible();
+		await expect(page.getByRole('heading', { name: 'Les plus proches' })).toBeVisible();
 	});
 
 	test('un tableau qui ne peut pas être lu le dit, avec « Réessayer », qui le rétablit', async ({ page, reseau }) => {
