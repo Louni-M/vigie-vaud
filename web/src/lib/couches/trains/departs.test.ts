@@ -14,6 +14,9 @@ import lausanne from './echantillons/lausanne.json';
 import laFaverge from './echantillons/la-faverge.json';
 import orbe from './echantillons/orbe.json';
 import glion from './echantillons/glion.json';
+import epesses from './echantillons/epesses.json';
+import jouxtens from './echantillons/jouxtens-mezery.json';
+import belmont from './echantillons/belmont-sur-montreux.json';
 
 /**
  * Les échantillons ont été lus le 10 décembre 2026 à 17 h 24 min 30 s, heure de Lausanne, sur transport.opendata.ch
@@ -72,6 +75,34 @@ describe('lecture des départs', () => {
 	it('ne prend pas le numéro d’un train pour une ligne : « EC », pas « EC 000142 »', () => {
 		const [d] = lireDeparts({ stationboard: [brut('17:30', 0, { category: 'EC', number: '000142' })] });
 		expect(d.ligne).toBe('EC');
+	});
+
+	it('lit un arrêt du LEB (Jouxtens-Mézery) : R 20, temps réel pour certains trains seulement', () => {
+		const ds = lireDeparts(jouxtens);
+		expect(new Set(ds.map((d) => d.ligne))).toEqual(new Set(['R 20']));
+		expect(ds.every((d) => d.exploitant === 'LEB')).toBe(true);
+		expect(ds.some((d) => d.retard === null)).toBe(true);
+		const enRetard = ds.find((d) => d.prevu === Date.parse('2026-12-10T17:04:00+01:00'));
+		expect(enRetard).toMatchObject({ retard: 1, destination: 'Bercher', voie: '2' });
+		expect(enRetard!.attendu).toBe(Date.parse('2026-12-10T17:05:00+01:00'));
+	});
+
+	it('lit un arrêt du MOB (Belmont-sur-Montreux) sans voie publiée : aucune voie inventée', () => {
+		const ds = lireDeparts(belmont);
+		expect(ds.every((d) => d.exploitant === 'MOB')).toBe(true);
+		expect(new Set(ds.map((d) => d.ligne))).toEqual(new Set(['R 30', 'R 34']));
+		expect(ds.every((d) => !d.voie)).toBe(true);
+		expect(ds.find((d) => d.destination === 'Les Avants')?.retard).toBe(1);
+	});
+
+	it('garde, dans le tableau réel d’Epesses lu à 17 h 14, le train de 17 h 12 en retard de 4 min', () => {
+		const lu = Date.parse('2026-12-10T17:14:00+01:00');
+		const vallorbe = aVenir(lireDeparts(epesses), lu).find((d) => d.prevu === Date.parse('2026-12-10T17:12:00+01:00'));
+		expect(vallorbe).toMatchObject({ destination: 'Vallorbe', retard: 4 });
+		// Arrivé à son heure attendue (17 h 16), il quitte le tableau.
+		expect(aVenir(lireDeparts(epesses), Date.parse('2026-12-10T17:16:01+01:00')).map((d) => d.prevu)).not.toContain(
+			vallorbe!.prevu
+		);
 	});
 
 	it('lit les trains à crémaillère (Glion) comme des départs de train', () => {

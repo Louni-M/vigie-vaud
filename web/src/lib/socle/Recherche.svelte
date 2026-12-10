@@ -101,9 +101,12 @@
 			resultats = avecAdresses(locaux(q), adresses);
 			vide = resultats.length === 0;
 		} catch {
-			// Hors ligne, trop lent ou en erreur : les résultats locaux restent, et le visiteur sait qu'il manque les adresses.
-			if (n === requete)
+			// Hors ligne, trop lent ou en erreur : les résultats locaux restent (refaits, comme ci-dessus), et le visiteur sait
+			// qu'il manque les adresses.
+			if (n === requete) {
+				resultats = locaux(q);
 				erreurAdresses = 'La recherche d’adresses est indisponible pour le moment. Réessayez dans un instant.';
+			}
 		}
 	}
 

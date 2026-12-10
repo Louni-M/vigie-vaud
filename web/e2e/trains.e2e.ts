@@ -1,4 +1,4 @@
-import { arriver, expect, test } from './banc.js';
+import { arriver, centreDeLaCarte, expect, test } from './banc.js';
 
 /*
  * La couche Trains : les Gares viennent du fichier préparé (`static/gares.json`), les départs du faux tableau du banc
@@ -34,6 +34,22 @@ test.describe('sur bureau', { tag: '@bureau' }, () => {
 		expect(reseau.departs.requetes).toHaveLength(1);
 		expect(new URL(reseau.departs.requetes[0]).searchParams.get('id')).toBe('8501120');
 	});
+
+	// Un clic sur la carte, au centre de la vue posée sur la Gare. Saint-Saphorin : la Gare est à 36 m de l'hôtel de
+	// ville (environ 40 px au zoom 17), qui est dessiné au-dessus ; le clic sur la Gare ouvre la Gare (`g=`, dans la fiche
+	// de sa commune), pas la seule fiche commune.
+	for (const { nom, id, position } of [
+		{ nom: 'Lausanne, seule', id: 8501120, position: '46.51679,6.62909' },
+		{ nom: 'St-Saphorin, à côté de son hôtel de ville', id: 8501127, position: '46.47259,6.79703' }
+	])
+		test(`un clic sur la Gare de ${nom}, sur la carte, ouvre sa fiche`, async ({ page }) => {
+			await arriver(page, `/?volet=trains&vue=${position},17.00`);
+			// On recommence tant que les Gares ne sont pas dessinées.
+			await expect(async () => {
+				await page.mouse.click(...(await centreDeLaCarte(page)));
+				await expect(page).toHaveURL(new RegExp(`[?&]g=${id}`), { timeout: 1000 });
+			}).toPass();
+		});
 
 	test('un tableau qui ne peut pas être lu le dit, avec « Réessayer », qui le rétablit', async ({ page, reseau }) => {
 		reseau.departs.panne = true;
