@@ -54,6 +54,18 @@ test.describe('sur bureau', { tag: '@bureau' }, () => {
 		await expect(page.getByText('Aucune gare sur le territoire d’Agiez.')).toBeVisible();
 		expect(reseau.departs.requetes).toEqual([]);
 	});
+
+	test('« Epesses » collé d’un coup dans la recherche, sur une fiche commune, trouve la Gare et l’ouvre', async ({
+		page
+	}) => {
+		await arriver(page, '/commune/agiez');
+		await page.getByRole('searchbox').fill('Epesses');
+		const resultats = page.getByRole('list', { name: 'Résultats de recherche' });
+		const gare = resultats.getByRole('button', { name: /Gare\s*Epesses/ });
+		await expect(gare).toBeVisible();
+		await gare.click();
+		await expect(page).toHaveURL(/[?&]g=8501125/);
+	});
 });
 
 test.describe('sur téléphone', { tag: '@telephone' }, () => {

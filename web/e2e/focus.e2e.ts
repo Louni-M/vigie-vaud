@@ -109,7 +109,8 @@ test.describe('sur téléphone', { tag: '@telephone' }, () => {
 		await champ.tap();
 		await expect(annuler).toBeVisible();
 		await page.keyboard.type('Pully');
-		await expect(page.getByRole('list', { name: 'Résultats de recherche' }).getByRole('button')).toHaveCount(2);
+		// La commune, ses deux Gares (Trains) et une adresse.
+		await expect(page.getByRole('list', { name: 'Résultats de recherche' }).getByRole('button')).toHaveCount(4);
 		await page.keyboard.press('Enter');
 		await expect(page.getByRole('button', { name: /Pully · Voir la fiche/ })).toBeVisible();
 		await expect(annuler).toBeHidden();

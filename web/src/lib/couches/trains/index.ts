@@ -1,13 +1,18 @@
 import type { Contexte, Couche, Ouvert } from '#lib/registre/types.js';
 import { dansZone, idGare, sansAccents } from './gares.js';
 
-/** Les Gares déjà chargées, pour la recherche, synchrone : vide tant que le module de données ne l'est pas. */
+/**
+ * Les Gares déjà chargées, pour la recherche, synchrone : vide tant que le module de données ne l'est pas. Tout ce
+ * qui charge ce module (le compte du sommaire, dès l'arrivée ; une Gare ouverte ; une première frappe) le branche.
+ */
 let pourLaRecherche: () => readonly { id: number; nom: string; commune: { nom: string } }[] = () => [];
+async function donnees() {
+	const module = await import('./donnees.svelte.js');
+	pourLaRecherche = () => module.trains.gares;
+	return module;
+}
 function preparerLaRecherche() {
-	import('./donnees.svelte.js').then(({ trains }) => {
-		trains.charger().catch(() => {});
-		pourLaRecherche = () => trains.gares;
-	});
+	donnees().then(({ trains }) => trains.charger().catch(() => {}));
 }
 
 /** Résultats de la recherche au plus. */
@@ -27,7 +32,7 @@ export const coucheTrains: Couche<undefined> = {
 	async localiser(element) {
 		const id = idGare(element);
 		if (id === null) return null;
-		const { trains } = await import('./donnees.svelte.js');
+		const { trains } = await donnees();
 		const g = await trains.gare(id);
 		return g && { fiches: [{ commune: g.commune.slug }], position: g.position };
 	},
@@ -59,7 +64,7 @@ export const coucheTrains: Couche<undefined> = {
 			unite: { un: 'gare', plusieurs: 'gares', feminin: true },
 			portee: 'zone',
 			async compteur() {
-				const { trains } = await import('./donnees.svelte.js');
+				const { trains } = await donnees();
 				trains.charger().catch(() => {});
 				return (zone) => {
 					if (trains.chargees) return { etat: 'nombre', nombre: trains.gares.filter((g) => dansZone(g, zone)).length };
