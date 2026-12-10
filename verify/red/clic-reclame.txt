@@ -1,5 +1,5 @@
 Défaut planté à la main : couches/trains/Carte.svelte, RAYON_RECLAME_PX = 0 (la Gare ne réclame plus le clic).
-$ cd web && pnpm -s build && pnpm -s exec playwright test e2e/trains.e2e.ts -g "zoom du canton|loin de toute" --reporter=line
+FAIL  clic-reclame. precondition, sampled, exit 1 (1 failed : Morges au doigt)
 $ cd web && pnpm -s build >/dev/null && pnpm -s exec playwright test e2e/trains.e2e.ts -g 'zoom du canton|loin de toute' --reporter=line
   1 failed
     [telephone] › e2e\trains.e2e.ts:141:2 › sur téléphone › au zoom du canton, toucher la Gare de Morges ouvre la Gare @telephone 
