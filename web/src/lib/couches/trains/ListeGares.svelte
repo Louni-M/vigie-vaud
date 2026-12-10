@@ -20,6 +20,7 @@
 <ul class="gares">
 	{#each gares as g (g.id)}
 		<li>
+			<!-- eslint-disable svelte/no-navigation-without-resolve -- l'adresse vient du registre (lienElement), qui la construit avec resolve -->
 			<a
 				class="gare"
 				class:actif={g.id === ouverte}
@@ -36,6 +37,7 @@
 				<span class="meta">{g.exploitant}{#if avecCommune}&nbsp;· {typographier(g.commune.nom)}{/if}</span>
 				<span class="fleche" aria-hidden="true">›</span>
 			</a>
+			<!-- eslint-enable svelte/no-navigation-without-resolve -->
 		</li>
 	{/each}
 </ul>

@@ -16,8 +16,8 @@ après la fermeture de l'API REST du MapServer du canton (ADR 0019).
 | Conseils communaux | Sites des communes sur i-web, Quicksite (avec le module Conseil de Montreux et Vevey), Webcommunes et COMMUNEapp | Cron | Scrapés à partir de J3 (ADR-0006, ADR-0010) : métadonnées et liens, actes officiels (art. 5 LDA). Une source par commune dans `sources.json`, qui fait foi. Duillier et Juriens séparent leurs préavis et leurs procès-verbaux en deux recherches `coreapi`, lues l'une après l'autre (remesurées le 9 novembre 2026). Vevey : la liste des Séances est sur le site de la Ville (`www.vevey.ch`, Drupal, hors Quicksite), les Séances sur le module Conseil (`conseil.vevey.ch`), dont le `robots.txt` interdit la recherche de documents (séances seulement) ; le recensement du 20 octobre 2026 (branche `research/sites-communaux`) est une mesure datée, non corrigée |
 | Routes | Même WMS, couches `vd.circulation_restriction_actuelle` (en cours) et `vd.circulation_restriction_future` (à venir) | Direct | Restrictions de circulation DGMR. Remplacent les couches REST `596` et `595`, fermées le 30 novembre 2026 (ADR 0019) |
 | Routes (autoroutes) | ASTRA DATEX II, `api.opentransportdata.swiss/TDP/…` | Worker | SOAP, clé, conditions OFROU |
-| Trains | `data.sbb.ch/api/explore/v2.1/catalog/datasets/rail-traffic-information/records` | Direct | Perturbations, filtre Vaud par mots-clés |
-| Trains | `transport.opendata.ch/v1/stationboard` | Direct | Départs et retards par gare, cache court |
+| Trains (Gares) | Répertoire Didok, `data.sbb.ch/api/explore/v2.1/catalog/datasets/dienststellen-gemass-opentransportdataswiss` | Préparé une fois | Données ouvertes des CFF. Lu par `pipeline/gares.py` : points d'arrêt vaudois en service desservis par `TRAIN` ou `RACK_RAILWAY` (258 au 10 décembre 2026), écrits dans `web/static/gares.json` avec le n° OFS de leur commune ; relancé au changement d'horaire |
+| Trains (départs) | `transport.opendata.ch/v1/stationboard` | Direct | CORS ouvert, sans clé ni limite fixe. Une requête par Gare ouverte, puis une par minute tant qu'elle l'est. Le service ne rend que les départs dont l'heure **prévue** est à venir : un train en retard disparaît dès son heure prévue passée (Epesses, 10 décembre 2026, 17 h 12 +2 absent à 17 h 13). On demande donc le tableau depuis une heure plus tôt (`datetime`) et l'heure attendue décide ; `fields[]` réduit la réponse de 670 Ko à 21 Ko à Lausanne. `delay` vaut `null` sans temps réel (TPC, LEB au-delà de l'heure qui vient) |
 | Trains (réseau) | `api.opentransportdata.swiss/la/gtfs-rt`, `/la/siri-sx` | Worker | Clé, 2 à 5 requêtes/min |
 | Météo | `data.geo.admin.ch/ch.meteoschweiz.messwerte-*-10min/…_fr.json` | Direct | GeoJSON EPSG:2056, « Source: MeteoSwiss » |
 | Météo | `api.open-meteo.com/v1/forecast?models=meteoswiss_icon_ch1` | Direct | CC BY 4.0, non commercial |
@@ -35,6 +35,12 @@ après la fermeture de l'API REST du MapServer du canton (ADR 0019).
 
 ## Sources écartées
 
+- **Perturbations CFF** (`data.sbb.ch … rail-traffic-information`) : figé depuis le 17 novembre 2026 (dernier
+  enregistrement et `data_processed` ce jour-là, alors que le jeu se dit mis à jour toutes les 5 minutes), textes en
+  anglais seulement. Les Perturbations attendent une source vivante ; SIRI-SX passe par le Worker (phase 2).
+- **Tableau des départs de search.ch** (`search.ch/timetable/api/stationboard.json`) : garde les trains en retard,
+  mais limité à 10 080 tableaux par jour et conditions d'usage non lues ; transport.opendata.ch, avec sa fenêtre d'une
+  heure, suffit (10 décembre 2026).
 - **FAO Vaud** : payante, sans API.
 - **La Région** : flux figé depuis juillet 2025.
 - **Lausanne Cités** : flux vide.

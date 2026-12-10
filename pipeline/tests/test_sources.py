@@ -13,13 +13,15 @@ from schema import Conseil, lire_sources, niveau_de, nom_du_conseil
 RACINE = Path(__file__).resolve().parents[2]
 
 
-def test_sources_json_declare_les_sources_de_j0_la_dgmr_et_les_trois_conseils():
+def test_sources_json_declare_les_sources_de_j0_la_dgmr_les_trains_et_les_trois_conseils():
     fichier = lire_sources(RACINE / "sources.json")
 
     # Les sources communales (`site-<n° OFS>`, bloc `site`) suivent : voir `test_declarations_sources.py`.
     assert [s.id for s in fichier.sources if s.site is None] == [
         "camac-permis",
         "dgmr-restrictions",
+        "transport-departs",
+        "didok-gares",
         "swisstopo-fond",
         "swisstopo-recherche",
         "swisstopo-limites",
@@ -34,13 +36,14 @@ def test_sources_json_declare_les_sources_de_j0_la_dgmr_et_les_trois_conseils():
     assert all(s.nom_court for s in fichier.sources)
 
 
-def test_la_camac_et_la_dgmr_couvrent_le_canton_et_chaque_conseil_communal_sa_commune():
+def test_la_camac_la_dgmr_et_les_departs_couvrent_le_canton_et_chaque_conseil_communal_sa_commune():
     fichier = lire_sources(RACINE / "sources.json")
 
     couvertures = {s.id: s.couverture for s in fichier.sources if s.couverture is not None and s.site is None}
     assert {id: (c.communes, c.mode) for id, c in couvertures.items()} == {
         "camac-permis": ("canton", "api"),
         "dgmr-restrictions": ("canton", "api"),
+        "transport-departs": ("canton", "api"),
         "openparldata-5586": ([5586], "api"),
         "openparldata-5938": ([5938], "api"),
     }
@@ -189,10 +192,10 @@ def test_la_sonde_de_la_dgmr_lit_une_restriction_en_cours_et_ses_11_champs_sur_l
     assert (sonde.delai, sonde.enregistrements, sonde.jamais_vide) == (20, "features", True)
 
 
-def test_seule_la_dgmr_declare_des_limites():
+def test_seules_la_dgmr_et_les_departs_declarent_des_limites():
     fichier = lire_sources(RACINE / "sources.json")
 
-    assert [s.id for s in fichier.sources if s.limites is not None] == ["dgmr-restrictions"]
+    assert [s.id for s in fichier.sources if s.limites is not None] == ["dgmr-restrictions", "transport-departs"]
 
 
 def test_les_sondes_de_j0_lisent_toujours_features():

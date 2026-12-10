@@ -1,0 +1,148 @@
+import { describe, expect, it } from 'vitest';
+import {
+	adresseDeparts,
+	aVenir,
+	FENETRE_PASSEE_MIN,
+	heure,
+	heureDuService,
+	libelleRetard,
+	lireDeparts,
+	ReponseIllisible,
+	type Depart
+} from './departs.js';
+import lausanne from './echantillons/lausanne.json';
+import laFaverge from './echantillons/la-faverge.json';
+import orbe from './echantillons/orbe.json';
+import glion from './echantillons/glion.json';
+
+/** Les échantillons ont été lus le 10 décembre 2026 à 17 h 24 min 30 s, heure de Lausanne. */
+const LU_A = Date.parse('2026-12-10T17:24:30+01:00');
+
+/** Un départ brut, tel que le service l'écrit, avec les seuls champs demandés. */
+function brut(heurePrevue: string, delay: number | null, extra: Record<string, unknown> = {}) {
+	const departure = `2026-12-10T${heurePrevue}:00+0100`;
+	return {
+		stop: {
+			departure,
+			delay,
+			platform: '3',
+			prognosis: { platform: null, departure: null }
+		},
+		category: 'R',
+		number: '4',
+		to: 'Vallorbe',
+		operator: 'SBB',
+		...extra
+	};
+}
+
+describe('adresse du tableau des départs', () => {
+	it('demande la Gare par son n° Didok, les trains seuls et les seuls champs lus', () => {
+		const u = new URL(adresseDeparts(8501120, new Date(LU_A)));
+		expect(u.origin + u.pathname).toBe('https://transport.opendata.ch/v1/stationboard');
+		expect(u.searchParams.get('id')).toBe('8501120');
+		expect(u.searchParams.getAll('transportations[]')).toEqual(['train']);
+		expect(u.searchParams.getAll('fields[]')).toContain('stationboard/stop/delay');
+		expect(u.searchParams.getAll('fields[]').some((f) => f.includes('passList'))).toBe(false);
+	});
+
+	it(`part de ${FENETRE_PASSEE_MIN} minutes plus tôt, à l’heure de Lausanne, pour garder les trains en retard`, () => {
+		expect(new URL(adresseDeparts(8501120, new Date(LU_A))).searchParams.get('datetime')).toBe('2026-12-10 16:24');
+	});
+
+	it('écrit l’heure de Lausanne en hiver comme en été, quel que soit le fuseau de la machine', () => {
+		expect(heureDuService(new Date('2026-12-10T23:30:00Z'))).toBe('2026-12-11 00:30');
+		expect(heureDuService(new Date('2026-07-01T22:05:00Z'))).toBe('2026-07-02 00:05');
+	});
+});
+
+describe('lecture des départs', () => {
+	it('lit le tableau de Lausanne : des trains seuls, avec leur ligne, leur destination et leur voie', () => {
+		const ds = lireDeparts(lausanne);
+		expect(ds).toHaveLength(60);
+		expect(new Set(ds.map((d) => d.categorie))).toEqual(new Set(['EC', 'IC', 'IR', 'R', 'RE', 'S']));
+		const d = ds.find((x) => x.ligne === 'IR 15' && x.destination === 'Genève-Aéroport');
+		expect(d?.voie).toMatch(/^\d+$/);
+	});
+
+	it('ne prend pas le numéro d’un train pour une ligne : « EC », pas « EC 000142 »', () => {
+		const [d] = lireDeparts({ stationboard: [brut('17:30', 0, { category: 'EC', number: '000142' })] });
+		expect(d.ligne).toBe('EC');
+	});
+
+	it('lit les trains à crémaillère (Glion) comme des départs de train', () => {
+		expect(lireDeparts(glion).length).toBeGreaterThan(0);
+	});
+
+	it('garde un retard inconnu inconnu : `null`, jamais 0 (La Faverge, TPC, au-delà de l’heure qui vient)', () => {
+		const ds = lireDeparts(laFaverge);
+		expect(ds.some((d) => d.retard === null)).toBe(true);
+		for (const d of ds.filter((x) => x.retard === null)) expect(d.attendu).toBe(d.prevu);
+	});
+
+	it('rend une liste vide pour une Gare sans départ de train (Orbe, ligne fermée pour travaux)', () => {
+		expect(lireDeparts(orbe)).toEqual([]);
+	});
+
+	it('refuse une réponse sans liste `stationboard`', () => {
+		expect(() => lireDeparts({ errors: [{ message: 'x' }] })).toThrow(ReponseIllisible);
+		expect(() => lireDeparts(null)).toThrow(ReponseIllisible);
+	});
+
+	it('repère une voie changée en temps réel', () => {
+		const [d] = lireDeparts({
+			stationboard: [{ ...brut('17:30', 0), stop: { departure: '2026-12-10T17:30:00+0100', delay: 0, platform: '3', prognosis: { platform: '5' } } }]
+		});
+		expect(d.voie).toBe('5');
+		expect(d.voieChangee).toBe(true);
+	});
+});
+
+describe('départs à venir', () => {
+	// Cas planté, mesuré à Epesses le 10 décembre 2026 : le R 4 de 17 h 12 avait 2 min de retard ; à 17 h 13, le
+	// service ne le rendait plus, alors qu'il était encore attendu à 17 h 14.
+	const enRetard = brut('17:12', 2);
+	const parti = brut('17:10', 0);
+	const aLHeure = brut('17:46', 0);
+	const aTreizeHeures = Date.parse('2026-12-10T17:13:00+01:00');
+
+	it('garde le train de 17 h 12 en retard de 2 min, encore attendu à 17 h 13', () => {
+		const ds = aVenir(lireDeparts({ stationboard: [parti, enRetard, aLHeure] }), aTreizeHeures);
+		expect(ds.map((d) => heure(d.prevu))).toEqual(['17 h 12', '17 h 46']);
+	});
+
+	it('retire le même train une fois son heure attendue passée', () => {
+		const ds = aVenir(lireDeparts({ stationboard: [enRetard] }), Date.parse('2026-12-10T17:14:01+01:00'));
+		expect(ds).toEqual([]);
+	});
+
+	it('préfère l’heure annoncée par le service à l’heure prévue plus le retard', () => {
+		const annonce = { ...enRetard, stop: { ...enRetard.stop, prognosis: { departure: '2026-12-10T17:15:30+0100' } } };
+		const [d] = lireDeparts({ stationboard: [annonce] });
+		expect(d.attendu).toBe(Date.parse('2026-12-10T17:15:30+01:00'));
+	});
+
+	it('trie par heure attendue : un train en retard passe après celui qui part avant lui', () => {
+		const tard = brut('17:20', 15, { to: 'Genève' });
+		const suivant = brut('17:25', 0, { to: 'Brigue' });
+		const ds = aVenir(lireDeparts({ stationboard: [tard, suivant] }), aTreizeHeures);
+		expect(ds.map((d) => d.destination)).toEqual(['Brigue', 'Genève']);
+	});
+
+	it('sur le tableau réel de Lausanne, ne garde aucun train déjà parti', () => {
+		const ds = aVenir(lireDeparts(lausanne), LU_A);
+		expect(ds.length).toBeGreaterThan(10);
+		expect(ds.every((d: Depart) => d.attendu >= LU_A)).toBe(true);
+	});
+});
+
+describe('libellé du retard', () => {
+	it('dit « sans temps réel » pour un retard inconnu, jamais « à l’heure » ni « +0 »', () => {
+		expect(libelleRetard(null)).toBe('sans temps réel');
+	});
+
+	it('dit « à l’heure » pour un retard de 0 et « +3 min » pour 3', () => {
+		expect(libelleRetard(0)).toBe('à l’heure');
+		expect(libelleRetard(3)).toBe('+3 min');
+	});
+});

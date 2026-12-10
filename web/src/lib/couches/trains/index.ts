@@ -61,8 +61,10 @@ export const coucheTrains: Couche<undefined> = {
 			async compteur() {
 				const { trains } = await import('./donnees.svelte.js');
 				trains.charger().catch(() => {});
-				return (zone) =>
-					trains.chargees ? { etat: 'nombre', nombre: trains.gares.filter((g) => dansZone(g, zone)).length } : { etat: 'chargement' };
+				return (zone) => {
+					if (trains.chargees) return { etat: 'nombre', nombre: trains.gares.filter((g) => dansZone(g, zone)).length };
+					return trains.echecGares ? { etat: 'indisponible' } : { etat: 'chargement' };
+				};
 			}
 		}
 	],

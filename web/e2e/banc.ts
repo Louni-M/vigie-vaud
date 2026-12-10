@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { test as base, expect, type BrowserContext, type Page, type Route } from '@playwright/test';
 import { entite, fauxCanton } from '../tests/faux-canton.js';
 import { DONNEES, GENERE, fauxDepotConseils, indexConseils, ligneObjet } from '../tests/faux-conseils.js';
+import { fauxDeparts } from '../tests/faux-departs.js';
 import { fauxDgmr } from '../tests/faux-dgmr.js';
 import { margeDuPanneau } from '../src/lib/socle/marge.js';
 import { COUCHE_PERMIS } from '../src/lib/couches/permis/champs.js';
@@ -88,7 +89,7 @@ async function servir(route: Route, faux: typeof fetch, adresse = route.request(
 	});
 }
 
-async function installerServices(context: BrowserContext) {
+async function installerServices(context: BrowserContext): Promise<ReturnType<typeof fauxDeparts>> {
 	const canton = fauxCanton(DOSSIERS);
 	const dgmr = fauxDgmr({});
 	const depot = fauxDepotConseils({
@@ -117,6 +118,10 @@ async function installerServices(context: BrowserContext) {
 	await context.route(`${DEPOT_DONNEES}/**`, (r) =>
 		servir(r, depot.fetch, r.request().url().replace(DEPOT_DONNEES, DONNEES))
 	);
+	// Tableau des départs d'une Gare ouverte (transport.opendata.ch).
+	const departs = fauxDeparts();
+	await context.route('https://transport.opendata.ch/**', (r) => servir(r, departs.fetch));
+	return departs;
 }
 
 /**
@@ -151,6 +156,8 @@ export async function centreDeLaCarte(page: Page): Promise<[number, number]> {
 export interface Reseau {
 	/** Requêtes vers une autre machine qu'aucun service factice n'a prises : refusées, elles font échouer le scénario. */
 	inattendues: string[];
+	/** Le faux tableau des départs : ses requêtes, et sa panne. */
+	departs: ReturnType<typeof fauxDeparts>;
 }
 
 export const test = base.extend<{ reseau: Reseau; sansErreur: void }>({
@@ -166,16 +173,16 @@ export const test = base.extend<{ reseau: Reseau; sansErreur: void }>({
 	],
 	reseau: [
 		async ({ context }, use) => {
-			const reseau: Reseau = { inattendues: [] };
+			const inattendues: string[] = [];
 			// Enregistrée en premier, la garde passe en dernier (Playwright essaie les routes de la plus récente à la plus
 			// ancienne) : elle ne voit que ce qu'aucun service factice n'a pris.
 			await context.route('**/*', (route) => {
 				const url = new URL(route.request().url());
 				if (LOCALES.has(url.hostname)) return route.continue();
-				reseau.inattendues.push(`${route.request().method()} ${url.href}`);
+				inattendues.push(`${route.request().method()} ${url.href}`);
 				return route.abort('blockedbyclient');
 			});
-			await installerServices(context);
+			const reseau: Reseau = { inattendues, departs: await installerServices(context) };
 			await use(reseau);
 			expect(reseau.inattendues, 'requêtes vers une autre machine, non interceptées').toEqual([]);
 		},

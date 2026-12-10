@@ -51,11 +51,16 @@ export interface DonneesTrains {
 	/** Les Gares, une fois le fichier chargé ; vide avant. */
 	readonly gares: Gare[];
 	readonly chargees: boolean;
+	/** Le dernier chargement du fichier des Gares a échoué (le compte du sommaire dit « indisponible »). */
+	readonly echecGares: boolean;
 	/** Charge le fichier des Gares, une fois par visite ; un échec est redemandé au prochain appel. */
 	charger(): Promise<Gare[]>;
 	/** Une Gare par son n° Didok, ou `null` si le canton n'en a pas sous ce numéro. */
 	gare(id: number): Promise<Gare | null>;
-	/** Commence à suivre les départs d'une Gare ; la précédente cesse d'être suivie. */
+	/**
+	 * Commence à suivre les départs d'une Gare ; la précédente cesse d'être suivie. Deux appels pour la même Gare
+	 * partagent une seule lecture par minute ; elle s'arrête quand les deux ont appelé `arreter`.
+	 */
 	suivre(id: number): Suivi;
 	/** Nombre de requêtes de départs envoyées depuis le début de la visite (preuve : zéro sans Gare ouverte). */
 	readonly requetes: number;
@@ -90,21 +95,25 @@ export function creerDonneesTrains({
 
 	let gares = $state.raw<Gare[]>([]);
 	let chargees = $state(false);
+	let echecGares = $state(false);
 	let enCours: Promise<Gare[]> | null = null;
 
 	function charger(): Promise<Gare[]> {
 		enCours ??= Promise.all([getGares<GarePreparee>(f), getCommunes(f)]).then(
 			([gs, cs]) => {
+				// eslint-disable-next-line svelte/prefer-svelte-reactivity -- index local, lu une fois, jamais modifié
 				const parBfs = new Map(cs.map((c) => [c.bfs, c]));
 				gares = gs.flatMap((g) => {
 					const commune = parBfs.get(g.bfs);
 					return commune ? { ...g, commune } : [];
 				});
 				chargees = true;
+				echecGares = false;
 				return gares;
 			},
 			(e) => {
 				enCours = null;
+				echecGares = true;
 				throw e;
 			}
 		);
@@ -120,10 +129,38 @@ export function creerDonneesTrains({
 	let derniere = $state.raw<Date | null>(null);
 	let erreur = $state<CauseEchec | null>(null);
 	let requetes = $state(0);
-	let courant: (Suivi & { forcer(): void }) | null = null;
+	/** Le suivi de la Gare ouverte, partagé par ceux qui la montrent (fiche et aperçu), et leur nombre. */
+	let courant: { id: number; suivi: Suivi & { forcer(): void; fin(): void }; abonnes: number } | null = null;
 
+	/**
+	 * Une Gare ouverte peut être montrée à deux endroits à la fois (la fiche et l'aperçu du téléphone) : ils partagent
+	 * un seul suivi, qui s'arrête quand le dernier le rend. Suivre une autre Gare arrête la précédente.
+	 */
 	function suivre(id: number): Suivi {
-		courant?.arreter();
+		if (courant?.id !== id) {
+			courant?.suivi.fin();
+			courant = { id, suivi: nouveauSuivi(id), abonnes: 0 };
+		}
+		const c = courant;
+		c.abonnes++;
+		let rendu = false;
+		return {
+			get vue() {
+				return c.suivi.vue;
+			},
+			relire: () => c.suivi.relire(),
+			arreter() {
+				if (rendu) return;
+				rendu = true;
+				if (--c.abonnes === 0) {
+					c.suivi.fin();
+					if (courant === c) courant = null;
+				}
+			}
+		};
+	}
+
+	function nouveauSuivi(id: number) {
 		let tableau = $state.raw<Tableau>(CHARGEMENT);
 		let horloge = $state(maintenant());
 		let derniereTentative: number | null = null;
@@ -138,11 +175,13 @@ export function creerDonneesTrains({
 			requetes++;
 			try {
 				// Une réponse arrivée après l'arrêt du suivi est ignorée (`arrete`) : la requête n'est pas interrompue.
+				// eslint-disable-next-line svelte/prefer-svelte-reactivity -- date passée à l'adresse, jamais gardée
 				const r = await requeteAvecDelai(f, adresseDeparts(id, new Date(demandeA)));
 				if (!r.ok) throw new Error(`stationboard : ${r.status}`);
 				const departs = lireDeparts(await r.json());
 				if (arrete) return;
 				tableau = reussite(departs, demandeA);
+				// eslint-disable-next-line svelte/prefer-svelte-reactivity -- remplacée d'un bloc ($state.raw), jamais modifiée
 				derniere = new Date(demandeA);
 				erreur = null;
 			} catch (e) {
@@ -175,14 +214,13 @@ export function creerDonneesTrains({
 				lire();
 			},
 			forcer: () => lire(),
-			arreter() {
+			arreter: () => suivi.fin(),
+			fin() {
 				arrete = true;
 				arreterMinuterie();
 				if (typeof document !== 'undefined') document.removeEventListener('visibilitychange', auRetour);
-				if (courant === suivi) courant = null;
 			}
 		};
-		courant = suivi;
 		return suivi;
 	}
 
@@ -192,6 +230,9 @@ export function creerDonneesTrains({
 		},
 		get chargees() {
 			return chargees;
+		},
+		get echecGares() {
+			return echecGares;
 		},
 		charger,
 		gare,
@@ -208,7 +249,7 @@ export function creerDonneesTrains({
 			},
 			recharger() {
 				erreur = null;
-				courant?.forcer();
+				courant?.suivi.forcer();
 			}
 		}
 	};

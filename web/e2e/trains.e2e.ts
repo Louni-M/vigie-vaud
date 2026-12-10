@@ -1,0 +1,67 @@
+import { arriver, expect, test } from './banc.js';
+
+/*
+ * La couche Trains : les Gares viennent du fichier préparé (`static/gares.json`), les départs du faux tableau du banc
+ * (`tests/faux-departs.ts`) : un IR 15 dont l'heure prévue est passée d'une minute mais en retard de 3 min, un R 4 à
+ * l'heure, un R 20 sans temps réel, et un train déjà parti. La carte part sur Lausanne.
+ */
+
+const LAUSANNE = '/?vue=46.51679,6.62909,15.00';
+
+test.describe('sur bureau', { tag: '@bureau' }, () => {
+	test('la rubrique liste les Gares de la zone sans lire aucun départ ; une Gare ouverte montre ses départs en direct', async ({
+		page,
+		reseau
+	}) => {
+		await arriver(page, LAUSANNE);
+		await page.getByRole('link', { name: /^Trains/ }).click();
+		const volet = page.getByRole('region', { name: 'Trains' });
+		await expect(volet.getByText(/gares? dans la zone affichée/)).toBeVisible();
+		expect(reseau.departs.requetes).toEqual([]);
+
+		await volet.getByRole('link', { name: /^Lausanne CFF/ }).click();
+
+		await expect(page).toHaveURL(/[?&]g=8501120/);
+		const fiche = page.locator('#panneau-trains');
+		await expect(fiche.getByText(/^En direct · consulté à/)).toBeVisible();
+		// Le train en retard reste tant qu'il est attendu ; le train parti n'est plus là.
+		await expect(fiche.getByText('Genève-Aéroport')).toBeVisible();
+		await expect(fiche.getByText('+3 min')).toBeVisible();
+		await expect(fiche.getByText('Grandson')).toBeHidden();
+		// Un retard inconnu n'est jamais « à l'heure ».
+		await expect(fiche.locator('li', { hasText: 'Echallens' }).getByText('sans temps réel')).toBeVisible();
+		await expect(fiche.locator('li', { hasText: 'Vallorbe' }).getByText('à l’heure')).toBeVisible();
+		expect(reseau.departs.requetes).toHaveLength(1);
+		expect(new URL(reseau.departs.requetes[0]).searchParams.get('id')).toBe('8501120');
+	});
+
+	test('un tableau qui ne peut pas être lu le dit, avec « Réessayer », qui le rétablit', async ({ page, reseau }) => {
+		reseau.departs.panne = true;
+		await arriver(page, `${LAUSANNE}&g=8501120`);
+		const fiche = page.locator('#panneau-trains');
+		await expect(fiche.getByText(/Les départs n’ont pas pu être lus/)).toBeVisible();
+
+		reseau.departs.panne = false;
+		await fiche.getByRole('button', { name: 'Réessayer' }).click();
+		await expect(fiche.getByText(/^En direct · consulté à/)).toBeVisible();
+	});
+
+	test('l’onglet Trains d’une commune liste ses Gares, ou dit qu’elle n’en a pas', async ({ page, reseau }) => {
+		await arriver(page, '/commune/lausanne?onglet=trains');
+		await expect(page.locator('#panneau-trains').getByRole('link', { name: /^Lausanne-Flon LEB/ })).toBeVisible();
+
+		await arriver(page, '/commune/agiez?onglet=trains');
+		await expect(page.getByText('Aucune gare sur le territoire d’Agiez.')).toBeVisible();
+		expect(reseau.departs.requetes).toEqual([]);
+	});
+});
+
+test.describe('sur téléphone', { tag: '@telephone' }, () => {
+	test('une Gare ouverte montre ses deux prochains départs dans l’aperçu, puis sa fiche', async ({ page }) => {
+		await arriver(page, `${LAUSANNE}&g=8501120`);
+		const apercu = page.getByRole('button', { name: /Gare Lausanne/ });
+		await expect(apercu.getByText('Genève-Aéroport')).toBeVisible();
+		await apercu.click();
+		await expect(page.locator('#panneau-trains').getByText(/^En direct · consulté à/)).toBeVisible();
+	});
+});

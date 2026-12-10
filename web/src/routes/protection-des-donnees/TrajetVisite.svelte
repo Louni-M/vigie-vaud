@@ -14,6 +14,7 @@
 			envoi: ['adresse IP', 'zone affichée', 'recherche']
 		},
 		{ nom: 'État de Vaud', pays: 'Suisse', role: 'permis, routes', envoi: ['adresse IP', 'zone affichée'] },
+		{ nom: 'transport.opendata.ch', pays: 'Suisse', role: 'départs des trains', envoi: ['adresse IP', 'gare ouverte'] },
 		...(AUDIENCE
 			? [{ nom: 'GoatCounter', pays: 'Irlande', role: 'mesure d’audience', envoi: ['adresse IP', 'chemin de la page', 'navigateur'] }]
 			: [])

@@ -53,10 +53,12 @@ describe('<head> d’une commune', () => {
 		expect(teteCommune(LAUSANNE, couches).titre).toBe('Lausanne – Vigie Vaud');
 	});
 
-	it('nomme, avec les couches inscrites, les permis, puis les conseils, puis les restrictions de circulation', () => {
+	it('nomme, avec les couches inscrites, les permis, puis les conseils, les restrictions de circulation et les gares', () => {
 		const description = teteCommune(PULLY, COUCHES).description;
 		expect(description).toMatch(/^Pully \(VD\) sur Vigie Vaud : les permis de construire à l’enquête, en direct depuis le canton ; /);
-		expect(description).toMatch(/ ; les restrictions de circulation en cours et à venir\.$/);
+		expect(description).toMatch(
+			/ ; les restrictions de circulation en cours et à venir ; les gares et leurs prochains départs, avec les retards en direct\.$/
+		);
 	});
 
 	it('nomme les anciennes communes et les anciens noms', () => {

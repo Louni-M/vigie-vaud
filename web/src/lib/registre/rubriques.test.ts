@@ -27,11 +27,12 @@ const couche = (id: string, rubriques: Rubrique[]): CoucheInscrite => ({
 });
 
 describe('rubriques du sommaire', () => {
-	it('sortent dans l’ordre Permis de construire, Routes, Conseils communaux, Grand Conseil', () => {
+	it('sortent dans l’ordre Permis de construire, Routes, Conseils communaux, Trains, Grand Conseil', () => {
 		expect(rubriquesDuSommaire(COUCHES).map(({ rubrique }) => rubrique.nom)).toEqual([
 			'Permis de construire',
 			'Routes',
 			'Conseils communaux',
+			'Trains',
 			'Grand Conseil'
 		]);
 	});
@@ -45,8 +46,8 @@ describe('rubriques du sommaire', () => {
 	});
 
 	it('accueillent la rubrique d’une couche nouvelle sans autre changement', () => {
-		const trains = couche('trains', [rubrique('trains', 35)]);
-		expect(ids([...COUCHES, trains])).toEqual(['permis', 'routes', 'conseils', 'trains', 'grand-conseil']);
+		const meteo = couche('meteo', [rubrique('meteo', 37)]);
+		expect(ids([...COUCHES, meteo])).toEqual(['permis', 'routes', 'conseils', 'trains', 'meteo', 'grand-conseil']);
 	});
 
 	it('portent l’identifiant de leur couche quand elles ouvrent son volet, au plus une par couche', () => {

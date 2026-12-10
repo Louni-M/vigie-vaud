@@ -17,6 +17,7 @@ une seule carte du canton. On tape le nom de sa commune ou son adresse, et on vo
 - **Routes** : fermetures, déviations et feux, en cours et à venir.
 - **Conseils communaux** : les textes déposés et les séances de près de 70 communes à ce jour, dont Lausanne et
   Yverdon-les-Bains.
+- **Trains** : les gares de toutes les compagnies et, au clic, leurs prochains départs avec les retards en direct.
 - **Grand Conseil** : les textes déposés au parlement cantonal, rattachés aux communes qu'ils nomment.
 
 Chacune des 300 communes vaudoises a sa fiche, qui regroupe tout ce qui la concerne.
@@ -24,8 +25,8 @@ Chacune des 300 communes vaudoises a sa fiche, qui regroupe tout ce qui la conce
 **Les principes**
 
 - Vigie Vaud informe sans prendre position.
-- Les permis et les routes sont lus en direct sur le service du canton, depuis votre navigateur : le site ne les
-  stocke ni ne les rediffuse.
+- Les permis et les routes sont lus en direct sur le service du canton, et les départs des trains sur
+  transport.opendata.ch, depuis votre navigateur : le site ne les stocke ni ne les rediffuse.
 - Les noms de particuliers sont masqués ; les entreprises et les collectivités restent nommées.
 - Gratuit, sans compte, et le code est ouvert (AGPL-3.0).
 
@@ -46,7 +47,7 @@ Le vocabulaire (couche, rubrique, sommaire, fiche commune, Objet, Séance, sonde
 ## Le site
 
 Une carte du canton et, posé dessus, un **panneau** qui montre à l'arrivée le **sommaire** : une ligne par
-**rubrique** (Permis de construire, Routes, Conseils communaux, Grand Conseil), avec son nombre d'éléments dans la zone
+**rubrique** (Permis de construire, Routes, Conseils communaux, Trains, Grand Conseil), avec son nombre d'éléments dans la zone
 affichée. Une ligne ouvre la liste de sa rubrique, ou la fiche du Grand Conseil ; la carte ne dessine que ce sujet, en
 plus des hôtels de ville et du marqueur du Grand Conseil (ADR 0018). Un clic sur l'hôtel de
 ville d'une commune ouvre sa **fiche commune**, qui a un onglet par couche (sauf Hôtels de ville) ; la carte dessine
@@ -72,6 +73,12 @@ sommaire vient du rang que chaque couche donne à ses rubriques. Chaque couche a
 - **Routes** (`web/src/lib/couches/routes/`) : les restrictions de circulation en cours et à venir de la DGMR
   (fermetures, déviations, feux…) ; chaque restriction renvoie aux autres de ses travaux. Voie d'accès Direct, sur le même service du canton que les
   Permis ; chaque restriction est rattachée à chaque commune qu'elle traverse.
+- **Trains** (`web/src/lib/couches/trains/`) : les Gares du canton, trains à crémaillère compris, et les départs de la
+  Gare ouverte (`?g=<n° Didok>`). Les Gares sont Préparées depuis le répertoire Didok des CFF par `pipeline/gares.py`
+  (`web/static/gares.json`) ; les départs sont lus en Direct sur transport.opendata.ch, pour la seule Gare ouverte, une
+  fois par minute tant que sa fiche l'est. Un retard lu il y a plus de 90 s, ou suivi d'un échec, n'est plus présenté
+  comme actuel (`web/src/lib/couches/trains/tableau.ts`). Les Perturbations n'y sont pas encore : le flux des CFF est
+  figé depuis le 17 novembre 2026.
 - **Hôtels de ville** (`web/src/lib/couches/hotels-de-ville/`) : un marqueur par commune, sur le siège de son
   administration, ou en terre ferme quand sa position est approximative. Couche permanente, dessinée au-dessus des
   autres. Voie d'accès Préparée : les positions viennent de `pipeline/hotels-de-ville.csv` par
@@ -185,6 +192,8 @@ Limites du WMS cantonal, mesurées le 9 décembre 2026 (ADR 0019) :
 
 - `pipeline/communes.py` : index, limites, hôtels de ville et anciens noms des communes (`web/static/`) ;
 - `pipeline/terre.py` : partie terrestre des communes, leurs limites moins les lacs ;
+- `pipeline/gares.py` : les Gares vaudoises depuis le répertoire Didok (`web/static/gares.json`), relancé au
+  changement d'horaire ;
 - `pipeline/hotels_de_ville.py` : outil d'initialisation de `pipeline/hotels-de-ville.csv`, seulement pour une
   nouvelle commune ;
 - `pipeline/telechargement.py` : téléchargement des fichiers sources, une seule fois dans `data/cache/`.

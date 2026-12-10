@@ -304,6 +304,17 @@
 							<td role="cell" data-titre="Données reçues">votre adresse IP et, pour les permis, la zone affichée</td>
 							<td role="cell" data-titre="Garantie">en Suisse</td>
 						</tr>
+						<tr role="row" data-destinataire="transport">
+							<th scope="row" role="rowheader" data-titre="Service">
+								<strong translate="no">transport.opendata.ch</strong> (association Opendata.ch), pour les départs des trains
+							</th>
+							<td role="cell" data-titre="Pays">Suisse</td>
+							<td role="cell" data-titre="Données reçues">
+								votre adresse IP et la gare que vous ouvrez, une fois par minute tant que sa fiche est ouverte&nbsp;; rien tant
+								qu’aucune gare n’est ouverte
+							</td>
+							<td role="cell" data-titre="Garantie">en Suisse</td>
+						</tr>
 					</tbody>
 				</table>
 				<p class="note">

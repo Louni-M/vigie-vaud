@@ -313,8 +313,8 @@ describe('tableau de la page Couverture : une colonne par couche', () => {
 	});
 	const cellule = (couche: string, bfs: number, charge = true) => libelleCellule(c.cellule(couche, bfs), charge);
 
-	it('a une colonne par couche qui a une Couverture, dans l’ordre du registre : Permis, Conseils et Routes', () => {
-		expect(c.colonnes.map((x) => x.nom)).toEqual(['Permis', 'Conseils', 'Routes']);
+	it('a une colonne par couche qui a une Couverture, dans l’ordre du registre : Permis, Conseils, Routes et Trains', () => {
+		expect(c.colonnes.map((x) => x.nom)).toEqual(['Permis', 'Conseils', 'Routes', 'Trains']);
 	});
 
 	it('donne pour Conseils la paire du conseil communal à Lausanne et à Yverdon, « Non couvert » à Bussigny', () => {
@@ -453,14 +453,16 @@ describe('encarts de la page Couverture : un par source', () => {
 	const c = deduireCouverture({ sources: SOURCES, etat: null, couches: COUCHES, communes: communesJ0, maintenant: MAINTENANT });
 	const encart = (id: string) => c.sources.find((s) => s.source.id === id)!;
 
-	it('a un encart par source des couches Permis, Conseils et Routes, Grand Conseil compris', () => {
+	it('a un encart par source des couches Permis, Conseils, Routes et Trains, Grand Conseil compris', () => {
 		// Les communes scrapées n'ont pas d'encart : elles sont dans la fiche de leur plateforme.
 		expect(c.sources.map((s) => s.source.id)).toEqual([
 			'camac-permis',
 			'openparldata-vd',
 			'openparldata-5586',
 			'openparldata-5938',
-			'dgmr-restrictions'
+			'dgmr-restrictions',
+			'didok-gares',
+			'transport-departs'
 		]);
 	});
 
@@ -620,7 +622,9 @@ describe('fiche par plateforme de la page Couverture', () => {
 			'openparldata-vd',
 			'openparldata-5586',
 			'openparldata-5938',
-			'dgmr-restrictions'
+			'dgmr-restrictions',
+			'didok-gares',
+			'transport-departs'
 		]);
 	});
 

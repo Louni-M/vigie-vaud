@@ -257,9 +257,11 @@
 		color: var(--color-muted);
 		cursor: pointer;
 	}
-	/* Le badge de fraîcheur sous le nom passe lui aussi à la ligne, dans la largeur de son onglet. */
+	/* Le badge de fraîcheur sous le nom passe lui aussi à la ligne, dans la largeur de son onglet, même au milieu
+	   d'un nom de service sans espace (« transport.opendata.ch »). */
 	.onglets button :global(.badge) {
 		white-space: normal;
+		overflow-wrap: anywhere;
 	}
 	.onglets button:hover {
 		color: var(--color-ink);
