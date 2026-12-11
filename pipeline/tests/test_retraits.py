@@ -333,14 +333,13 @@ def test_une_empreinte_ne_vise_qu_un_point(tmp_path):
         lire_retraits(tmp_path)
 
 
-def test_un_retrait_d_incident_vise_son_titre_seul_et_n_attend_aucun_dossier_de_conseil(tmp_path):
-    """Un Incident (`polcant/<guid>`, ADR 0021) n'est pas dans `conseils/` : son retrait de `titre` n'est jamais
-    signalé comme sans effet, un retrait d'une autre cible l'est."""
+def test_un_retrait_d_incident_n_est_jamais_signale_sans_effet(tmp_path):
+    """Un Incident (`polcant/<guid>`, ADR 0021) n'est pas dans `conseils/`, et son retrait le retire du fichier, quelle
+    que soit sa cible : il n'est jamais sans effet."""
     _retirer(
         tmp_path,
-        {"element": "polcant/news-26822", "cible": "titre", "texte": "Accident dans la Broye", "date": "2026-12-11"},
+        {"element": "polcant/news-26822", "cible": "titre", "texte": "x", "date": "2026-12-11"},
         {"element": "polcant/news-26823", "cible": "nom", "texte": "x", "date": "2026-12-11"},
     )
     constat = constat_des_retraits(tmp_path, None)
-    assert [(r.element, r.cible) for r in constat.sans_effet] == [("polcant/news-26823", "nom")]
-    assert constat.non_verifies == []
+    assert constat.sans_effet == [] and constat.non_verifies == []
