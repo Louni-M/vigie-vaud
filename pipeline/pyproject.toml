@@ -22,7 +22,7 @@ dev = [
 # Pile géographique : seulement pour la préparation des communes (voie d'accès Préparée : communes.py,
 # hotels_de_ville.py), hors du cron. À installer à la demande : « uv run --group geo python communes.py ».
 geo = [
-    "geopandas>=1.2.0",
+    "geopandas>=1.2.1",
     "pyogrio>=0.13.0",
     "pyproj>=3.7.2",
     "shapely>=2.2.0",
