@@ -78,7 +78,8 @@
 <p class="source">
 	Les communiqués que la Police cantonale vaudoise publie, après coup&nbsp;: rien n’y est en direct, et tout ce
 	qu’elle fait n’y est pas. Une marque est posée sur l’hôtel de ville de la commune que nomme le titre, pas sur le lieu
-	des faits. Les avis de disparition ne sont pas repris, ni un communiqué dont le titre pourrait nommer quelqu’un.
+	des faits. Les avis de disparition reconnus ne sont pas repris, ni un communiqué dont le titre pourrait nommer
+	quelqu’un.
 	{#if incidents.etat.etat === 'lu' && incidents.etat.nonRepris > 0}
 		{@const { lus, nonRepris } = incidents.etat}
 		<span class="non-repris"

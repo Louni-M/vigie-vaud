@@ -43,8 +43,8 @@ Incidents ; la rubrique liste à part ceux qui ne nomment aucune commune.
   repris (15 sans), sans aucune commune fausse (jeu annoté dans `pipeline/tests/test_incidents.py`). Le texte aurait rattaché Lausanne par « Lausanne
   Hockey Club ». Un titre qui ne nomme qu'un hameau (« Les Plans-sur-Bex »), une route ou une région (« La Côte »)
   ne rattache rien. Un Incident sans commune va à la liste « Sans commune nommée », jamais à une commune devinée.
-- **Les avis de disparition ne sont jamais écrits.** Ils nomment une personne sans civilité, que le masquage ne
-  voit pas, et l'historique du dépôt de données est public et permanent (ADR-0005, ADR-0007). La règle est fixe
+- **Les avis de disparition sont écartés par leur lien et leurs tournures connues.** Ils nomment une personne sans
+  civilité, que le masquage ne voit pas, et l'historique du dépôt de données est public et permanent (ADR-0005, ADR-0007). La règle est fixe
   (ADR-0003) : le lien (`avis-de-disparition`, `disparu`, `avis-de-recherche`, `personne-recherchee`,
   `recherche-de-personne`, `fugue`, `manquant`, `avez-vous-vu`, `sans-nouvelles`, `donne-de-nouvelles`)
   ou le titre lu plié (disparition, disparu·e·s, avis de recherche, personne recherchée, recherche de personne,
@@ -54,7 +54,11 @@ Incidents ; la rubrique liste à part ceux qui ne nomment aucune commune.
   une personne (adolescent·e, enfant, homme, femme, septuagénaire…) « retrouvée » ou « recherchée », au participe
   (« La police recherche des témoins » n'en est pas un), sauf retrouvée sans vie. Un avis qui nomme quelqu'un est
   aussi retenu par la règle des noms. Le flux du 11 décembre 2026 en avait un, titré « APPEL A TEMOIN » et reconnu par son lien. Un avis
-  déjà présent dans le fichier en sort au passage suivant. Un appel à témoins d'accident reste un Incident.
+  déjà présent dans le fichier en sort au passage suivant. Un appel à témoins d'accident reste un Incident. Limite
+  connue, acceptée par la propriétaire le 11 décembre 2026 : un avis qui ne nomme personne et que ni son lien ni ses
+  mots ne trahissent (« Un pensionnaire de 79 ans s'est éloigné de son EMS à Rolle ») passe. Aucune règle de titre
+  ne le ferme sans retenir les communiqués ordinaires ; il ne nomme personne, et un retrait le corrige. À propos le
+  dit.
 - **Retraits et corrections, comme pour les Objets (élargit l'ADR-0007, écrit « pour tous les conseils »).** Un
   Incident a la clé `polcant/<guid>` dans `retraits.json` et `corrections.json`. Un retrait, quelle que soit sa
   cible, retire l'Incident du fichier (remplacer le titre laisserait le nom dans le lien) ; une correction retire ou

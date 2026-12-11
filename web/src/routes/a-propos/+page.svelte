@@ -296,12 +296,15 @@
 					30&nbsp;derniers communiqués&nbsp;; le site montre ceux des 90&nbsp;derniers jours.
 				</p>
 				<p>
-					Les avis de disparition, de recherche de personne et de fugue ne sont jamais repris&nbsp;: ils nomment une
-					personne, et l’historique des données de Vigie Vaud est public et permanent. Ils restent sur vd.ch, où la
-					police les retire quand la personne est retrouvée. Un communiqué dont le titre pourrait nommer quelqu’un
-					n’est pas repris non plus, même quand c’est une erreur de la règle (un nom d’événement qu’elle ne connaît
-					pas)&nbsp;: elle préfère perdre un communiqué que publier un nom. La liste des Incidents dit combien de
-					communiqués récents ne sont pas repris.
+					Les avis de disparition, de recherche de personne et de fugue ne sont pas repris&nbsp;: ils nomment une
+					personne, et l’historique des données de Vigie Vaud est public et permanent. Le site les reconnaît à leur
+					lien sur vd.ch et à leurs tournures connues («&nbsp;disparition&nbsp;», «&nbsp;a quitté son
+					domicile&nbsp;», «&nbsp;adolescent recherché&nbsp;»…)&nbsp;; un avis qui ne nomme personne et qui est écrit
+					autrement peut passer. Ils restent sur vd.ch, où la police les retire quand la personne est retrouvée. Un
+					communiqué dont le titre a un mot à majuscule que le site ne connaît pas, nom ou lieu, n’est pas repris non
+					plus, même quand ce n’est pas un nom («&nbsp;prison du Bois-Mermet&nbsp;»)&nbsp;: la règle préfère perdre un
+					communiqué que publier un nom. La liste des Incidents dit combien de communiqués récents ne sont pas
+					repris.
 				</p>
 			</section>
 

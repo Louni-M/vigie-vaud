@@ -364,8 +364,8 @@ def test_un_nom_dans_une_tournure_jamais_vue_n_est_jamais_ecrit(titre):
 @pytest.mark.parametrize(
     "titre",
     [
-        # Limite connue (tour 5 du juge) : un avis sans nom, sans mot de la liste et sans le lien d'un avis ; la règle
-        # ne le voit pas. Ce test change de sens le jour où une règle le voit.
+        # Limite connue, acceptée par la propriétaire (ADR 0021) : un avis sans nom, sans mot de la liste et sans le
+        # lien d'un avis ; la règle ne le voit pas. Ce test change de sens le jour où une règle le voit.
         "Personne vulnérable égarée à Nyon : appel à la population",
         "Un pensionnaire de 79 ans s'est éloigné de son EMS à Rolle",
         "Une septuagénaire n'est pas revenue de sa promenade à Leysin – appel à la population",
