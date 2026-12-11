@@ -199,7 +199,9 @@
 		transform: scaleY(2);
 		transform-origin: bottom;
 	}
-	@media (max-width: 420px) {
+	/* Le bandeau large demande 459 px (marque 122, menu 289, marges et écart 48) : en dessous de 480 px, il passe en
+	   compact, avec un peu de marge pour les polices d'autres navigateurs. */
+	@media (max-width: 480px) {
 		header {
 			gap: var(--space-sm);
 			padding: 0 max(var(--space-sm), env(safe-area-inset-right)) 0 max(var(--space-sm), env(safe-area-inset-left));
