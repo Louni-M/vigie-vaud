@@ -159,7 +159,10 @@
 		padding: 0 var(--space-3xs);
 		color: var(--color-muted);
 		text-decoration: none;
-		white-space: nowrap;
+		/* L'en-tête est en police système, dont la largeur change d'un système à l'autre : quand la place manque, un
+		   libellé passe sur deux lignes plutôt que de pousser le menu hors de l'écran. */
+		line-height: 1.15;
+		text-align: center;
 	}
 	/* Le trait de la page courante, posé juste au-dessus du filet d'encre du bandeau ; au survol, un trait d'encre se
 	   déroule. */
@@ -199,8 +202,8 @@
 		transform: scaleY(2);
 		transform-origin: bottom;
 	}
-	/* Le bandeau large demande 459 px (marque 122, menu 289, marges et écart 48) : en dessous de 480 px, il passe en
-	   compact, avec un peu de marge pour les polices d'autres navigateurs. */
+	/* Le bandeau large demande 459 px sous Windows (Segoe UI), 498 sous Linux (DejaVu Sans) : en dessous de 480 px, il
+	   passe en compact ; au-delà, ses libellés passent à la ligne si la police est plus large. */
 	@media (max-width: 480px) {
 		header {
 			gap: var(--space-sm);
@@ -218,12 +221,19 @@
 			gap: var(--space-sm);
 			font-size: var(--text-xs);
 		}
-		/* Un libellé long (« Sources par commune ») passe sur deux lignes plutôt que de pousser le menu hors de l'écran. */
+		/* Un libellé long (« Sources par commune ») passe toujours sur deux lignes. */
 		nav a {
 			max-width: 6.5em;
-			line-height: 1.15;
-			text-align: center;
-			white-space: normal;
+		}
+	}
+	/* Les plus petits téléphones (320 px) : marges et écarts resserrés, pour une police système large. */
+	@media (max-width: 360px) {
+		header {
+			gap: var(--space-xs);
+			padding: 0 max(var(--space-xs), env(safe-area-inset-right)) 0 max(var(--space-xs), env(safe-area-inset-left));
+		}
+		nav {
+			gap: var(--space-xs);
 		}
 	}
 	/* Une page imprimée n'a que faire de la navigation. */
