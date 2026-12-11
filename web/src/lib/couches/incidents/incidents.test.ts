@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Incident } from '#lib/schema.js';
-import { ageDe, dansLaFenetre, dateCourte, datePublication, deLaCommune, depuis, duCanton, marques } from './incidents.js';
+import { AGES, ageDe, dansLaFenetre, dateCourte, datePublication, deLaCommune, depuis, duCanton, marques } from './incidents.js';
 
 const MAINTENANT = Date.parse('2026-12-11T09:00:00Z');
 const JOUR = 86_400_000;
@@ -34,10 +34,12 @@ describe('dansLaFenetre', () => {
 		expect(dansLaFenetre(lus, MAINTENANT).map((i) => i.id)).toEqual(['a', 'b', 'limite']);
 	});
 	it('départage deux Incidents de la même heure par identifiant, du plus grand au plus petit', () => {
-		expect(dansLaFenetre([incident('news-1', 2), incident('news-2', 2)], MAINTENANT).map((i) => i.id)).toEqual([
-			'news-2',
-			'news-1'
-		]);
+		// Chaque ordre d'arrivée de quatre Incidents de la même heure : le tri ne dépend pas de l'ordre reçu.
+		const ids = ['news-1', 'news-2', 'news-3', 'news-4'];
+		const ordres = (reste: string[]): string[][] =>
+			reste.length ? reste.flatMap((x) => ordres(reste.filter((y) => y !== x)).map((o) => [x, ...o])) : [[]];
+		for (const ordre of ordres(ids))
+			expect(dansLaFenetre(ordre.map((id) => incident(id, 2)), MAINTENANT).map((i) => i.id)).toEqual([...ids].reverse());
 	});
 	it('une liste vide reste vide', () => {
 		expect(dansLaFenetre([], MAINTENANT)).toEqual([]);
@@ -90,5 +92,17 @@ describe('dates', () => {
 		expect(depuis('2026-12-11T23:30:00Z', Date.parse('2026-12-12T00:30:00Z'))).toBe('aujourd’hui'); // 0 h 30 et 1 h 30
 		expect(depuis('2026-12-06T10:00:00Z', soir)).toBe('il y a 5 jours');
 		expect(depuis('2026-11-20T10:00:00Z', soir)).toBe('il y a 3 semaines');
+		expect(depuis('2026-11-28T10:00:00Z', soir)).toBe('il y a 13 jours');
+		expect(depuis('2026-11-27T10:00:00Z', soir)).toBe('il y a 2 semaines');
+	});
+});
+
+describe('légende', () => {
+	it('nomme les trois âges dans l’ordre de la carte, la fenêtre comprise', () => {
+		expect(AGES).toEqual([
+			{ age: 'semaine', libelle: '7 derniers jours' },
+			{ age: 'mois', libelle: '30 derniers jours' },
+			{ age: 'ancien', libelle: 'jusqu’à 90 jours' }
+		]);
 	});
 });

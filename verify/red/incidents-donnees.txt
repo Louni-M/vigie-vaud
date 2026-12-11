@@ -1,0 +1,46 @@
+# made by 100x verify mutate
+# command: cd web && pnpm -s exec vitest run --project serveur src/lib/couches/incidents/donnees.test.ts
+# defect: web/src/lib/couches/incidents/donnees.svelte.ts:15 number: 1 becomes 0
+# exit: 1
+# digest: b712a42a3f1ebce5
+FAIL  incidents-donnees. a planted defect made the check fail at web/src/lib/couches/incidents/donnees.svelte.ts:15: number: 1 becomes 0 (exit 1)
+RUN  v5.1.2 <project>/web
+
+ ❯ |serveur| src/lib/couches/incidents/donnees.test.ts (3 tests | 2 failed) 33ms
+   ❯ données de la couche Incidents (3)
+     × lit incidents.json une fois, et ne garde que les Incidents des 90 derniers jours 28ms
+     × dit « échec » sur une panne ou une autre version, puis relit au prochain appel 3ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |serveur| src/lib/couches/incidents/donnees.test.ts > données de la couche Incidents > lit incidents.json une fois, et ne garde que les Incidents des 90 derniers jours
+Error: https://donnees.test/incidents.json : version inconnue (1)
+ ❯ lireJsonVersionne src/lib/chargement.ts:43:9
+     41|  const lu = contenuVersionne<T>(contenu, version);
+     42|  if (lu === null)
+     43|   throw new Error(`${adresse} : version inconnue (${String((contenu as…
+       |         ^
+     44|  return lu;
+     45| }
+ ❯ src/lib/couches/incidents/donnees.test.ts:40:15
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  |serveur| src/lib/couches/incidents/donnees.test.ts > données de la couche Incidents > dit « échec » sur une panne ou une autre version, puis relit au prochain appel
+Error: https://donnees.test/incidents.json : version inconnue (1)
+ ❯ lireJsonVersionne src/lib/chargement.ts:43:9
+     41|  const lu = contenuVersionne<T>(contenu, version);
+     42|  if (lu === null)
+     43|   throw new Error(`${adresse} : version inconnue (${String((contenu as…
+       |         ^
+     44|  return lu;
+     45| }
+ ❯ src/lib/couches/incidents/donnees.test.ts:72:11
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  2 failed | 1 passed (3)
+   Start at  10:35:20
+   Duration  935ms (transform 56%, import 38%, tests 5%, worker 1%)

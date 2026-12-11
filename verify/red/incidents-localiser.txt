@@ -1,0 +1,50 @@
+# made by 100x verify mutate
+# command: cd web && pnpm -s exec vitest run --project serveur src/lib/couches/incidents/couche.test.ts
+# defect: web/src/lib/couches/incidents/index.ts:15 compare: < becomes <=
+# exit: 1
+# digest: cf4d46d5160f6243
+FAIL  incidents-localiser. a planted defect made the check fail at web/src/lib/couches/incidents/index.ts:15: compare: < becomes <= (exit 1)
+RUN  v5.1.2 <project>/web
+
+ ❯ |serveur| src/lib/couches/incidents/couche.test.ts (0 test)
+
+⎯⎯⎯⎯⎯⎯ Failed Suites 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |serveur| src/lib/couches/incidents/couche.test.ts [ src/lib/couches/incidents/couche.test.ts ]
+Error: Transform failed with 2 errors:
+
+[PARSE_ERROR] Missing initializer in const declaration
+    ╭─[ src/lib/couches/incidents/index.ts:15:14 ]
+    │
+ 15 │ export const coucheIncidents: Couche<=undefined> = {
+    │              ───────┬───────  
+    │                     ╰───────── 
+    │ 
+    │ Help: Add an initializer (e.g. ` = undefined`) here
+────╯
+
+[PARSE_ERROR] Expected a semicolon or an implicit semicolon after a statement, but found none
+    ╭─[ src/lib/couches/incidents/index.ts:15:37 ]
+    │
+ 15 │ export const coucheIncidents: Couche<=undefined> = {
+    │                                     │ 
+    │                                     ╰─ 
+    │ 
+    │ Help: Try inserting a semicolon here
+────╯
+
+  Plugin: vite:oxc
+  File: <project>/web/src/lib/couches/incidents/index.ts
+ ❯ transformWithOxc node_modules/.pnpm/vite@8.4.0_@types+node@26.6.11/node_modules/vite/dist/node/chunks/node.js:7249:19
+ ❯ TransformPluginContext.transform node_modules/.pnpm/vite@8.4.0_@types+node@26.6.11/node_modules/vite/dist/node/chunks/node.js:7323:26
+ ❯ TransformPluginContext.<anonymous> node_modules/.pnpm/vite@8.4.0_@types+node@26.6.11/node_modules/vite/dist/node/chunks/node.js:34813:27
+ ❯ EnvironmentPluginContainer.transform node_modules/.pnpm/vite@8.4.0_@types+node@26.6.11/node_modules/vite/dist/node/chunks/node.js:8764:51
+ ❯ loadAndTransform node_modules/.pnpm/vite@8.4.0_@types+node@26.6.11/node_modules/vite/dist/node/chunks/node.js:19302:26
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  no tests
+   Start at  10:47:28
+   Duration  396ms (worker 94%, environment 6%)

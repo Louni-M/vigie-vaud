@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { coucheIncidents } from './index.js';
+import { coucheIncidents, incidentOuvert, ouvrirIncident } from './index.js';
 
 const PAYERNE = { bfs: 5822, slug: 'payerne', nom: 'Payerne', hotel: [6.9396, 46.82146] };
 const CORCELLES = { bfs: 5813, slug: 'corcelles-pres-payerne', nom: 'Corcelles-près-Payerne', hotel: [6.96, 46.83] };
@@ -8,8 +8,14 @@ const INCIDENTS = {
 	'news-2': { id: 'news-2', titre: 'Escroqueries dans le canton', communes: [] }
 } as Record<string, { id: string; titre: string; communes: number[] }>;
 
+const lecture = vi.hoisted(() => ({ etat: { etat: 'chargement' } as { etat: string; incidents?: unknown[] } }));
+
 vi.mock('./donnees.svelte.js', () => ({
 	incidents: {
+		get etat() {
+			return lecture.etat;
+		},
+		charger: async () => [],
 		communes: new Map([
 			[5822, PAYERNE],
 			[5813, CORCELLES]
@@ -31,5 +37,50 @@ describe('couche Incidents : localiser un Incident de l’adresse', () => {
 		expect(await coucheIncidents.localiser!('news-2')).toBeNull();
 		expect(await coucheIncidents.localiser!('news-9')).toBeNull();
 		expect(await coucheIncidents.localiser!('../etat-sources')).toBeNull();
+	});
+});
+
+describe('couche Incidents au registre', () => {
+	it('porte son identifiant, sa source, sa clé d’élément, et n’est pas permanente', () => {
+		expect(coucheIncidents).toMatchObject({
+			id: 'incidents',
+			nom: 'Incidents',
+			sources: ['polcant-incidents'],
+			permanente: false,
+			cleElement: 'i'
+		});
+	});
+
+	it('a une rubrique cantonale, rangée après Trains, comptée en incidents', () => {
+		expect(coucheIncidents.rubriques).toHaveLength(1);
+		expect(coucheIncidents.rubriques![0]).toMatchObject({
+			id: 'incidents',
+			nom: 'Incidents',
+			rang: 38,
+			unite: { un: 'incident', plusieurs: 'incidents' },
+			portee: 'canton'
+		});
+	});
+
+	it('compte les Incidents lus, zéro sans fichier, « indisponible » après un échec, « chargement » avant', async () => {
+		const compter = await coucheIncidents.rubriques![0].compteur();
+		lecture.etat = { etat: 'chargement' };
+		expect(compter(null, [])).toEqual({ etat: 'chargement' });
+		lecture.etat = { etat: 'lu', incidents: [{}, {}, {}] };
+		expect(compter(null, [])).toEqual({ etat: 'nombre', nombre: 3 });
+		lecture.etat = { etat: 'absent' };
+		expect(compter(null, [])).toEqual({ etat: 'nombre', nombre: 0 });
+		lecture.etat = { etat: 'echec' };
+		expect(compter(null, [])).toEqual({ etat: 'indisponible' });
+	});
+
+	it('ouvre un Incident par le registre, et ne reconnaît que les siens comme ouverts', () => {
+		const ouvrir = vi.fn();
+		ouvrirIncident({ ouvrir }, 'news-1');
+		expect(ouvrir).toHaveBeenCalledWith({ couche: 'incidents', element: 'news-1' });
+		expect(incidentOuvert({ couche: 'incidents', element: 'news-1' })).toBe('news-1');
+		expect(incidentOuvert({ couche: 'incidents', element: '../x' })).toBeNull();
+		expect(incidentOuvert({ couche: 'trains', element: 'news-1' })).toBeNull();
+		expect(incidentOuvert(null)).toBeNull();
 	});
 });

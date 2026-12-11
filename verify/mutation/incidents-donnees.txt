@@ -1,0 +1,113 @@
+$ cd web && pnpm -s exec vitest run --project serveur src/lib/couches/incidents/donnees.test.ts
+mutate incidents-donnees
+files web/src/lib/couches/incidents/donnees.svelte.ts
+planted 77 edits, every one this command can make here.
+killed    60. The check failed on a planted defect.
+survived  17. The check passed with the defect in place.
+invalid   0. The edit left code that does not parse, so it was not run.
+score     60 of 77 caught of the defects that ran, 77.9%.
+
+survivors. Each is a defect the check did not notice.
+  web/src/lib/couches/incidents/donnees.svelte.ts:20  word: 'chargement' becomes 'absent'
+  web/src/lib/couches/incidents/donnees.svelte.ts:20  word: 'chargement' becomes 'echec'
+  web/src/lib/couches/incidents/donnees.svelte.ts:20  word: 'chargement' becomes 'lu'
+  web/src/lib/couches/incidents/donnees.svelte.ts:20  word: 'chargement' becomes 'no-cache'
+  web/src/lib/couches/incidents/donnees.svelte.ts:22  word: 'absent' becomes 'chargement'
+  web/src/lib/couches/incidents/donnees.svelte.ts:22  word: 'absent' becomes 'echec'
+  web/src/lib/couches/incidents/donnees.svelte.ts:22  word: 'absent' becomes 'lu'
+  web/src/lib/couches/incidents/donnees.svelte.ts:22  word: 'absent' becomes 'no-cache'
+  web/src/lib/couches/incidents/donnees.svelte.ts:23  word: 'echec' becomes 'chargement'
+  web/src/lib/couches/incidents/donnees.svelte.ts:23  word: 'echec' becomes 'absent'
+  web/src/lib/couches/incidents/donnees.svelte.ts:23  word: 'echec' becomes 'lu'
+  web/src/lib/couches/incidents/donnees.svelte.ts:23  word: 'echec' becomes 'no-cache'
+  web/src/lib/couches/incidents/donnees.svelte.ts:25  word: 'lu' becomes 'chargement'
+  web/src/lib/couches/incidents/donnees.svelte.ts:25  word: 'lu' becomes 'absent'
+  web/src/lib/couches/incidents/donnees.svelte.ts:25  word: 'lu' becomes 'echec'
+  web/src/lib/couches/incidents/donnees.svelte.ts:25  word: 'lu' becomes 'no-cache'
+  web/src/lib/couches/incidents/donnees.svelte.ts:53  condition: etat.etat === 'echec' becomes true
+
+next. Read each survivor: is it a gap in the check, or an edit that changes nothing? For a gap, add a case that fails with that defect in, then run this again. --min <percent> makes a lower score exit 1.
+
+What this cannot show. A survivor is a defect the check did not notice, or an edit that changes nothing a person could see (an equivalent defect). Only a reader can tell which.
+A count is about the defects planted and says nothing about the ones that were not.
+Edits are single and come from a fixed list, so a defect that needs two is not measured.
+The automatic edits read JavaScript and TypeScript. --edits takes a list of edits for any other language.
+
+every defect
+  killed    web/src/lib/couches/incidents/donnees.svelte.ts:15  number: 1 becomes 0. exit 1
+  survived  web/src/lib/couches/incidents/donnees.svelte.ts:20  word: 'chargement' becomes 'absent'
+  survived  web/src/lib/couches/incidents/donnees.svelte.ts:20  word: 'chargement' becomes 'echec'
+  survived  web/src/lib/couches/incidents/donnees.svelte.ts:20  word: 'chargement' becomes 'lu'
+  survived  web/src/lib/couches/incidents/donnees.svelte.ts:20  word: 'chargement' becomes 'no-cache'
+  survived  web/src/lib/couches/incidents/donnees.svelte.ts:22  word: 'absent' becomes 'chargement'
+  survived  web/src/lib/couches/incidents/donnees.svelte.ts:22  word: 'absent' becomes 'echec'
+  survived  web/src/lib/couches/incidents/donnees.svelte.ts:22  word: 'absent' becomes 'lu'
+  survived  web/src/lib/couches/incidents/donnees.svelte.ts:22  word: 'absent' becomes 'no-cache'
+  survived  web/src/lib/couches/incidents/donnees.svelte.ts:23  word: 'echec' becomes 'chargement'
+  survived  web/src/lib/couches/incidents/donnees.svelte.ts:23  word: 'echec' becomes 'absent'
+  survived  web/src/lib/couches/incidents/donnees.svelte.ts:23  word: 'echec' becomes 'lu'
+  survived  web/src/lib/couches/incidents/donnees.svelte.ts:23  word: 'echec' becomes 'no-cache'
+  survived  web/src/lib/couches/incidents/donnees.svelte.ts:25  word: 'lu' becomes 'chargement'
+  survived  web/src/lib/couches/incidents/donnees.svelte.ts:25  word: 'lu' becomes 'absent'
+  survived  web/src/lib/couches/incidents/donnees.svelte.ts:25  word: 'lu' becomes 'echec'
+  survived  web/src/lib/couches/incidents/donnees.svelte.ts:25  word: 'lu' becomes 'no-cache'
+  killed    web/src/lib/couches/incidents/donnees.svelte.ts:32  compare: < becomes <=. exit 1
+  killed    web/src/lib/couches/incidents/donnees.svelte.ts:32  compare: > becomes >=. exit 1
+  killed    web/src/lib/couches/incidents/donnees.svelte.ts:34  compare: < becomes <=. exit 1
+  killed    web/src/lib/couches/incidents/donnees.svelte.ts:34  compare: > becomes >=. exit 1
+  killed    web/src/lib/couches/incidents/donnees.svelte.ts:36  compare: < becomes <=. exit 1
+  killed    web/src/lib/couches/incidents/donnees.svelte.ts:36  compare: > becomes >=. exit 1
+  killed    web/src/lib/couches/incidents/donnees.svelte.ts:46  compare: < becomes <=. exit 1
+  killed    web/src/lib/couches/incidents/donnees.svelte.ts:46  compare: > becomes >=. exit 1
+  killed    web/src/lib/couches/incidents/donnees.svelte.ts:46  word: 'chargement' becomes 'absent'. exit 1
+  killed    web/src/lib/couches/incidents/donnees.svelte.ts:46  word: 'chargement' becomes 'echec'. exit 1
+  killed    web/src/lib/couches/incidents/donnees.svelte.ts:46  word: 'chargement' becomes 'lu'. exit 1
+  killed    web/src/lib/couches/incidents/donnees.svelte.ts:46  word: 'chargement' becomes 'no-cache'. exit 1
+  killed    web/src/lib/couches/incidents/donnees.svelte.ts:48  compare: < becomes <=. exit 1
+  killed    web/src/lib/couches/incidents/donnees.svelte.ts:48  compare: < becomes <=. exit 1
+  killed    web/src/lib/couches/incidents/donnees.svelte.ts:49  compare: < becomes <=. exit 1
+  killed    web/src/lib/couches/incidents/donnees.svelte.ts:49  compare: > becomes >=. exit 1
+  killed    web/src/lib/couches/incidents/donnees.svelte.ts:51  compare: < becomes <=. exit 1
+  killed    web/src/lib/couches/incidents/donnees.svelte.ts:51  compare: > becomes >=. exit 1
+  killed    web/src/lib/couches/incidents/donnees.svelte.ts:52  condition: enCours becomes true. exit 1
+  killed    web/src/lib/couches/incidents/donnees.svelte.ts:52  condition: enCours becomes false. exit 1
+  survived  web/src/lib/couches/incidents/donnees.svelte.ts:53  condition: etat.etat === 'echec' becomes true
+  killed    web/src/lib/couches/incidents/donnees.svelte.ts:53  condition: etat.etat === 'echec' becomes false. exit 1
+  killed    web/src/lib/couches/incidents/donnees.svelte.ts:53  compare: === becomes !==. exit 1
+  killed    web/src/lib/couches/incidents/donnees.svelte.ts:53  word: 'echec' becomes 'chargement'. exit 1
+  killed    web/src/lib/couches/incidents/donnees.svelte.ts:53  word: 'echec' becomes 'absent'. exit 1
+  killed    web/src/lib/couches/incidents/donnees.svelte.ts:53  word: 'echec' becomes 'lu'. exit 1
+  killed    web/src/lib/couches/incidents/donnees.svelte.ts:53  word: 'echec' becomes 'no-cache'. exit 1
+  killed    web/src/lib/couches/incidents/donnees.svelte.ts:53  word: 'chargement' becomes 'absent'. exit 1
+  killed    web/src/lib/couches/incidents/donnees.svelte.ts:53  word: 'chargement' becomes 'echec'. exit 1
+  killed    web/src/lib/couches/incidents/donnees.svelte.ts:53  word: 'chargement' becomes 'lu'. exit 1
+  killed    web/src/lib/couches/incidents/donnees.svelte.ts:53  word: 'chargement' becomes 'no-cache'. exit 1
+  killed    web/src/lib/couches/incidents/donnees.svelte.ts:55  compare: < becomes <=. exit 1
+  killed    web/src/lib/couches/incidents/donnees.svelte.ts:55  compare: > becomes >=. exit 1
+  killed    web/src/lib/couches/incidents/donnees.svelte.ts:56  word: 'no-cache' becomes 'chargement'. exit 1
+  killed    web/src/lib/couches/incidents/donnees.svelte.ts:56  word: 'no-cache' becomes 'absent'. exit 1
+  killed    web/src/lib/couches/incidents/donnees.svelte.ts:56  word: 'no-cache' becomes 'echec'. exit 1
+  killed    web/src/lib/couches/incidents/donnees.svelte.ts:56  word: 'no-cache' becomes 'lu'. exit 1
+  killed    web/src/lib/couches/incidents/donnees.svelte.ts:64  condition: fichier === null becomes true. exit 1
+  killed    web/src/lib/couches/incidents/donnees.svelte.ts:64  condition: fichier === null becomes false. exit 1
+  killed    web/src/lib/couches/incidents/donnees.svelte.ts:64  compare: === becomes !==. exit 1
+  killed    web/src/lib/couches/incidents/donnees.svelte.ts:65  word: 'absent' becomes 'chargement'. exit 1
+  killed    web/src/lib/couches/incidents/donnees.svelte.ts:65  word: 'absent' becomes 'echec'. exit 1
+  killed    web/src/lib/couches/incidents/donnees.svelte.ts:65  word: 'absent' becomes 'lu'. exit 1
+  killed    web/src/lib/couches/incidents/donnees.svelte.ts:65  word: 'absent' becomes 'no-cache'. exit 1
+  killed    web/src/lib/couches/incidents/donnees.svelte.ts:69  word: 'lu' becomes 'chargement'. exit 1
+  killed    web/src/lib/couches/incidents/donnees.svelte.ts:69  word: 'lu' becomes 'absent'. exit 1
+  killed    web/src/lib/couches/incidents/donnees.svelte.ts:69  word: 'lu' becomes 'echec'. exit 1
+  killed    web/src/lib/couches/incidents/donnees.svelte.ts:69  word: 'lu' becomes 'no-cache'. exit 1
+  killed    web/src/lib/couches/incidents/donnees.svelte.ts:74  word: 'echec' becomes 'chargement'. exit 1
+  killed    web/src/lib/couches/incidents/donnees.svelte.ts:74  word: 'echec' becomes 'absent'. exit 1
+  killed    web/src/lib/couches/incidents/donnees.svelte.ts:74  word: 'echec' becomes 'lu'. exit 1
+  killed    web/src/lib/couches/incidents/donnees.svelte.ts:74  word: 'echec' becomes 'no-cache'. exit 1
+  killed    web/src/lib/couches/incidents/donnees.svelte.ts:75  throw: delete throw e;. exit 1
+  killed    web/src/lib/couches/incidents/donnees.svelte.ts:75  throw: throw e; becomes return e;. exit 1
+  killed    web/src/lib/couches/incidents/donnees.svelte.ts:86  compare: === becomes !==. exit 1
+  killed    web/src/lib/couches/incidents/donnees.svelte.ts:86  word: 'lu' becomes 'chargement'. exit 1
+  killed    web/src/lib/couches/incidents/donnees.svelte.ts:86  word: 'lu' becomes 'absent'. exit 1
+  killed    web/src/lib/couches/incidents/donnees.svelte.ts:86  word: 'lu' becomes 'echec'. exit 1
+  killed    web/src/lib/couches/incidents/donnees.svelte.ts:86  word: 'lu' becomes 'no-cache'. exit 1
+  killed    web/src/lib/couches/incidents/donnees.svelte.ts:93  compare: === becomes !==. exit 1
