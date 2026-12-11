@@ -50,8 +50,8 @@ export const coucheIncidents: Couche<undefined> = {
 				return () => {
 					const e = incidents.etat;
 					if (e.etat === 'lu') return { etat: 'nombre', nombre: e.incidents.length };
-					if (e.etat === 'absent') return { etat: 'nombre', nombre: 0 };
-					return e.etat === 'echec' ? { etat: 'indisponible' } : { etat: 'chargement' };
+					// Avant le premier import, « aucun incident » serait faux : le nombre n'est pas connu.
+					return e.etat === 'chargement' ? { etat: 'chargement' } : { etat: 'indisponible' };
 				};
 			}
 		}

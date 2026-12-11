@@ -3,7 +3,8 @@
 	 * Carte de la couche Incidents : une marque par commune nommée par un communiqué de la police, posée sur son hôtel
 	 * de ville (le flux ne donne aucun lieu plus précis), qui porte leur nombre et prend la teinte de l'âge du plus
 	 * récent. Au survol, une bulle nomme la commune et son dernier communiqué ; un clic ouvre l'onglet Incidents de sa
-	 * fiche. Les hôtels de ville, dessinés au-dessus, s'estompent et cèdent le clic (`ctx.reclamer`). Fondu quand la
+	 * fiche, ou le communiqué lui-même quand il est seul. Sur un écran tactile, sans survol, un tap ouvre toujours le
+	 * dernier communiqué : son aperçu dit ce que la bulle dirait. Les hôtels de ville, dessinés au-dessus, s'estompent et cèdent le clic (`ctx.reclamer`). Fondu quand la
 	 * couche est dessinée ou cesse de l'être.
 	 */
 	import { onMount, untrack } from 'svelte';
@@ -14,7 +15,7 @@
 	import type { Commune } from '#lib/types.js';
 	import { incidents } from './donnees.svelte.js';
 	import { depuis, marques, type Age } from './incidents.js';
-	import { coucheIncidents } from './index.js';
+	import { coucheIncidents, ouvrirIncident } from './index.js';
 	import { diametre, image } from './marqueur.js';
 
 	let { ctx }: { ctx: Contexte<undefined> } = $props();
@@ -23,6 +24,8 @@
 	const avant = untrack(() => ctx.avant);
 	const SOURCE = 'incidents-communes';
 	const MARQUES = 'incidents-communes';
+	/** Un écran tactile, sans bulle au survol : le tap doit donner le communiqué. */
+	const sansSurvol = matchMedia('(hover: none)').matches;
 	const FONDU = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 350;
 	/** Les marques récentes passent devant les anciennes quand elles se touchent. */
 	const ORDRE: Record<Age, number> = { ancien: 1, mois: 2, semaine: 3 };
@@ -31,6 +34,7 @@
 		commune: Commune;
 		nombre: number;
 		age: Age;
+		id: string;
 		titre: string;
 		date: string;
 	}
@@ -40,7 +44,7 @@
 		const maintenant = Date.now();
 		return marques(incidents.incidents, maintenant).flatMap((m) => {
 			const commune = incidents.communes.get(m.bfs);
-			return commune ? { commune, nombre: m.nombre, age: m.age, titre: m.dernier.titre, date: m.dernier.date } : [];
+			return commune ? { commune, nombre: m.nombre, age: m.age, id: m.dernier.id, titre: m.dernier.titre, date: m.dernier.date } : [];
 		});
 	});
 
@@ -143,7 +147,8 @@
 			const p = pointSous([e.point.x, e.point.y]);
 			if (!p) return;
 			quitter();
-			ctx.ouvrir({ commune: p.commune.slug, onglet: coucheIncidents.id });
+			if (p.nombre === 1 || sansSurvol) ouvrirIncident(ctx, p.id);
+			else ctx.ouvrir({ commune: p.commune.slug, onglet: coucheIncidents.id });
 		}
 
 		ctx.reclamer((p) => pointSous(p) !== null);

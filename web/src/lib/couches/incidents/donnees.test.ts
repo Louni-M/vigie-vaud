@@ -55,6 +55,36 @@ describe('données de la couche Incidents', () => {
 		expect(await donnees.incident('a')).toBeNull();
 	});
 
+	it('saute un Incident mal formé ou au lien hors de vd.ch, et retire une commune inconnue', async () => {
+		const { donnees } = monde(200, {
+			...FICHIER,
+			incidents: [
+				incident('a', 1),
+				{ ...incident('sans-communes', 1), communes: undefined },
+				{ ...incident('lien', 1), lien: 'javascript:alert(1)' },
+				{ ...incident('ailleurs', 1), lien: 'https://example.org/news/1' },
+				{ ...incident('date', 1), date: 'hier' },
+				null,
+				{ ...incident('inconnue', 2), communes: [9999, 5822] },
+				{ ...incident('canton', 3), communes: [9999] }
+			]
+		});
+		const lus = await donnees.charger();
+		expect(lus.map((i) => [i.id, i.communes])).toEqual([
+			['a', [5822]],
+			['inconnue', [5822]],
+			['canton', []]
+		]);
+	});
+
+	it('dit « échec » d’un fichier sans liste, puis relit au prochain appel', async () => {
+		const { etat, donnees } = monde(200, { version: 1 });
+		await expect(donnees.charger()).rejects.toThrow();
+		expect(donnees.etat).toEqual({ etat: 'echec' });
+		etat.fichier = FICHIER;
+		expect((await donnees.charger()).map((i) => i.id)).toEqual(['a', 'b']);
+	});
+
 	it('dit « échec » sur une panne ou une autre version, puis relit au prochain appel', async () => {
 		const { etat, donnees } = monde(503);
 		await expect(donnees.charger()).rejects.toThrow();

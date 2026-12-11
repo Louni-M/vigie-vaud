@@ -62,14 +62,15 @@ describe('couche Incidents au registre', () => {
 		});
 	});
 
-	it('compte les Incidents lus, zéro sans fichier, « indisponible » après un échec, « chargement » avant', async () => {
+	it('compte les Incidents lus, « indisponible » sans fichier ou après un échec, « chargement » avant', async () => {
 		const compter = await coucheIncidents.rubriques![0].compteur();
 		lecture.etat = { etat: 'chargement' };
 		expect(compter(null, [])).toEqual({ etat: 'chargement' });
 		lecture.etat = { etat: 'lu', incidents: [{}, {}, {}] };
 		expect(compter(null, [])).toEqual({ etat: 'nombre', nombre: 3 });
+		// Avant le premier import du cron, « aucun incident pour tout le canton » serait faux.
 		lecture.etat = { etat: 'absent' };
-		expect(compter(null, [])).toEqual({ etat: 'nombre', nombre: 0 });
+		expect(compter(null, [])).toEqual({ etat: 'indisponible' });
 		lecture.etat = { etat: 'echec' };
 		expect(compter(null, [])).toEqual({ etat: 'indisponible' });
 	});

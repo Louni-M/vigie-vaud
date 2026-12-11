@@ -83,9 +83,10 @@ sommaire vient du rang que chaque couche donne à ses rubriques. Chaque couche a
   depuis le 17 novembre 2026. Rubrique ou onglet Trains ouvert, les Gares sont le sujet de la carte : les hôtels de
   ville s'estompent, et un clic près d'une Gare l'ouvre (`Contexte.reclamer`).
 - **Incidents** (`web/src/lib/couches/incidents/`) : les communiqués de la Police cantonale vaudoise des 90 derniers
-  jours, réduits à leur titre (masqué), leur date et leur lien, et rattachés aux communes que nomme leur titre
-  (ADR 0021). Voie d'accès Cron : `pipeline/incidents.py` lit le flux RSS de vd.ch à chaque passage et écrit
-  `incidents.json` ; les avis de disparition ne sont jamais écrits. Sur la carte, une marque par commune nommée,
+  jours, réduits à leur titre, leur date et leur lien, et rattachés aux communes que nomme leur titre (ADR 0021).
+  Voie d'accès Cron : `pipeline/incidents.py` lit le flux RSS de vd.ch à chaque passage, dans sa propre phase, et
+  écrit `incidents.json` ; les avis de disparition et les communiqués qui pourraient nommer une personne ne sont
+  jamais écrits. Sur la carte, une marque par commune nommée,
   posée sur son hôtel de ville, avec le nombre de ses Incidents et une teinte selon l'âge du plus récent ; ceux qui
   ne nomment aucune commune sont listés à part dans la rubrique.
 - **Hôtels de ville** (`web/src/lib/couches/hotels-de-ville/`) : un marqueur par commune, sur le siège de son

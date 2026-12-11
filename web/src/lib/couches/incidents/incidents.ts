@@ -18,9 +18,12 @@ export const AGES: readonly { age: Age; libelle: string }[] = [
 	{ age: 'ancien', libelle: `jusqu’à ${FENETRE_JOURS} jours` }
 ];
 
-/** L'âge d'un Incident publié à `date`, vu à `maintenant` (ms). Une date à venir (horloge en retard) est de la semaine. */
+/**
+ * L'âge d'un Incident publié à `date`, vu à `maintenant` (ms), en jours civils à Lausanne comme `depuis` : « il y a
+ * 7 jours » est de la semaine. Une date à venir (horloge en retard) est de la semaine.
+ */
 export function ageDe(date: string, maintenant: number): Age {
-	const jours = (maintenant - Date.parse(date)) / JOUR_MS;
+	const jours = joursDepuis(date, maintenant);
 	if (jours <= 7) return 'semaine';
 	if (jours <= 30) return 'mois';
 	return 'ancien';
@@ -91,9 +94,12 @@ const jourIso = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Zurich' });
 /** Le jour civil à Lausanne, compté en jours depuis 1970 : deux instants du même jour donnent le même nombre. */
 const jourCivil = (ms: number) => Date.parse(jourIso.format(ms)) / JOUR_MS;
 
+/** Les jours civils, à Lausanne, entre la publication et `maintenant`. */
+const joursDepuis = (date: string, maintenant: number) => Math.round(jourCivil(maintenant) - jourCivil(Date.parse(date)));
+
 /** « aujourd’hui », « hier », « il y a 5 jours », « il y a 3 semaines » : en jours civils, à l'heure de Lausanne. */
 export function depuis(date: string, maintenant: number): string {
-	const jours = Math.round(jourCivil(maintenant) - jourCivil(Date.parse(date)));
+	const jours = joursDepuis(date, maintenant);
 	if (jours <= 0) return 'aujourd’hui';
 	if (jours === 1) return 'hier';
 	if (jours < 14) return `il y a ${jours} jours`;

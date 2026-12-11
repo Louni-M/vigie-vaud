@@ -19,9 +19,22 @@ describe('ageDe', () => {
 	it('teinte la semaine, le mois, puis le reste de la fenêtre', () => {
 		expect(ageDe(incident('a', 0).date, MAINTENANT)).toBe('semaine');
 		expect(ageDe(incident('a', 7).date, MAINTENANT)).toBe('semaine');
-		expect(ageDe(incident('a', 7.01).date, MAINTENANT)).toBe('mois');
+		expect(ageDe(incident('a', 8).date, MAINTENANT)).toBe('mois');
 		expect(ageDe(incident('a', 30).date, MAINTENANT)).toBe('mois');
 		expect(ageDe(incident('a', 31).date, MAINTENANT)).toBe('ancien');
+	});
+	it('compte en jours civils, comme « il y a 7 jours » : la teinte et le texte disent la même chose', () => {
+		for (const jours of [6.9, 7.2, 7.4, 29.9, 30.3]) {
+			const date = incident('a', jours).date;
+			const n = Number(/(\d+)\sjours/.exec(depuis(date, MAINTENANT))?.[1] ?? Math.floor(jours));
+			expect(ageDe(date, MAINTENANT), `${jours} jours : ${depuis(date, MAINTENANT)}`).toBe(
+				n <= 7 ? 'semaine' : n <= 30 ? 'mois' : 'ancien'
+			);
+		}
+		// 7 jours et 2 heures, mais 7 jours civils : de la semaine, comme le dit « il y a 7 jours ».
+		const date = new Date(MAINTENANT - 7 * 86_400_000 - 2 * 3_600_000).toISOString();
+		expect(depuis(date, MAINTENANT)).toBe('il y a 7 jours');
+		expect(ageDe(date, MAINTENANT)).toBe('semaine');
 	});
 	it('une date à venir (horloge du visiteur en retard) est de la semaine', () => {
 		expect(ageDe(incident('a', -2).date, MAINTENANT)).toBe('semaine');

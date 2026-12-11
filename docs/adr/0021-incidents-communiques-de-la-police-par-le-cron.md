@@ -6,12 +6,24 @@ Elle porte le nombre de ses Incidents et prend une teinte selon l'âge du plus r
 Incidents ; la rubrique liste à part ceux qui ne nomment aucune commune.
 
 - **Voie Cron (ADR-0004).** Le flux `www.vd.ch/djes/polcant/flux.rss` n'envoie aucun en-tête CORS (mesuré le
-  11 décembre 2026) : le navigateur ne peut pas le lire. Le cron le lit à chaque passage
-  (`pipeline/incidents.py`, appelé par `passage` avant l'écriture de `etat-sources.json`) et écrit `incidents.json`
-  à la racine du dépôt de données.
+  11 décembre 2026) : le navigateur ne peut pas le lire. Le cron le lit à chaque passage, dans sa propre phase
+  après le commit des sondes (`pipeline/incidents.py`, appelé par `passage`), écrit `incidents.json` à la racine du
+  dépôt de données, réécrit l'état de la source dans `etat-sources.json` et committe les deux. Une erreur imprévue
+  de cette phase devient le motif de l'échec de la source (son type seul : un message peut citer un titre) et
+  n'arrête pas le passage.
 - **Titre, date, lien et communes, rien d'autre (ADR-0006).** Le texte du communiqué (`description`,
-  `content:encoded`) n'est ni gardé ni lu, même pour le rattachement. Le titre est masqué (ADR-0007) avant tout
-  usage.
+  `content:encoded`) n'est ni gardé ni lu, même pour le rattachement.
+- **Un communiqué qui peut nommer quelqu'un n'est jamais écrit, au lieu d'être masqué (ADR-0007).** Le lien vd.ch
+  finit par le titre de la première publication, et ne peut pas être raccourci (sans cette fin, vd.ch répond 404,
+  mesuré le 11 décembre 2026) : masquer le titre laisserait le nom dans le lien, donc dans le dépôt public et dans
+  la page. Sont écartés (`motif_d_ecart`) : un titre que le masquage changerait ; un titre qui a deux mots à
+  majuscule de suite qui ne sont ni une commune (actuelle ou ancienne, avec ou sans précision entre parenthèses),
+  ni un article suivi d'un nom (« La Côte »), ni une entité de `ENTITES` (« Via Sicura ») — « Jean Dupont »,
+  « DUPONT Jean », « J. Dupont », « Marie von Arx », entre guillemets ou non ; un lien dont la fin a un mot que le
+  titre n'a pas (la fin d'un ancien titre). Sur les 30 communiqués du 11 décembre 2026, ces règles n'en écartent
+  aucun en plus de l'avis de disparition. Limite connue : un nom de famille seul (« Décès de Dupont ») passe ; la
+  police ne titre pas ainsi dans le flux relevé, et un retrait le corrige. Le cron affiche les `guid` écartés et
+  leur motif, jamais leur titre.
 - **Rattachement par le titre seul (ADR-0016).** `rattacher(titre, "titre")`, avec les contextes exclus de toutes
   les sources. Sur les 30 communiqués du flux relevé le 11 décembre 2026, 16 sont rattachés, sans aucune commune
   fausse (jeu annoté dans `pipeline/tests/test_incidents.py`). Le texte aurait rattaché Lausanne par « Lausanne
@@ -20,25 +32,29 @@ Incidents ; la rubrique liste à part ceux qui ne nomment aucune commune.
 - **Les avis de disparition ne sont jamais écrits.** Ils nomment une personne sans civilité, que le masquage ne
   voit pas, et l'historique du dépôt de données est public et permanent (ADR-0005, ADR-0007). La règle est fixe
   (ADR-0003) : le lien (`avis-de-disparition`, `disparu`, `avis-de-recherche`, `personne-recherchee`,
-  `recherche-de-personne`) ou le titre lu plié (disparition, disparu·e·s, avis de recherche, personne recherchée,
-  recherche de personne). Le flux du 11 décembre 2026 en avait un, titré « APPEL A TEMOIN » et reconnu par son
-  lien. Un avis déjà présent dans le fichier en sort au passage suivant. Un appel à témoins d'accident reste un
-  Incident.
+  `recherche-de-personne`, `fugue`, `retrouve`, `manquant`, `avez-vous-vu`, `sans-nouvelles`, `donne-de-nouvelles`)
+  ou le titre lu plié (disparition, disparu·e·s, avis de recherche, personne recherchée, recherche de personne,
+  fugue, fugueur·se, retrouvé·e, manquant·e, porté·e manquant·e, avez-vous vu, sans nouvelles, (plus) donné de
+  nouvelles). Le flux du 11 décembre 2026 en avait un, titré « APPEL A TEMOIN » et reconnu par son lien. Un avis
+  déjà présent dans le fichier en sort au passage suivant. Un appel à témoins d'accident reste un Incident.
 - **Retraits et corrections, comme pour les Objets (élargit l'ADR-0007, écrit « pour tous les conseils »).** Un
-  Incident a la clé `polcant/<guid>` dans `retraits.json` et `corrections.json`. Un retrait de `titre` remplace le
-  titre (masqué à son tour) ; une correction retire ou ajoute des communes. Les deux sont réappliqués à chaque
-  passage, après la lecture du flux, qui redonne le titre d'origine tant que le communiqué y est : un nom retiré ne
-  revient pas. Les communes sont recalculées à chaque passage depuis le titre gardé, puis corrigées : une correction
-  retirée du fichier se défait au passage suivant. Un `retraits.json` ou un `corrections.json` invalide arrête
-  l'import des Incidents sans toucher au fichier, comme celui des conseils. Un retrait d'Incident d'une autre cible
-  que `titre` est sans effet, et l'issue `retrait-sans-effet` le liste.
+  Incident a la clé `polcant/<guid>` dans `retraits.json` et `corrections.json`. Un retrait, quelle que soit sa
+  cible, retire l'Incident du fichier (remplacer le titre laisserait le nom dans le lien) ; une correction retire ou
+  ajoute des communes, parmi celles que le site connaît. Les deux sont réappliqués à chaque passage, après la
+  lecture du flux, qui redonne le communiqué tant qu'il y est : un Incident retiré ne revient pas. Les communes sont
+  recalculées à chaque passage depuis le titre, puis corrigées : une correction retirée du fichier se défait au
+  passage suivant. Un `retraits.json` ou un `corrections.json` invalide arrête l'import des Incidents sans toucher au
+  fichier, comme celui des conseils.
 - **Conservation : 90 jours (complète l'ADR-0008, muet sur les incidents).** `incidents.json` garde les Incidents
   publiés depuis 90 jours, du plus récent au plus ancien ; l'historique git du dépôt de données garde les autres.
   Le flux ne donne que ses 30 derniers communiqués (environ dix semaines), sans pagination : un Incident sorti du
-  flux reste dans le fichier jusqu'à la fin de sa fenêtre. Le site applique aussi la fenêtre à l'heure du visiteur,
-  au cas où le cron s'arrêterait.
-- **Le fichier n'est réécrit que si la liste change.** Un flux injoignable, illisible ou sans aucun communiqué
-  lisible ne le touche pas et compte un échec de la source `polcant-incidents` dans `etat-sources.json`. Deux échecs
+  flux par le bas reste dans le fichier jusqu'à la fin de sa fenêtre. Un Incident plus récent que le plus ancien
+  communiqué du flux et absent du flux (élément illisible compris) a été retiré par la police : il sort du fichier
+  au passage suivant. Un communiqué daté de plus d'un jour dans le futur n'est pas lu. Le site applique aussi la
+  fenêtre à l'heure du visiteur, au cas où le cron s'arrêterait.
+- **Le fichier n'est réécrit que si la liste change.** Un flux injoignable, illisible, plus lourd que 2 Mo (la
+  lecture s'arrête en cours) ou sans aucun communiqué lisible, ou un `incidents.json` existant mais illisible (tronqué,
+  autre version : l'écraser perdrait ce qui est sorti du flux), ne le touche pas et compte un échec de la source `polcant-incidents` dans `etat-sources.json`. Deux échecs
   de suite la passent en panne et ouvrent son issue `panne-source`, comme une source sondée. Le badge de fraîcheur
   (« mis à jour il y a … · Police cantonale ») donne `dernier_succes` de cet état.
 
@@ -52,11 +68,17 @@ Incidents ; la rubrique liste à part ceux qui ne nomment aucune commune.
   (404), la couche dit que les communiqués n'ont pas encore été importés, et les autres couches ne changent pas.
 - Un communiqué qui ne nomme qu'un hameau reste sans commune, sauf correction écrite à la main dans
   `corrections.json` (« Les Plans-sur-Bex » → Bex).
+- Un communiqué au titre qui nomme une personne manque à la couche, même quand la police l'a nommée volontairement :
+  un faux positif coûte un communiqué, un faux négatif resterait dans l'historique public.
+- Le site vérifie la forme de chaque Incident et ne rend que les liens vers `https://www.vd.ch/` ; une commune qu'il
+  ne connaît pas est retirée de l'Incident.
 
 ## Considered Options
 
 - **Lire le texte du communiqué pour le rattachement** : plus de communes trouvées, mais des erreurs (« Lausanne
   Hockey Club », « domicilié à … »), et un texte qui nomme parfois des personnes.
+- **Masquer le nom dans le titre et garder le communiqué** : le nom resterait dans le lien, que vd.ch ne sert pas
+  sans sa fin.
 - **Garder les avis de disparition, masqués** : le nom suit souvent « Disparition de », sans civilité, et le
   masquage ne le voit pas. Un avis expire quand la personne est retrouvée ; l'archive, elle, ne l'oublierait pas.
 - **Tout l'historique, sans fenêtre** : les communiqués portent sur des personnes, même sans les nommer. L'historique

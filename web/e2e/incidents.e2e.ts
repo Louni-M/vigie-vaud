@@ -51,7 +51,7 @@ test.describe('sur bureau', { tag: '@bureau' }, () => {
 		await expect(page.getByText(/Aucun communiqué de la police ne nomme Aigle ces 90\s*derniers jours\./)).toBeVisible();
 	});
 
-	test('un clic sur la marque de Payerne ouvre l’onglet Incidents de sa fiche', async ({ page }) => {
+	test('un clic sur la marque de Payerne ouvre l’onglet Incidents de sa fiche', { tag: '@bureau' }, async ({ page }) => {
 		await arriver(page, '/?volet=incidents&vue=46.82146,6.93960,11.00');
 		await expect(async () => {
 			await page.mouse.click(...(await centreDeLaCarte(page)));
@@ -61,6 +61,14 @@ test.describe('sur bureau', { tag: '@bureau' }, () => {
 		await expect(page.locator('#panneau-incidents').getByRole('heading', { name: /2\s*communiqués/ })).toBeVisible();
 	});
 
+	test('un clic sur la marque d’une commune nommée par un seul communiqué ouvre ce communiqué', async ({ page }) => {
+		await arriver(page, '/?volet=incidents&vue=46.52179,6.63293,11.00');
+		await expect(async () => {
+			await page.mouse.click(...(await centreDeLaCarte(page)));
+			await expect(page).toHaveURL(/[?&]i=news-90000/, { timeout: 1000 });
+		}).toPass();
+	});
+
 	test('sans incidents.json (cron jamais passé), la couche le dit et les autres couches restent', async ({ page, reseau }) => {
 		reseau.depot.poser('incidents.json', undefined);
 		await arriver(page, '/?volet=incidents');
@@ -68,7 +76,8 @@ test.describe('sur bureau', { tag: '@bureau' }, () => {
 
 		await arriver(page, '/');
 		const sommaire = page.getByRole('region', { name: 'Ce que montre Vigie Vaud' });
-		await expect(sommaire.getByRole('link', { name: /^Incidents.*Aucun incident/s })).toBeVisible();
+		// Avant le premier import, « aucun incident pour tout le canton » serait faux : le nombre est indisponible.
+		await expect(sommaire.getByRole('link', { name: /^Incidents.*Nombre indisponible/s })).toBeVisible();
 		await expect(sommaire.getByRole('link', { name: /^Trains.*gares?/s })).toBeVisible();
 	});
 
@@ -87,12 +96,28 @@ test.describe('sur bureau', { tag: '@bureau' }, () => {
 		await expect(volet.getByText(/n’ont pas pu être chargés/)).toBeVisible();
 
 		reseau.depot.panne(null);
-		await volet.getByRole('button', { name: 'Réessayer' }).click();
-		await expect(volet.getByRole('link', { name: /Accident de la circulation à Payerne/ })).toBeVisible();
+		// La carte, montée quand son fond est prêt, peut relire le fichier d'elle-même avant le clic : le bouton
+		// n'est alors plus là. Le rétablissement par « Réessayer » seul est vérifié par donnees.test.ts.
+		const reessayer = volet.getByRole('button', { name: 'Réessayer' });
+		await expect(async () => {
+			if (await reessayer.isVisible()) await reessayer.click();
+			await expect(volet.getByRole('link', { name: /Accident de la circulation à Payerne/ })).toBeVisible({ timeout: 1000 });
+		}).toPass();
 	});
 });
 
 test.describe('sur téléphone', { tag: '@telephone' }, () => {
+	test('un tap sur la marque de Payerne donne son dernier communiqué et combien la nomment', async ({ page }) => {
+		await arriver(page, '/?volet=incidents&affichage=carte&vue=46.82146,6.93960,11.00');
+		await expect(async () => {
+			await page.mouse.click(...(await centreDeLaCarte(page)));
+			await expect(page).toHaveURL(/[?&]i=news-90003/, { timeout: 1000 });
+		}).toPass();
+		const apercu = page.getByRole('button', { name: /Accident de la circulation à Payerne/ });
+		await expect(apercu).toContainText(/2\s*communiqués nomment Payerne/);
+		await expect(apercu).toContainText(/publié après coup/);
+	});
+
 	test('un Incident ouvert montre son titre dans l’aperçu, puis sa fiche', async ({ page }) => {
 		await arriver(page, '/commune/payerne?i=news-90003&affichage=carte');
 		const apercu = page.getByRole('button', { name: /Accident de la circulation à Payerne/ });
