@@ -81,9 +81,18 @@
 	dans le communiqué. Publié après coup&nbsp;: rien n’y est en direct.
 	<a href="{resolve('/a-propos')}#incidents">Ce que la couche ne dit pas</a>
 </p>
-<BadgeFraicheur source={source('polcant-incidents')} />
+<!-- Là où la fiche commune montre déjà la ligne des badges de l'onglet (un grand écran), le badge n'est pas répété. -->
+<p class="fraicheur"><BadgeFraicheur source={source('polcant-incidents')} /></p>
 
 <style>
+	.fraicheur {
+		margin: 0;
+	}
+	@media (min-width: 1101px) and (min-height: 501px) {
+		.fraicheur {
+			display: none;
+		}
+	}
 	.tete {
 		margin: 4px 0 10px;
 	}

@@ -16,6 +16,8 @@ test.describe('sur bureau', { tag: '@bureau' }, () => {
 
 		const volet = page.getByRole('region', { name: 'Incidents' });
 		await expect(volet.getByText(/communiqués, pour tout le canton, ces 90\s*derniers jours/)).toBeVisible();
+		// Ce qui n'est pas repris est compté, jamais tu.
+		await expect(volet.getByText(/Sur les 6\s*derniers communiqués du flux, 1\s*n’est pas repris/)).toBeVisible();
 		await expect(volet.getByRole('link', { name: /Accident de la circulation à Payerne/ })).toBeVisible();
 		await expect(volet.getByRole('heading', { name: /Sans commune nommée/ })).toBeVisible();
 		const canton = volet.getByRole('link', { name: /Escroqueries : plusieurs interpellations/ });
@@ -60,6 +62,18 @@ test.describe('sur bureau', { tag: '@bureau' }, () => {
 		await expect(page.getByRole('tab', { name: /^Incidents/, selected: true })).toBeVisible();
 		await expect(page.locator('#panneau-incidents').getByRole('heading', { name: /2\s*communiqués/ })).toBeVisible();
 	});
+
+	for (const largeur of [1024, 1280, 1920])
+		test(`à ${largeur} px, l’onglet choisi d’une fiche commune est dans la barre, et chaque nom en entier`, async ({ page }) => {
+			await page.setViewportSize({ width: largeur, height: 800 });
+			await arriver(page, '/commune/lausanne?onglet=incidents');
+			const barre = await page.getByRole('tablist', { name: 'Sujets de la fiche' }).boundingBox();
+			for (const nom of ['Permis de construire', 'Conseils communaux', 'Routes', 'Trains', 'Incidents']) {
+				const onglet = await page.getByRole('tab', { name: nom }).boundingBox();
+				expect(onglet!.x, nom).toBeGreaterThanOrEqual(barre!.x - 0.5);
+				expect(onglet!.x + onglet!.width, nom).toBeLessThanOrEqual(barre!.x + barre!.width + 0.5);
+			}
+		});
 
 	test('un clic sur la marque d’une commune nommée par un seul communiqué ouvre ce communiqué', async ({ page }) => {
 		await arriver(page, '/?volet=incidents&vue=46.52179,6.63293,11.00');
@@ -141,6 +155,22 @@ test.describe('sur téléphone', { tag: '@telephone' }, () => {
 		await expect(bandeau).toContainText(/\d+\s*communiqués, pour tout le canton/);
 		await expect(bandeau).toContainText('publiés après coup');
 		await expect(bandeau.getByRole('list', { name: 'Teinte des marques' }).getByRole('listitem')).toHaveCount(3);
+	});
+
+	test('dans la vue Sujets, le bandeau ne couvre pas la tête du volet : « Tous les sujets » prend le doigt', async ({ page }) => {
+		await arriver(page, '/?volet=incidents');
+		await expect(page.getByRole('region', { name: 'Sur la carte' })).toHaveCount(0);
+		const retour = await page.getByText('Tous les sujets').boundingBox();
+		await page.touchscreen.tap(retour!.x + retour!.width / 2, retour!.y + retour!.height / 2);
+		await expect(page).not.toHaveURL(/volet=incidents/);
+	});
+
+	test('l’onglet choisi d’une fiche commune reste en vue dans la barre qui défile', async ({ page }) => {
+		await arriver(page, '/commune/lausanne?onglet=incidents&affichage=fiche');
+		const barre = await page.getByRole('tablist', { name: 'Sujets de la fiche' }).boundingBox();
+		const onglet = await page.getByRole('tab', { name: 'Incidents' }).boundingBox();
+		expect(onglet!.x).toBeGreaterThanOrEqual(barre!.x - 0.5);
+		expect(onglet!.x + onglet!.width).toBeLessThanOrEqual(barre!.x + barre!.width + 0.5);
 	});
 
 	test('sans incidents.json, ou injoignable, le bandeau de la carte le dit', async ({ page, reseau }) => {

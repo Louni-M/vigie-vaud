@@ -39,13 +39,23 @@ describe('données de la couche Incidents', () => {
 		expect(donnees.incidents).toEqual([]);
 		const lus = await donnees.charger();
 		expect(lus.map((i) => i.id)).toEqual(['a', 'b']);
-		expect(donnees.etat).toEqual({ etat: 'lu', incidents: lus, genere: FICHIER.genere });
+		// Un fichier écrit avant que le cron compte les communiqués lus et non repris : 0 et 0.
+		expect(donnees.etat).toEqual({ etat: 'lu', incidents: lus, genere: FICHIER.genere, lus: 0, nonRepris: 0 });
 		expect(donnees.incidents).toBe(lus);
 		expect(donnees.communes.get(5822)?.slug).toBe('payerne');
 		await donnees.charger();
 		expect(await donnees.incident('b')).toMatchObject({ id: 'b' });
 		expect(await donnees.incident('c')).toBeNull();
 		expect(etat.lectures).toBe(1);
+	});
+
+	it('lit combien de communiqués le cron a lus et n’a pas repris, et ignore un nombre faux', async () => {
+		const { donnees } = monde(200, { ...FICHIER, lus: 30, non_repris: 2 });
+		await donnees.charger();
+		expect(donnees.etat).toMatchObject({ lus: 30, nonRepris: 2 });
+		const faux = monde(200, { ...FICHIER, lus: '30', non_repris: -1 }).donnees;
+		await faux.charger();
+		expect(faux.etat).toMatchObject({ lus: 0, nonRepris: 0 });
 	});
 
 	it('dit « absent » sans erreur quand le cron n’a jamais écrit le fichier (404)', async () => {

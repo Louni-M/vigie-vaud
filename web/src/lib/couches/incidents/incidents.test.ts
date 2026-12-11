@@ -96,6 +96,10 @@ describe('dansLaFenetre', () => {
 		const lus = [incident('vieux', 91), incident('b', 3), incident('limite', 90), incident('a', 1)];
 		expect(dansLaFenetre(lus, MAINTENANT).map((i) => i.id)).toEqual(['a', 'b', 'limite']);
 	});
+	it('laisse un Incident daté de plus d’un jour à venir, comme le cron', () => {
+		const lus = [incident('apres-demain', -2), incident('dans-un-jour', -1), incident('a', 1)];
+		expect(dansLaFenetre(lus, MAINTENANT).map((i) => i.id)).toEqual(['dans-un-jour', 'a']);
+	});
 	it('départage deux Incidents de la même heure par identifiant, du plus grand au plus petit', () => {
 		// Chaque ordre d'arrivée de quatre Incidents de la même heure : le tri ne dépend pas de l'ordre reçu.
 		const ids = ['news-1', 'news-2', 'news-3', 'news-4'];

@@ -43,8 +43,12 @@ export type EtatIncidents =
 	/** Le cron n'a encore jamais écrit le fichier (404). */
 	| { etat: 'absent' }
 	| { etat: 'echec' }
-	/** Les Incidents de la fenêtre, du plus récent au plus ancien, et l'heure du passage qui les a écrits. */
-	| { etat: 'lu'; incidents: Incident[]; genere: string };
+	/**
+	 * Les Incidents de la fenêtre, du plus récent au plus ancien, et l'heure du passage qui les a écrits ; `lus` et
+	 * `nonRepris` : combien de communiqués ce passage a lus dans le flux, et combien il n'a pas repris parce qu'ils
+	 * pourraient nommer quelqu'un (0 et 0 dans un fichier écrit avant que le cron les compte).
+	 */
+	| { etat: 'lu'; incidents: Incident[]; genere: string; lus: number; nonRepris: number };
 
 export interface DonneesIncidents {
 	readonly etat: EtatIncidents;
@@ -94,7 +98,8 @@ export function creerDonneesIncidents({ fetch: f, donnees = DONNEES, maintenant 
 					.map((i) => ({ ...i, communes: i.communes.filter((bfs) => index.has(bfs)) }));
 				const incidents = dansLaFenetre(lus, maintenant());
 				communes = index;
-				etat = { etat: 'lu', incidents, genere: fichier.genere };
+				const nombre = (n: unknown) => (Number.isInteger(n) && (n as number) >= 0 ? (n as number) : 0);
+				etat = { etat: 'lu', incidents, genere: fichier.genere, lus: nombre(fichier.lus), nonRepris: nombre(fichier.non_repris) };
 				return incidents;
 			})
 			.catch((e: unknown) => {

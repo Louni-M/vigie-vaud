@@ -299,7 +299,9 @@
 					Les avis de disparition, de recherche de personne et de fugue ne sont jamais repris&nbsp;: ils nomment une
 					personne, et l’historique des données de Vigie Vaud est public et permanent. Ils restent sur vd.ch, où la
 					police les retire quand la personne est retrouvée. Un communiqué dont le titre pourrait nommer quelqu’un
-					n’est pas repris non plus.
+					n’est pas repris non plus, même quand c’est une erreur de la règle (un nom d’événement qu’elle ne connaît
+					pas)&nbsp;: elle préfère perdre un communiqué que publier un nom. La liste des Incidents dit combien de
+					communiqués récents ne sont pas repris.
 				</p>
 			</section>
 

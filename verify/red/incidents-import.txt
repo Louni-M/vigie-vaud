@@ -1,36 +1,54 @@
 # made by 100x verify mutate
 # command: cd pipeline && uv run pytest -q -x tests/test_incidents.py tests/test_incidents_proprietes.py tests/test_retraits.py tests/test_cron.py
-# defect: pipeline/incidents.py:152 edit: règle du lien retirée : un avis reconnu par son seul lien entre
+# defect: pipeline/incidents.py:253 edit: la ponctuation ne coupe plus les groupes de mots
 # exit: 1
-# digest: d96cdd691872f335
-FAIL  incidents-import. a planted defect made the check fail at pipeline/incidents.py:152: edit: règle du lien retirée : un avis reconnu par son seul lien entre (exit 1)
-.......F
+# digest: 3b1ca30a6967d481
+FAIL  incidents-import. a planted defect made the check fail at pipeline/incidents.py:253: edit: la ponctuation ne coupe plus les groupes de mots (exit 1)
+........................................F
 ================================== FAILURES ===================================
-_ test_un_avis_de_disparition_ou_de_recherche_est_reconnu[APPEL A TEMOIN-https://www.vd.ch/actualites/actualite/news/26858-avis-de-disparition] _
+_ test_une_commune_un_lieu_ou_une_entite_ne_passent_pas_pour_un_nom[Accident \xe0 Villars-sur-Ollon \u2013 Appel \xe0 t\xe9moins] _
 
-titre = 'APPEL A TEMOIN'
-lien = 'https://www.vd.ch/actualites/actualite/news/26858-avis-de-disparition'
+titre = 'Accident � Villars-sur-Ollon � Appel � t�moins'
 
     @pytest.mark.parametrize(
-        ("titre", "lien"),
+        "titre",
         [
-            ("APPEL A TEMOIN", "https://www.vd.ch/actualites/actualite/news/26858-avis-de-disparition"),
-            ("Disparition de Paul Exemple, 15 ans", None),
-            ("Jeune femme disparue � Payerne", None),
-            ("Personne disparue depuis lundi", None),
-            ("Avis de recherche : Paul Exemple", None),
-            ("Personne recherch�e � Moudon", None),
-            ("DISPARITION INQUI�TANTE", None),
-            ("Appel � t�moins", "https://www.vd.ch/actualites/actualite/news/1-recherche-de-personne"),
+            "Ville de Lausanne : manifestation",
+            "Lausanne Marathon 2026",
+            "Cambriolages sur La C�te",
+            "� Via Sicura � : d�lit � Savigny",
+            "Les Plans-sur-Bex : chute en montagne",
+            "Accident mortel � Saint-Saphorin (Lavaux)",
+            # La ponctuation s�pare deux groupes de mots (tour 3 du juge).
+            "Accident � Villars-sur-Ollon � Appel � t�moins",
+            "Accident sur la A9 : Deux bless�s",
+            "Autoroute A1 : accident entre Morges et Aubonne",
+            # Des entit�s connues, et un mot � chiffre (une route) qui n'est pas un nom.
+            "Noyade dans le Lac L�man � Vevey",
+            "Montreux Jazz Festival : bilan s�curitaire",
+            "Pal�o Festival Nyon : bilan",
+            "Tour de Romandie : restrictions de circulation",
+            "F�te des Vignerons : dispositif de s�curit�",
+            "Giron des Jeunesses � Savigny : bilan",
+            "Black Friday : attention aux arnaques",
+            "March�s de No�l : dispositif de s�curit�",
+            # � Retrouv� � apr�s une chose ou un animal n'est pas un avis.
+            "Voiture vol�e retrouv�e � Nyon",
+            "Un Grand T�tras retrouv� bless� � Bassins",
+            # Le lien que vd.ch tire d'un titre � � � � ou � apostrophe.
+            "Incendie � Ch�teau-d'�x",
+            # Une commune suivie d'un nombre d'ann�es n'est pas un nom suivi d'un �ge.
+            "Morges, 10 ans de pr�vention routi�re",
         ],
     )
-    def test_un_avis_de_disparition_ou_de_recherche_est_reconnu(titre, lien):
->       assert est_avis_de_disparition(titre, lien or "https://www.vd.ch/actualites/actualite/news/1-x")
-E       AssertionError: assert False
-E        +  where False = est_avis_de_disparition('APPEL A TEMOIN', ('https://www.vd.ch/actualites/actualite/news/26858-avis-de-disparition'))
+    def test_une_commune_un_lieu_ou_une_entite_ne_passent_pas_pour_un_nom(titre):
+>       assert motif_d_ecart(titre, lien_de("news-1", titre)) is None
+E       AssertionError: assert 'nom' is None
+E        +  where 'nom' = motif_d_ecart('Accident � Villars-sur-Ollon � Appel � t�moins', 'https://www.vd.ch/actualites/actualite/news/1-accident-a-villars-sur-ollon-appel-a-temoins')
+E        +    where 'https://www.vd.ch/actualites/actualite/news/1-accident-a-villars-sur-ollon-appel-a-temoins' = lien_de('news-1', 'Accident � Villars-sur-Ollon � Appel � t�moins')
 
-tests\test_incidents.py:167: AssertionError
+tests\test_incidents.py:259: AssertionError
 =========================== short test summary info ===========================
-FAILED tests/test_incidents.py::test_un_avis_de_disparition_ou_de_recherche_est_reconnu[APPEL A TEMOIN-https://www.vd.ch/actualites/actualite/news/26858-avis-de-disparition]
+FAILED tests/test_incidents.py::test_une_commune_un_lieu_ou_une_entite_ne_passent_pas_pour_un_nom[Accident \xe0 Villars-sur-Ollon \u2013 Appel \xe0 t\xe9moins]
 !!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!
-1 failed, 7 passed in 1.09s
+1 failed, 40 passed in 1.50s

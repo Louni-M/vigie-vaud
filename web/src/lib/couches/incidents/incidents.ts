@@ -29,11 +29,15 @@ export function ageDe(date: string, maintenant: number): Age {
 	return 'ancien';
 }
 
-/** Les Incidents de la fenêtre à `maintenant`, du plus récent au plus ancien (à égalité, par identifiant). */
+/**
+ * Les Incidents de la fenêtre à `maintenant`, du plus récent au plus ancien (à égalité, par identifiant). Un Incident
+ * daté de plus d'un jour à venir n'y est pas : le cron le refuse, un fichier qui en aurait un est faux.
+ */
 export function dansLaFenetre(incidents: readonly Incident[], maintenant: number): Incident[] {
 	const limite = maintenant - FENETRE_JOURS * JOUR_MS;
+	const futur = maintenant + JOUR_MS;
 	return incidents
-		.filter((i) => Date.parse(i.date) >= limite)
+		.filter((i) => Date.parse(i.date) >= limite && Date.parse(i.date) <= futur)
 		.sort((a, b) => Date.parse(b.date) - Date.parse(a.date) || (a.id < b.id ? 1 : a.id > b.id ? -1 : 0));
 }
 

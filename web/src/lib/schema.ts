@@ -190,6 +190,14 @@ export interface FichierIncidents {
 	 */
 	genere: string;
 	incidents: Incident[];
+	/**
+	 * Le nombre de communiqués lisibles du flux au dernier passage qui l'a lu ; 0 avant le premier.
+	 */
+	lus?: number;
+	/**
+	 * Parmi eux, ceux qui ne sont pas repris parce qu'ils pourraient nommer quelqu'un (avis de disparition, nom probable, lien qui ne suit pas le titre) : le site le dit, une omission n'est jamais muette.
+	 */
+	non_repris?: number;
 }
 /**
  * Un Incident : un communiqué de la police cantonale vaudoise, réduit à son titre, sa date, son lien et les

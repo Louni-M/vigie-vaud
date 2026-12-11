@@ -63,16 +63,16 @@
 		if (avecFiche) registre.onglet = avecFiche.id;
 	});
 
-	// La barre défile de côté quand les noms n'y tiennent pas : l'onglet choisi y reste en vue (« Incidents », le
-	// cinquième, sur un téléphone).
+	// La barre défile de côté quand les noms n'y tiennent pas (un petit téléphone) : l'onglet choisi y reste en vue.
+	// La barre est positionnée : `offsetLeft` d'un onglet s'y compte déjà depuis son bord.
 	$effect(() => {
 		if (!courant) return;
 		const b = document.getElementById(`onglet-${courant.id}`);
 		const barre = b?.parentElement;
 		if (!b || !barre || barre.scrollWidth <= barre.clientWidth) return;
-		const gauche = b.offsetLeft - barre.offsetLeft;
+		const gauche = b.offsetLeft;
 		if (gauche < barre.scrollLeft || gauche + b.offsetWidth > barre.scrollLeft + barre.clientWidth)
-			barre.scrollLeft = gauche - (barre.clientWidth - b.offsetWidth) / 2;
+			barre.scrollLeft = Math.max(0, gauche - (barre.clientWidth - b.offsetWidth) / 2);
 	});
 
 	/** Défilement de l'onglet quand l'élément s'ouvre, rétabli quand il se ferme. */
@@ -248,24 +248,34 @@
 		background: var(--color-paper-2);
 		color: var(--color-ink);
 	}
+	/* Quand la barre défile, une ombre au bord dit qu'il y a d'autres onglets de ce côté : le fond couleur papier,
+	   attaché au contenu (`local`), la recouvre quand on est au bout. */
 	.onglets {
 		position: relative;
 		display: flex;
-		padding: 0 10px;
+		padding: 0 6px;
 		border-bottom: 1px solid var(--color-rule);
 		overflow-x: auto;
+		scrollbar-width: none;
+		background:
+			linear-gradient(to right, var(--color-paper) 40%, transparent) left / 28px 100% local no-repeat,
+			linear-gradient(to left, var(--color-paper) 40%, transparent) right / 28px 100% local no-repeat,
+			linear-gradient(to right, rgb(0 0 0 / 0.16), transparent) left / 14px 100% scroll no-repeat,
+			linear-gradient(to left, rgb(0 0 0 / 0.16), transparent) right / 14px 100% scroll no-repeat,
+			var(--color-paper);
 	}
-	/* Les onglets se partagent la largeur de la fiche, chacun sur une ligne ; quand ils n'y tiennent pas (cinq sujets
-	   sur un téléphone), la barre défile de côté plutôt que de couper un nom. */
+	/* Les onglets se partagent la largeur de la fiche ; un nom long passe à la ligne entre deux mots, jamais au milieu
+	   d'un mot (chaque onglet garde la largeur de son plus long mot). Quand même cela n'y tient pas (un petit
+	   téléphone), la barre défile de côté. */
 	.onglets button {
-		flex: 1 0 auto;
-		white-space: nowrap;
+		flex: 1 1 auto;
+		min-width: min-content;
 		display: flex;
 		flex-direction: column;
 		align-items: flex-start;
 		text-align: left;
 		gap: 1px;
-		padding: 8px 10px 6px;
+		padding: 8px 7px 6px;
 		border: 0;
 		border-bottom: var(--rule-bar) solid transparent;
 		background: none;

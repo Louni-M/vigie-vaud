@@ -796,6 +796,15 @@ class FichierIncidents(Enveloppe):
 
     version: Literal[1] = Field(description="Version 1.")
     incidents: list[Incident]
+    lus: int = Field(
+        0, ge=0, description="Le nombre de communiqués lisibles du flux au dernier passage qui l'a lu ; 0 avant le premier."
+    )
+    non_repris: int = Field(
+        0,
+        ge=0,
+        description="Parmi eux, ceux qui ne sont pas repris parce qu'ils pourraient nommer quelqu'un (avis de "
+        "disparition, nom probable, lien qui ne suit pas le titre) : le site le dit, une omission n'est jamais muette.",
+    )
 
 
 # --- Génération du JSON Schema ---------------------------------------------------------------------------------

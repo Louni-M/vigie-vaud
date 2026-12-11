@@ -63,21 +63,53 @@ _ESPACES = re.compile(r"\s+")
 # Un avis de disparition, de recherche de personne ou de fugue : par son lien (« …/news/26858-avis-de-disparition »,
 # même quand le titre ne dit que « APPEL A TEMOIN ») ou par son titre, lu plié (sans accents, en minuscules).
 _DISPARITION_LIEN = re.compile(
-    r"disparition|disparu|avis-de-recherche|personnes?-recherchees?|recherche-de-personne|fugue|retrouvee?s?\b"
+    r"disparition|disparu|avis-de-recherche|personnes?-recherchees?|recherche-de-personne|fugue"
     r"|manquante?s?\b|avez-vous-vu|sans-nouvelles|donne-de-nouvelles"
 )
 _DISPARITION_TITRE = re.compile(
     r"\b(?:disparitions?|disparue?s?|avis de recherche|personnes? recherchees?|recherche de personnes?"
-    r"|fugues?|fugueu(?:r|se)s?|retrouvee?s?|manquante?s?|portee?s? manquante?s?|avez-vous vu|sans nouvelles"
-    r"|(?:plus )?donne de (?:ses )?nouvelles)\b"
+    r"|fugues?|fugueu(?:r|se)s?|manquante?s?|portee?s? manquante?s?|avez-vous vu|qui a vu|sans nouvelles"
+    r"|(?:plus )?donne de (?:ses )?nouvelles|pas rentree?s?|introuvables?|recherchee?s?)\b"
 )
+# « Retrouvé » dit un avis (« Léa retrouvée »), sauf quand ce qui est retrouvé est une chose ou un animal, nommé juste
+# avant (« Voiture volée retrouvée », « Un Grand Tétras retrouvé blessé ») : la règle reste du côté de l'écart.
+_RETROUVE = re.compile(r"\bretrouvee?s?\b")
+_CHOSES = re.compile(
+    r"\b(?:voitures?|vehicules?|velos?|motos?|scooters?|camions?|bateaux?|butins?|objets?|bijoux|montres?|argent"
+    r"|drogues?|armes?|animal|animaux|chiens?|chats?|chevaux|cheval|oiseaux?|tetras|faons?|cerfs?|chevreuils?"
+    r"|vaches?|moutons?)\b(?:\s+[a-z-]+){0,2}\s+retrouvee?s?\b"
+)
+# Un nom qui suit un grade ou une civilité écrits en toutes lettres (« Hommage au sergent Dupont »), ou un mot à
+# majuscule suivi d'un âge (« Léa, 14 ans ») : un nom de famille ou un prénom seul.
+_GRADES = re.compile(
+    r"\b(?:sergent(?:-major)?|caporal|appointe|adjudant|agent|gendarme|inspect(?:eur|rice)|commissaire|lieutenant"
+    r"|capitaine|brigadier|major|monsieur|madame|mademoiselle|docteur|maitre|abbe|pere|soeur|frere)"
+    r"\s+(?:de\s+|d'|du\s+)?$"
+)
+_AGE = re.compile(r"^\s*,?\s*\d{1,3}\s*ans\b")
 
 # Deux mots à majuscule de suite, qui ne sont pas un nom de personne : un article suivi d'un nom (« La Côte »,
 # « Les Plans-sur-Bex »), une commune suivie d'un nom (« Lausanne Marathon »), ou une entité de cette liste.
-_ARTICLES = frozenset({"la", "le", "les", "l"})
+_ARTICLES = frozenset({"la", "le", "les", "l", "un", "une", "des", "au", "aux"})
 _PARTICULES = frozenset({"de", "du", "des", "von", "van", "da", "di", "del", "dos", "ter"})
-ENTITES = frozenset({"via sicura"})
+ENTITES = frozenset(
+    {
+        "via sicura",
+        "lac leman",
+        "jazz festival",
+        "paleo festival",
+        "black friday",
+        "fete des vignerons",
+        "tour de romandie",
+        "marches de noel",
+        "marche de noel",
+        "giron des jeunesses",
+        "grand tetras",
+    }
+)
+# Un mot du titre ; la ponctuation (« – Appel », « : Deux ») sépare deux groupes de mots qui ne font pas un nom.
 _MOT = re.compile(r"[^\s,;:!?«»()\"“”/–—]+")
+_COUPURE = re.compile(r"[,;:!?«»()\"“”/–—]|\s-\s")
 _APOSTROPHES = re.compile(r"['’]")
 
 
@@ -148,8 +180,14 @@ def lire_flux(contenu: bytes) -> Lecture:
 
 
 def est_avis_de_disparition(titre: str, lien: str) -> bool:
-    """Vrai pour un avis de disparition, de recherche de personne ou de fugue, qui n'est jamais écrit."""
-    return bool(_DISPARITION_LIEN.search(lien.lower()) or _DISPARITION_TITRE.search(plier(titre).lower()))
+    """Vrai pour un avis de disparition, de recherche de personne ou de fugue, qui n'est jamais écrit. « Retrouvé »
+    en est un, sauf quand une chose ou un animal le précède (« Voiture volée retrouvée »)."""
+    plie = plier(titre).lower()
+    if _DISPARITION_LIEN.search(lien.lower()) or _DISPARITION_TITRE.search(plie):
+        return True
+    m = _LIEN.match(lien)
+    textes = [plie, m.group(1).replace("-", " ") if m else lien.lower()]
+    return any(len(_RETROUVE.findall(t)) > len(_CHOSES.findall(t)) for t in textes)
 
 
 @functools.cache
@@ -178,30 +216,62 @@ def _plie(mot: str) -> str:
     return plier(_APOSTROPHES.sub("", mot)).lower().rstrip(".")
 
 
-def nom_probable(titre: str) -> bool:
-    """Vrai quand le titre a deux mots à majuscule de suite (ou séparés par une particule, « Marie von Arx ») qui
-    pourraient être un prénom et un nom : ni un article suivi d'un nom, ni une commune suivie d'un nom, ni une
-    entité de `ENTITES`, ni, pour « X de Y », un Y qui est une commune (« Ville de Lausanne »). Une initiale compte
-    comme un mot à majuscule (« J. Dupont »). Un nom de famille seul (« Décès de Dupont ») échappe à la règle."""
-    mots = _MOT.findall(titre)
-    communes = _communes_pliees()
+def _nom(mot: str) -> bool:
+    """Un mot qui peut être un prénom ou un nom : à majuscule, sans chiffre (« A9 », « A1 » sont des routes)."""
+    return _majuscule(mot) and not any(ch.isdigit() for ch in mot)
+
+
+def _paire_de_noms(mots: list[str], communes: frozenset[str]) -> bool:
+    entite: set[int] = set()  # les mots d'une entité déjà lue (« Paléo Festival » dans « Paléo Festival Nyon »)
     for k, a in enumerate(mots[:-1]):
-        if not _majuscule(a):
+        if not _nom(a) or k in entite:
             continue
         b = mots[k + 1]
-        if _majuscule(b):
-            if _plie(a) in _ARTICLES or _plie(a) in communes or f"{_plie(a)} {_plie(b)}" in ENTITES:
+        if _nom(b):
+            if f"{_plie(a)} {_plie(b)}" in ENTITES:
+                entite.add(k + 1)
+                continue
+            if _plie(a) in _ARTICLES or _plie(a) in communes:
                 continue
             return True
-        if b.lower() in _PARTICULES and k + 2 < len(mots) and _majuscule(c := mots[k + 2]):
-            if _plie(c) in communes or _plie(a) in _ARTICLES:
+        if b.lower() in _PARTICULES and k + 2 < len(mots) and _nom(c := mots[k + 2]):
+            if _plie(c) in communes or _plie(a) in _ARTICLES or f"{_plie(a)} {b.lower()} {_plie(c)}" in ENTITES:
                 continue
             return True
     return False
 
 
+def nom_probable(titre: str) -> bool:
+    """Vrai quand le titre a deux mots à majuscule de suite (ou séparés par une particule, « Marie von Arx ») qui
+    pourraient être un prénom et un nom, dans un même groupe de mots (la ponctuation coupe : « – Appel à témoins ») :
+    ni un article suivi d'un nom, ni une commune suivie d'un nom, ni une entité de `ENTITES`, ni, pour « X de Y », un
+    Y qui est une commune (« Ville de Lausanne »). Une initiale compte comme un mot à majuscule (« J. Dupont »), pas un
+    mot à chiffre (« A9 »). Vrai aussi pour un mot à majuscule après un grade ou une civilité (« sergent Dupont »), ou
+    suivi d'un âge (« Léa, 14 ans »), qui n'est pas une commune. Un nom de famille seul sans grade ni âge (« Décès de
+    Dupont ») échappe à la règle."""
+    communes = _communes_pliees()
+    if any(_paire_de_noms(_MOT.findall(groupe), communes) for groupe in _COUPURE.split(titre)):
+        return True
+    for m in _MOT.finditer(titre):
+        mot = m.group()
+        if not _nom(mot) or _plie(mot) in communes or _plie(mot) in _ARTICLES:
+            continue
+        if _GRADES.search(plier(titre[: m.start()]).lower()):
+            return True
+        if _AGE.match(titre[m.end() :]):
+            return True
+    return False
+
+
 def _mots(texte: str) -> set[str]:
-    return set(re.findall(r"[a-z0-9]+", _APOSTROPHES.sub("", plier(texte).lower())))
+    """Les mots du titre comme vd.ch peut les écrire dans le lien : apostrophe retirée (« lautoroute ») ou devenue un
+    tiret (« d-oex »), « œ » et « æ » en deux lettres ou en une (« manoeuvre », « manuvre »)."""
+    plie = plier(texte).lower().replace("æ", "ae")
+    mots: set[str] = set()
+    for variante in (_APOSTROPHES.sub("", plie), _APOSTROPHES.sub(" ", plie)):
+        for mot in re.findall(r"[a-z0-9]+", variante):
+            mots |= {mot, mot.replace("oe", "o"), mot.replace("ae", "a"), mot.replace("oe", "")}
+    return mots
 
 
 def lien_hors_titre(titre: str, lien: str) -> bool:
@@ -349,12 +419,25 @@ class Bilan:
     ecartes: dict[str, str] = field(default_factory=dict)
 
 
-def ecrire(depot: Path, incidents: list[Incident], genere: datetime) -> bool:
-    """Écrit `incidents.json` si la liste a changé ; rend vrai s'il l'a écrit."""
+# Les motifs d'écart qui comptent comme « non repris » : ce qui pourrait nommer quelqu'un, pas un retrait, une date à
+# venir ou un élément que le schéma refuse.
+MOTIFS_NON_REPRIS = frozenset({"avis", "nom", "lien"})
+
+
+def non_repris(ecartes: Mapping[str, str]) -> int:
+    """Combien de communiqués lus ne sont pas repris parce qu'ils pourraient nommer quelqu'un."""
+    return sum(1 for motif in ecartes.values() if motif in MOTIFS_NON_REPRIS)
+
+
+def ecrire(depot: Path, incidents: list[Incident], genere: datetime, lus: int = 0, ecartes: int = 0) -> bool:
+    """Écrit `incidents.json` si la liste ou les nombres de communiqués lus et non repris ont changé ; rend vrai s'il
+    l'a écrit."""
     chemin = depot / FICHIER_INCIDENTS
-    if chemin.exists() and list(lire_archive(depot).values()) == incidents:
-        return False
-    fichier = FichierIncidents(version=1, genere=genere, incidents=incidents)
+    if chemin.exists():
+        ancien = FichierIncidents.model_validate_json(chemin.read_bytes())
+        if (ancien.incidents, ancien.lus, ancien.non_repris) == (incidents, lus, ecartes):
+            return False
+    fichier = FichierIncidents(version=1, genere=genere, incidents=incidents, lus=lus, non_repris=ecartes)
     chemin.write_text(fichier.model_dump_json(indent=2) + "\n", encoding="utf-8")
     return True
 
@@ -404,7 +487,7 @@ def importer_les_incidents(depot: Path, client: httpx.Client, maintenant: dateti
     except ArchiveIllisible:
         return Bilan("incidents.json illisible", illisibles=lecture.illisibles)
     tri = trier(archive, lecture.communiques, maintenant, None, retraits, corrections, lecture.vus)
-    ecrit = ecrire(depot, tri.incidents, maintenant)
+    ecrit = ecrire(depot, tri.incidents, maintenant, len(lecture.communiques), non_repris(tri.ecartes))
     return Bilan(
         None,
         ecrit=ecrit,

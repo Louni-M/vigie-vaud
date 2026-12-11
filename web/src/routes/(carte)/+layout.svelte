@@ -453,8 +453,10 @@
 						<button type="button" aria-label="Masquer ce message" onclick={registre.oublierAvis}>×</button>
 					{/if}
 				</p>
-				<!-- Téléphone : la carte nomme la rubrique ouverte, qui déclare la clé de ses teintes, quand rien n'est ouvert. -->
-				{#if telephone.current && affichee?.rubrique.cle && !(registre.commune ?? registre.propre)}
+				<!-- Téléphone, vue Carte seulement : la carte nomme la rubrique ouverte, qui déclare la clé de ses teintes,
+					quand rien n'est ouvert. Dans la vue Sujets, la recherche reste au-dessus du volet : le bandeau en
+					couvrirait la tête. -->
+				{#if telephone.current && affichage === 'carte' && affichee?.rubrique.cle && !(registre.commune ?? registre.propre)}
 					<Bandeau {registre} rubrique={affichee.rubrique} communes={data.communes} />
 				{/if}
 			</div>

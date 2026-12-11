@@ -27,5 +27,5 @@ export const INCIDENTS: Incident[] = [
 ];
 
 export function fichierIncidents(incidents: Incident[] = INCIDENTS): FichierIncidents {
-	return { version: 1, genere: new Date().toISOString().replace(/\.\d{3}Z$/, 'Z'), incidents };
+	return { version: 1, genere: new Date().toISOString().replace(/\.\d{3}Z$/, 'Z'), incidents, lus: 6, non_repris: 1 };
 }

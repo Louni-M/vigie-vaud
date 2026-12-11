@@ -1,49 +1,124 @@
 # made by 100x verify mutate
 # command: cd web && pnpm -s exec vitest run --project serveur src/lib/couches/incidents/incidents.test.ts
-# defect: web/src/lib/couches/incidents/incidents.ts:73 number: 2 becomes 3
+# defect: web/src/lib/couches/incidents/incidents.ts:37 arithmetic: - becomes +
 # exit: 1
-# digest: 679c2ac4b01dc7f6
-FAIL  incidents-age. a planted defect made the check fail at web/src/lib/couches/incidents/incidents.ts:73: number: 2 becomes 3 (exit 1)
+# digest: 0299e71d080cbdc2
+FAIL  incidents-age. a planted defect made the check fail at web/src/lib/couches/incidents/incidents.ts:37: arithmetic: - becomes + (exit 1)
 RUN  v5.1.2 <project>/web
 
- ❯ |serveur| src/lib/couches/incidents/incidents.test.ts (19 tests | 1 failed) 24ms
-   ❯ marques sur la carte (4)
-     × dessine les récentes devant, puis, à âge égal, les plus nombreuses 11ms
+ ❯ |serveur| src/lib/couches/incidents/incidents.test.ts (20 tests | 4 failed) 26ms
+   ❯ dansLaFenetre (4)
+     × garde 90 jours, du plus récent au plus ancien, même si le cron s’est arrêté 9ms
+     × laisse un Incident daté de plus d’un jour à venir, comme le cron 2ms
+     × départage deux Incidents de la même heure par identifiant, du plus grand au plus petit 1ms
+   ❯ marques (3)
+     × une marque par commune, comptée, teintée par son Incident le plus récent 2ms
 
-⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 4 ⎯⎯⎯⎯⎯⎯⎯
 
- FAIL  |serveur| src/lib/couches/incidents/incidents.test.ts > marques sur la carte > dessine les récentes devant, puis, à âge égal, les plus nombreuses
-AssertionError: expected [ 1001, 1005, 1121, 3001, 3005, …(4) ] to deeply equal [ 1001, 1005, 1121, 3001, 3001, …(4) ]
+ FAIL  |serveur| src/lib/couches/incidents/incidents.test.ts > dansLaFenetre > garde 90 jours, du plus récent au plus ancien, même si le cron s’est arrêté
+AssertionError: expected [] to deeply equal [ 'a', 'b', 'limite' ]
 
 - Expected
 + Received
 
-  [
-    1001,
-    1005,
-    1121,
-    3001,
--   3001,
--   3005,
-    3005,
-    3121,
-+   3001,
-+   3005,
-    3121,
-  ]
+- [
+-   "a",
+-   "b",
+-   "limite",
+- ]
++ []
 
- ❯ src/lib/couches/incidents/incidents.test.ts:69:17
-     67|  it('dessine les récentes devant, puis, à âge égal, les plus nombreuse…
-     68|   const ordre = (['ancien', 'mois', 'semaine'] as const).flatMap((a) =…
-     69|   expect(ordre).toEqual([...ordre].sort((x, y) => x - y));
-       |                 ^
-     70|   expect(ordreDeDessin('semaine', 1)).toBeGreaterThan(ordreDeDessin('m…
-     71|  });
+ ❯ src/lib/couches/incidents/incidents.test.ts:97:59
+     95|  it('garde 90 jours, du plus récent au plus ancien, même si le cron s’…
+     96|   const lus = [incident('vieux', 91), incident('b', 3), incident('limi…
+     97|   expect(dansLaFenetre(lus, MAINTENANT).map((i) => i.id)).toEqual(['a'…
+       |                                                           ^
+     98|  });
+     99|  it('laisse un Incident daté de plus d’un jour à venir, comme le cron'…
 
-⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/4]⎯
+
+ FAIL  |serveur| src/lib/couches/incidents/incidents.test.ts > dansLaFenetre > laisse un Incident daté de plus d’un jour à venir, comme le cron
+AssertionError: expected [] to deeply equal [ 'dans-un-jour', 'a' ]
+
+- Expected
++ Received
+
+- [
+-   "dans-un-jour",
+-   "a",
+- ]
++ []
+
+ ❯ src/lib/couches/incidents/incidents.test.ts:101:59
+     99|  it('laisse un Incident daté de plus d’un jour à venir, comme le cron'…
+    100|   const lus = [incident('apres-demain', -2), incident('dans-un-jour', …
+    101|   expect(dansLaFenetre(lus, MAINTENANT).map((i) => i.id)).toEqual(['da…
+       |                                                           ^
+    102|  });
+    103|  it('départage deux Incidents de la même heure par identifiant, du plu…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/4]⎯
+
+ FAIL  |serveur| src/lib/couches/incidents/incidents.test.ts > dansLaFenetre > départage deux Incidents de la même heure par identifiant, du plus grand au plus petit
+AssertionError: expected [] to deeply equal [ 'news-4', 'news-3', 'news-2', …(1) ]
+
+- Expected
++ Received
+
+- [
+-   "news-4",
+-   "news-3",
+-   "news-2",
+-   "news-1",
+- ]
++ []
+
+ ❯ src/lib/couches/incidents/incidents.test.ts:109:91
+    107|    reste.length ? reste.flatMap((x) => ordres(reste.filter((y) => y !=…
+    108|   for (const ordre of ordres(ids))
+    109|    expect(dansLaFenetre(ordre.map((id) => incident(id, 2)), MAINTENANT…
+       |                                                                                           ^
+    110|  });
+    111|  it('une liste vide reste vide', () => {
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/4]⎯
+
+ FAIL  |serveur| src/lib/couches/incidents/incidents.test.ts > marques > une marque par commune, comptée, teintée par son Incident le plus récent
+AssertionError: expected [] to deeply equal [ Array(2) ]
+
+- Expected
++ Received
+
+- [
+-   {
+-     "age": "semaine",
+-     "bfs": 5822,
+-     "dernier": "recent",
+-     "nombre": 2,
+-   },
+-   {
+-     "age": "mois",
+-     "bfs": 5586,
+-     "dernier": "lausanne",
+-     "nombre": 1,
+-   },
+- ]
++ []
+
+ ❯ src/lib/couches/incidents/incidents.test.ts:135:97
+    133|   );
+    134|   const m = marques(lus, MAINTENANT);
+    135|   expect(m.map(({ bfs, nombre, age, dernier }) => ({ bfs, nombre, age,…
+       |                                                                                                 ^
+    136|    { bfs: 5822, nombre: 2, age: 'semaine', dernier: 'recent' },
+    137|    { bfs: 5586, nombre: 1, age: 'mois', dernier: 'lausanne' }
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/4]⎯
 
 
  Test Files  1 failed (1)
-      Tests  1 failed | 18 passed (19)
-   Start at  12:38:04
-   Duration  352ms (transform 45%, import 31%, tests 19%, worker 5%)
+      Tests  4 failed | 16 passed (20)
+   Start at  13:17:34
+   Duration  457ms (transform 38%, import 35%, tests 20%, worker 7%)

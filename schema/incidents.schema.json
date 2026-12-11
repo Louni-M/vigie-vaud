@@ -76,6 +76,18 @@
         "$ref": "#/$defs/Incident"
       },
       "type": "array"
+    },
+    "lus": {
+      "default": 0,
+      "description": "Le nombre de communiqués lisibles du flux au dernier passage qui l'a lu ; 0 avant le premier.",
+      "minimum": 0,
+      "type": "integer"
+    },
+    "non_repris": {
+      "default": 0,
+      "description": "Parmi eux, ceux qui ne sont pas repris parce qu'ils pourraient nommer quelqu'un (avis de disparition, nom probable, lien qui ne suit pas le titre) : le site le dit, une omission n'est jamais muette.",
+      "minimum": 0,
+      "type": "integer"
     }
   },
   "required": [

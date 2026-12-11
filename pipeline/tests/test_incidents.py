@@ -23,6 +23,7 @@ from incidents import (
     lire_archive,
     lire_flux,
     motif_d_ecart,
+    non_repris,
     trier,
 )
 from rattachement import plier
@@ -206,6 +207,11 @@ def test_un_avis_de_disparition_n_entre_jamais_et_sort_de_l_archive():
         "Les Jean Dupont cambriolés à Aigle",  # après un article
         "Lausanne Jean Dupont interpellé",  # après une commune
         "Décès de Paul Martin dans un accident à Bex",
+        "Hommage au sergent Dupont",  # un nom seul après un grade
+        "Appel à témoins : Dupont, 82 ans, introuvable",  # un nom seul suivi d'un âge
+        "Accident à Bex : Dupont, 82 ans, blessé",  # l'âge seul, sans autre mot d'avis
+        "Pierre Moudon blessé à Bex",  # un nom de famille qui est aussi une commune
+        "Une Marie Dupont blessée à Aigle",  # après un article indéfini
     ],
 )
 def test_un_titre_qui_nomme_une_personne_n_est_jamais_ecrit_ni_son_lien(tmp_path, titre):
@@ -227,6 +233,26 @@ def test_un_titre_qui_nomme_une_personne_n_est_jamais_ecrit_ni_son_lien(tmp_path
         "« Via Sicura » : délit à Savigny",
         "Les Plans-sur-Bex : chute en montagne",
         "Accident mortel à Saint-Saphorin (Lavaux)",
+        # La ponctuation sépare deux groupes de mots (tour 3 du juge).
+        "Accident à Villars-sur-Ollon – Appel à témoins",
+        "Accident sur la A9 : Deux blessés",
+        "Autoroute A1 : accident entre Morges et Aubonne",
+        # Des entités connues, et un mot à chiffre (une route) qui n'est pas un nom.
+        "Noyade dans le Lac Léman à Vevey",
+        "Montreux Jazz Festival : bilan sécuritaire",
+        "Paléo Festival Nyon : bilan",
+        "Tour de Romandie : restrictions de circulation",
+        "Fête des Vignerons : dispositif de sécurité",
+        "Giron des Jeunesses à Savigny : bilan",
+        "Black Friday : attention aux arnaques",
+        "Marchés de Noël : dispositif de sécurité",
+        # « Retrouvé » après une chose ou un animal n'est pas un avis.
+        "Voiture volée retrouvée à Nyon",
+        "Un Grand Tétras retrouvé blessé à Bassins",
+        # Le lien que vd.ch tire d'un titre à « Œ » ou à apostrophe.
+        "Incendie à Château-d'Œx",
+        # Une commune suivie d'un nombre d'années n'est pas un nom suivi d'un âge.
+        "Morges, 10 ans de prévention routière",
     ],
 )
 def test_une_commune_un_lieu_ou_une_entite_ne_passent_pas_pour_un_nom(titre):
@@ -243,6 +269,11 @@ def test_une_commune_un_lieu_ou_une_entite_ne_passent_pas_pour_un_nom(titre):
         "Avez-vous vu cet homme ?",
         "Sans nouvelles d'un randonneur",
         "Il n'a plus donné de nouvelles depuis lundi",
+        "Léa, 14 ans, n'est pas rentrée à son domicile de Nyon",
+        "Qui a vu Léa ?",
+        "Un adolescent introuvable depuis lundi",
+        "Léa retrouvée",
+        "Un homme retrouvé sans vie à Orbe",  # la fin d'un avis, souvent : écarté
     ],
 )
 def test_un_avis_formule_autrement_est_reconnu_par_son_titre_seul(titre):
@@ -323,12 +354,56 @@ def client_qui_rend(reponse: httpx.Response | Exception) -> httpx.Client:
     return httpx.Client(transport=httpx.MockTransport(repondre))
 
 
+@pytest.mark.parametrize(
+    ("titre", "lien"),
+    [
+        ("Incendie à Château-d'Œx", "chateau-d-oex"),  # apostrophe en tiret
+        ("Incendie à Château-d'Œx", "chateau-doex"),  # apostrophe retirée
+        ("Fausse manœuvre à Bex", "fausse-manoeuvre-a-bex"),
+        ("Fausse manœuvre à Bex", "fausse-manuvre-a-bex"),
+        ("Fausse manœuvre à Bex", "fausse-manouvre-a-bex"),
+    ],
+)
+def test_un_lien_tire_d_un_titre_a_ligature_ou_apostrophe_suit_le_titre(titre, lien):
+    assert motif_d_ecart(titre, f"https://www.vd.ch/actualites/actualite/news/12345-{lien}") is None
+
+
+def test_seuls_les_motifs_qui_pourraient_nommer_quelqu_un_comptent_comme_non_repris():
+    ecartes = {"a": "avis", "b": "nom", "c": "lien", "d": "retrait", "e": "date", "f": "schéma"}
+    assert non_repris(ecartes) == 3
+
+
+def test_le_fichier_dit_combien_de_communiques_lus_ne_sont_pas_repris(tmp_path):
+    client = client_qui_rend(
+        httpx.Response(
+            200,
+            content=flux(
+                element("news-1", "Disparition de Paul Martin"),
+                element("news-2", "Décès de Paul Martin à Bex"),
+                element("news-3", "Accident à Aigle"),
+            ),
+        )
+    )
+    importer_les_incidents(tmp_path, client, MAINTENANT)
+    fichier = FichierIncidents.model_validate_json((tmp_path / FICHIER_INCIDENTS).read_bytes())
+    assert (fichier.lus, fichier.non_repris, len(fichier.incidents)) == (3, 2, 1)
+    assert "martin" not in (tmp_path / FICHIER_INCIDENTS).read_text(encoding="utf-8").lower()
+    # Le même flux sans l'avis : la liste ne change pas, les nombres si ; le fichier est réécrit.
+    client = client_qui_rend(
+        httpx.Response(200, content=flux(element("news-2", "Décès de Paul Martin à Bex"), element("news-3", "Accident à Aigle")))
+    )
+    assert importer_les_incidents(tmp_path, client, MAINTENANT).ecrit
+    fichier = FichierIncidents.model_validate_json((tmp_path / FICHIER_INCIDENTS).read_bytes())
+    assert (fichier.lus, fichier.non_repris) == (2, 1)
+
+
 def test_le_passage_ecrit_incidents_json_puis_ne_reecrit_rien_au_meme_flux(tmp_path):
     client = client_qui_rend(httpx.Response(200, content=ECHANTILLON.read_bytes()))
     bilan = importer_les_incidents(tmp_path, client, MAINTENANT)
     assert bilan.motif is None and bilan.ecrit and bilan.incidents == 29 and bilan.rattaches == 16
     fichier = FichierIncidents.model_validate_json((tmp_path / FICHIER_INCIDENTS).read_bytes())
     assert fichier.version == 1 and fichier.genere == MAINTENANT
+    assert (fichier.lus, fichier.non_repris) == (30, 1)  # l'avis de disparition news-26858
     assert [i.date for i in fichier.incidents] == sorted((i.date for i in fichier.incidents), reverse=True)
     avant = (tmp_path / FICHIER_INCIDENTS).read_bytes()
     encore = importer_les_incidents(tmp_path, client, MAINTENANT + timedelta(hours=3))
