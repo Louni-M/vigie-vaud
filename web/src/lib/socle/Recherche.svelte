@@ -96,12 +96,17 @@
 		try {
 			const adresses = await chercherAdresses(fetch, q, communes);
 			if (n !== requete) return;
-			resultats = avecAdresses(local, adresses);
+			// Les résultats locaux sont refaits : une couche a pu charger entre-temps ce qu'elle cherche (les Gares, à la
+			// première frappe), et un nom collé d'un coup ne serait sinon trouvé qu'à la frappe suivante.
+			resultats = avecAdresses(locaux(q), adresses);
 			vide = resultats.length === 0;
 		} catch {
-			// Hors ligne, trop lent ou en erreur : les résultats locaux restent, et le visiteur sait qu'il manque les adresses.
-			if (n === requete)
+			// Hors ligne, trop lent ou en erreur : les résultats locaux restent (refaits, comme ci-dessus), et le visiteur sait
+			// qu'il manque les adresses.
+			if (n === requete) {
+				resultats = locaux(q);
 				erreurAdresses = 'La recherche d’adresses est indisponible pour le moment. Réessayez dans un instant.';
+			}
 		}
 	}
 

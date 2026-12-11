@@ -1,0 +1,18 @@
+Défaut planté à la main : pipeline/gares.py:45, TRAINS = {"TRAIN"} (crémaillères retirées).
+FAIL  gares-preparees. postcondition, sampled, exit 1 (pytest : 1 failed, 17 passed)
+$ cd pipeline && uv run pytest -q tests/test_gares.py
+    @pytest.mark.parametrize(
+        ("moyens", "attendu"),
+        [("TRAIN", True), ("RACK_RAILWAY", True), ("BUS|TRAIN", True), ("BUS", False), ("METRO", False),
+         ("BOAT", False), ("CABLE_RAILWAY", False), (None, False)],
+    )
+    def test_une_gare_est_desservie_par_le_train_ou_la_cremaillere_seulement(moyens, attendu):
+>       assert est_gare(point(1, "x", moyens), JOUR) is attendu
+E       AssertionError: assert False is True
+E        +  where False = est_gare({'number': 1, 'designationofficial': 'x', 'geopos': {'lon': 6.629091234, 'lat': 46.516793456}, 'fsonumber': '5586', ...}, datetime.date(2026, 12, 10))
+E        +    where {'number': 1, 'designationofficial': 'x', 'geopos': {'lon': 6.629091234, 'lat': 46.516793456}, 'fsonumber': '5586', ...} = point(1, 'x', 'RACK_RAILWAY')
+
+tests\test_gares.py:38: AssertionError
+=========================== short test summary info ===========================
+FAILED tests/test_gares.py::test_une_gare_est_desservie_par_le_train_ou_la_cremaillere_seulement[RACK_RAILWAY-True]
+1 failed, 17 passed in 0.63s

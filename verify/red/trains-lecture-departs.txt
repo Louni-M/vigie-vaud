@@ -1,0 +1,52 @@
+# made by 100x verify mutate
+# command: cd web && pnpm -s exec vitest run --project serveur src/lib/couches/trains/departs.test.ts
+# defect: web/src/lib/couches/trains/departs.ts:35 word: 'sv-SE' becomes 'numeric'
+# exit: 1
+# digest: 8f6b844721034528
+FAIL  trains-lecture-departs. a planted defect made the check fail at web/src/lib/couches/trains/departs.ts:35: word: 'sv-SE' becomes 'numeric' (exit 1)
+RUN  v5.1.2 <project>/web
+
+ ❯ |serveur| src/lib/couches/trains/departs.test.ts (20 tests | 2 failed) 14ms
+   ❯ adresse du tableau des départs (3)
+     × part de 60 minutes plus tôt, à l’heure de Lausanne, pour garder les trains en retard 5ms
+     × écrit l’heure de Lausanne en hiver comme en été, quel que soit le fuseau de la machine 1ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |serveur| src/lib/couches/trains/departs.test.ts > adresse du tableau des départs > part de 60 minutes plus tôt, à l’heure de Lausanne, pour garder les trains en retard
+AssertionError: expected '10.12.2026 16:24' to be '2026-12-10 16:24' // Object.is equality
+
+Expected: "2026-12-10 16:24"
+Received: "10.12.2026 16:24"
+
+ ❯ src/lib/couches/trains/departs.test.ts:57:89
+     55|
+     56|  it(`part de ${FENETRE_PASSEE_MIN} minutes plus tôt, à l’heure de Laus…
+     57|   expect(new URL(adresseDeparts(8501120, new Date(LU_A))).searchParams…
+       |                                                                                         ^
+     58|  });
+     59|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  |serveur| src/lib/couches/trains/departs.test.ts > adresse du tableau des départs > écrit l’heure de Lausanne en hiver comme en été, quel que soit le fuseau de la machine
+AssertionError: expected '11.12.2026 00:30' to be '2026-12-11 00:30' // Object.is equality
+
+Expected: "2026-12-11 00:30"
+Received: "11.12.2026 00:30"
+
+ ❯ src/lib/couches/trains/departs.test.ts:61:60
+     59|
+     60|  it('écrit l’heure de Lausanne en hiver comme en été, quel que soit le…
+     61|   expect(heureDuService(new Date('2026-12-10T23:30:00Z'))).toBe('2026-…
+       |                                                            ^
+     62|   expect(heureDuService(new Date('2026-07-01T22:05:00Z'))).toBe('2026-…
+     63|  });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  2 failed | 18 passed (20)
+   Start at  18:24:42
+   Duration  345ms (transform 62%, import 25%, tests 9%, worker 3%)

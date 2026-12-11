@@ -29,6 +29,13 @@ describe('Protection des données, destinataires', () => {
 	it('ne nomme l’État de Vaud qu’une fois : les restrictions n’ajoutent aucun destinataire', () => {
 		expect(texte.match(/L’État de Vaud \(/g)).toHaveLength(1);
 	});
+
+	it('nomme transport.opendata.ch, qui ne reçoit que la gare ouverte, et rien sans gare ouverte', () => {
+		const ligne = sansBalises(html.match(/<tr[^>]*data-destinataire="transport"[^>]*>([\s\S]*?)<\/tr>/)![1]);
+		expect(ligne).toContain('transport.opendata.ch (association Opendata.ch), pour les départs des trains');
+		expect(ligne).toContain('la gare que vous ouvrez');
+		expect(ligne).toContain('rien tant qu’aucune gare n’est ouverte');
+	});
 });
 
 describe('Protection des données, sommaire et ancres', () => {

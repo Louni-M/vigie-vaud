@@ -1,0 +1,55 @@
+$ cd web && pnpm -s exec vitest run --project serveur src/lib/couches/trains/gares.test.ts
+mutate trains-gares-zone
+files web/src/lib/couches/trains/gares.ts
+planted 30 edits, every one this command can make here.
+killed    24. The check failed on a planted defect.
+survived  6. The check passed with the defect in place.
+invalid   0. The edit left code that does not parse, so it was not run.
+score     24 of 30 caught of the defects that ran, 80%.
+
+survivors. Each is a defect the check did not notice.
+  web/src/lib/couches/trains/gares.ts:11  word: 'position' becomes 'fr-CH'
+  web/src/lib/couches/trains/gares.ts:11  word: 'position' becomes 'base'
+  web/src/lib/couches/trains/gares.ts:11  word: 'position' becomes 'NFD'
+  web/src/lib/couches/trains/gares.ts:18  word: 'fr-CH' becomes 'position'
+  web/src/lib/couches/trains/gares.ts:18  word: 'fr-CH' becomes 'NFD'
+  web/src/lib/couches/trains/gares.ts:18  boolean: true becomes false
+
+next. Read each survivor: is it a gap in the check, or an edit that changes nothing? For a gap, add a case that fails with that defect in, then run this again. --min <percent> makes a lower score exit 1.
+
+What this cannot show. A survivor is a defect the check did not notice, or an edit that changes nothing a person could see (an equivalent defect). Only a reader can tell which.
+A count is about the defects planted and says nothing about the ones that were not.
+Edits are single and come from a fixed list, so a defect that needs two is not measured.
+The automatic edits read JavaScript and TypeScript. --edits takes a list of edits for any other language.
+
+every defect
+  killed    web/src/lib/couches/trains/gares.ts:11  compare: < becomes <=. exit 1
+  survived  web/src/lib/couches/trains/gares.ts:11  word: 'position' becomes 'fr-CH'
+  survived  web/src/lib/couches/trains/gares.ts:11  word: 'position' becomes 'base'
+  survived  web/src/lib/couches/trains/gares.ts:11  word: 'position' becomes 'NFD'
+  killed    web/src/lib/couches/trains/gares.ts:11  compare: > becomes >=. exit 1
+  killed    web/src/lib/couches/trains/gares.ts:12  condition: !zone becomes true. exit 1
+  killed    web/src/lib/couches/trains/gares.ts:12  condition: !zone becomes false. exit 1
+  killed    web/src/lib/couches/trains/gares.ts:12  boolean: true becomes false. exit 1
+  killed    web/src/lib/couches/trains/gares.ts:15  compare: >= becomes >. exit 1
+  killed    web/src/lib/couches/trains/gares.ts:15  logic: && becomes ||. exit 1
+  killed    web/src/lib/couches/trains/gares.ts:15  compare: <= becomes <. exit 1
+  killed    web/src/lib/couches/trains/gares.ts:15  logic: && becomes ||. exit 1
+  killed    web/src/lib/couches/trains/gares.ts:15  compare: >= becomes >. exit 1
+  killed    web/src/lib/couches/trains/gares.ts:15  logic: && becomes ||. exit 1
+  killed    web/src/lib/couches/trains/gares.ts:15  compare: <= becomes <. exit 1
+  survived  web/src/lib/couches/trains/gares.ts:18  word: 'fr-CH' becomes 'position'
+  killed    web/src/lib/couches/trains/gares.ts:18  word: 'fr-CH' becomes 'base'. exit 1
+  survived  web/src/lib/couches/trains/gares.ts:18  word: 'fr-CH' becomes 'NFD'
+  killed    web/src/lib/couches/trains/gares.ts:18  word: 'base' becomes 'position'. exit 1
+  killed    web/src/lib/couches/trains/gares.ts:18  word: 'base' becomes 'fr-CH'. exit 1
+  killed    web/src/lib/couches/trains/gares.ts:18  word: 'base' becomes 'NFD'. exit 1
+  survived  web/src/lib/couches/trains/gares.ts:18  boolean: true becomes false
+  killed    web/src/lib/couches/trains/gares.ts:21  compare: < becomes <=. exit 1
+  killed    web/src/lib/couches/trains/gares.ts:21  compare: > becomes >=. exit 1
+  killed    web/src/lib/couches/trains/gares.ts:25  compare: < becomes <=. exit 1
+  killed    web/src/lib/couches/trains/gares.ts:25  compare: > becomes >=. exit 1
+  killed    web/src/lib/couches/trains/gares.ts:26  compare: === becomes !==. exit 1
+  killed    web/src/lib/couches/trains/gares.ts:31  word: 'NFD' becomes 'position'. exit 1
+  killed    web/src/lib/couches/trains/gares.ts:31  word: 'NFD' becomes 'fr-CH'. exit 1
+  killed    web/src/lib/couches/trains/gares.ts:31  word: 'NFD' becomes 'base'. exit 1

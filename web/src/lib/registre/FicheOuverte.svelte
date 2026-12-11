@@ -104,7 +104,7 @@
 	}
 </script>
 
-<section class="fiche" aria-labelledby="fiche-titre">
+<section class="fiche" class:avec-element={element !== null} aria-labelledby="fiche-titre">
 	<div class="entete">
 		<h2 id="fiche-titre" tabindex="-1">{nom}</h2>
 		<button class="fermer" type="button" aria-label={fermerLibelle} onclick={registre.fermerFiche}>
@@ -238,10 +238,11 @@
 		overflow-x: auto;
 	}
 	/* Les onglets se partagent la largeur de la fiche : un nom de sujet long passe à la ligne plutôt que de pousser le
-	   dernier onglet hors de la vue. */
+	   dernier onglet hors de la vue. Chacun garde au moins la largeur de son plus long mot (« communaux ») : en deçà, le
+	   nom débordait sur l'onglet voisin (le badge, lui, se coupe n'importe où et ne compte pas). */
 	.onglets button {
 		flex: 1 1 0;
-		min-width: 0;
+		min-width: min-content;
 		display: flex;
 		flex-direction: column;
 		align-items: flex-start;
@@ -257,9 +258,44 @@
 		color: var(--color-muted);
 		cursor: pointer;
 	}
-	/* Le badge de fraîcheur sous le nom passe lui aussi à la ligne, dans la largeur de son onglet. */
+	/* Le badge de fraîcheur sous le nom passe lui aussi à la ligne, dans la largeur de son onglet, même au milieu
+	   d'un nom de service sans espace (« transport.opendata.ch »). */
 	.onglets button :global(.badge) {
 		white-space: normal;
+		overflow-wrap: anywhere;
+	}
+	/* Sur un petit téléphone, les marges se resserrent : quatre onglets y tiennent sans défiler. */
+	@media (max-width: 380px) {
+		.onglets {
+			padding: 0 4px;
+		}
+		.onglets button {
+			padding-inline: 5px;
+		}
+	}
+	/*
+	 * Un élément ouvert (une Gare, un dossier) sur un téléphone, debout ou couché : l'adresse de l'hôtel de ville et les
+	 * badges des onglets cèdent la place, pour que l'élément paraisse sur le premier écran. Le nom de la commune et les
+	 * onglets restent ; les badges reviennent quand l'élément se ferme.
+	 */
+	@media (max-width: 700px), (max-height: 500px) {
+		.avec-element .infos {
+			display: none;
+		}
+	}
+	/* Jusqu'à la tablette, la colonne de la fiche est trop étroite pour un badge sous chaque onglet : coupé au milieu
+	   des mots, il prenait onze lignes au-dessus de l'élément (820 px). L'élément ouvert dit sa propre fraîcheur. */
+	@media (max-width: 1100px), (max-height: 500px) {
+		.avec-element .onglets button :global(.badge) {
+			display: none;
+		}
+	}
+	/* Couché, l'écran n'a que quelques lignes : la barre d'onglets cède aussi la place. Le fil d'Ariane de l'élément
+	   (« Trains › Gare ») ramène à l'onglet, et la fermeture de l'élément rend la barre. */
+	@media (max-height: 500px) {
+		.avec-element .onglets {
+			display: none;
+		}
 	}
 	.onglets button:hover {
 		color: var(--color-ink);

@@ -36,6 +36,7 @@
 	const ET = new Intl.ListFormat('fr', { type: 'conjunction' });
 	// Le lien vers la page vd.ch des Routes est celui de l'attribution, déclaré une fois dans sources.json.
 	const DGMR = source('dgmr-restrictions');
+	const DEPARTS = source('transport-departs');
 
 	// Le sommaire (#165) suit les parties de la page ; l'intro et les diagrammes la résument sans rien y ajouter.
 	const sommaire: Partie[] = [
@@ -47,7 +48,8 @@
 				{ id: 'hotels-de-ville', titre: 'Hôtels de ville' },
 				{ id: 'conseils', titre: 'Conseils' },
 				{ id: 'rattachement', titre: 'Rattachement aux communes' },
-				{ id: 'routes', titre: 'Routes' }
+				{ id: 'routes', titre: 'Routes' },
+				{ id: 'trains', titre: 'Trains' }
 			]
 		},
 		{ id: 'robot', titre: 'Le robot de Vigie Vaud' },
@@ -256,6 +258,26 @@
 				<p>
 					Une restriction est rattachée à chaque commune où son tracé parcourt au moins 20&nbsp;m, sinon à celle qui en
 					contient la plus grande part&nbsp;; une déviation l’est à toutes les communes qu’elle traverse.
+				</p>
+
+				<h3 id="trains">Trains</h3>
+				<p>
+					Les gares du canton, de toutes les compagnies (CFF, MOB, LEB, TPC…), trains à crémaillère compris. Leur liste
+					vient du répertoire Didok des CFF&nbsp;; les arrêts de métro, de bus, de bateau et de funiculaire n’y sont pas.
+				</p>
+				<p>
+					Une gare ouverte montre ses prochains départs et leur retard. Votre navigateur les demande à
+					<a href={DEPARTS.attribution.lien} target="_blank" rel="noopener">transport.opendata.ch</a>, d’après
+					l’horaire et le temps réel d’opentransportdata.swiss, puis une fois par minute tant que la gare reste ouverte.
+					Un retard lu il y a plus d’une minute et demie n’est plus présenté comme actuel&nbsp;: la fiche dit depuis
+					quand. Quand aucun retard n’est annoncé pour un train, parce que l’exploitant n’en publie pas ou que le départ est
+					encore lointain, il est marqué «&nbsp;sans temps réel&nbsp;», jamais «&nbsp;à l’heure&nbsp;». Le tableau part
+					d’une heure plus tôt, pour garder les trains en retard&nbsp;: un train en retard de plus d’une heure peut y
+					manquer.
+				</p>
+				<p>
+					Ni les trains supprimés, que le service ne distingue pas et qui peuvent manquer au tableau sans
+					mention, ni les perturbations du réseau n’y sont signalés. <strong>Les annonces en gare font foi</strong>.
 				</p>
 			</section>
 

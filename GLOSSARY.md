@@ -90,10 +90,24 @@ différents font deux travaux, même au même endroit (« Morcles Le Revers feux
 _À éviter_ : chantier, intervention
 
 **Gare** :
-Un point d'arrêt du train dans le canton, quel que soit l'exploitant (CFF, MOB, LEB…), marqué sur la carte par la
-couche Trains ; on y consulte ses prochains départs et leurs retards. Les arrêts de métro, de bus et de bateau n'en
-sont pas.
+Un point d'arrêt du train dans le canton, quel que soit l'exploitant (CFF, MOB, LEB…), trains à crémaillère compris
+(Glion–Rochers-de-Naye), marqué sur la carte par la couche Trains ; on y consulte ses prochains départs et leurs
+retards. Les arrêts de métro, de bus et de bateau n'en sont pas, ni ceux d'un funiculaire. La liste vient du répertoire
+Didok des CFF (voie Préparée) ; une Gare appartient à la commune que Didok lui donne.
 _À éviter_ : arrêt, station
+
+**Départ** :
+Un train qui quitte une Gare, avec son heure prévue, sa ligne (« IR 15 »), sa destination, sa voie et son retard. Un
+départ reste au tableau tant que son heure attendue (prévue plus le retard) n'est pas passée, même si son heure prévue
+l'est. Un bus au départ de la même gare n'en est pas un.
+_À éviter_ : horaire (pour un départ isolé), course, connexion
+
+**Retard** :
+Les minutes entre l'heure prévue d'un départ et celle qu'annonce l'exploitant : « +3 min », « à l'heure » (0), ou
+« sans temps réel » quand l'exploitant n'en publie pas pour ce train, ce qui n'est jamais « à l'heure ». Un retard
+n'est présenté comme actuel que lu il y a moins de 90 s ; au-delà, ou après un échec, le tableau dit depuis quand il
+n'est plus actualisé.
+_À éviter_ : ponctualité
 
 **Perturbation** :
 Une information sur le trafic ferroviaire (interruption, travaux, retards…) publiée par les CFF et qui touche le

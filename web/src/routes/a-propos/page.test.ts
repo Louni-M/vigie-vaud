@@ -165,3 +165,32 @@ describe('À propos, section Conseils', () => {
 		expect(texte(conseils)).toContain('premier import');
 	});
 });
+
+describe('À propos, section Trains', () => {
+	const trains = section(couches, 'Trains');
+
+	it('vient après Routes', () => {
+		expect(couches.search(titreH3('Trains'))).toBeGreaterThan(couches.search(titreH3('Routes')));
+	});
+
+	it('dit d’où viennent les gares et les départs, et qu’un retard ancien n’est pas présenté comme actuel', () => {
+		expect(texte(trains)).toContain('répertoire Didok des CFF');
+		expect(trains).toContain('href="https://transport.opendata.ch/"');
+		expect(texte(trains)).toContain('opentransportdata.swiss');
+		expect(texte(trains)).toContain('n’est plus présenté comme actuel');
+		expect(texte(trains)).toContain('« sans temps réel », jamais « à l’heure »');
+	});
+
+	it('dit que ni les trains supprimés ni les perturbations n’y sont signalés, sans les annoncer pour plus tard', () => {
+		expect(texte(trains)).toContain('Ni les trains supprimés, que le service ne distingue pas et qui peuvent manquer au tableau sans mention, ni les perturbations du réseau n’y sont signalés');
+		expect(texte(trains)).not.toMatch(/perturbations[^.]*pas encore/);
+	});
+});
+
+describe('À propos, liste Sources, Trains', () => {
+	it('montre Didok et transport.opendata.ch sous Trains', () => {
+		const t = texte(section(sources, 'Trains'));
+		expect(t).toContain('Départs des gares (transport.opendata.ch)');
+		expect(t).toContain("Points d'arrêt du répertoire Didok (data.sbb.ch)");
+	});
+});

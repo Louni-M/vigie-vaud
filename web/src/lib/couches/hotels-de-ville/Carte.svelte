@@ -24,6 +24,8 @@
 	const SOURCE = 'hotels-de-ville';
 	const MARQUEURS = 'hotels-de-ville';
 	const COULEUR = '#1f3a5f';
+	/** Opacité d'un hôtel de ville quand la couche dessinée réclame ses éléments. */
+	const OPACITE_ESTOMPEE = 0.25;
 
 	function versGeoJSON(communes: readonly Commune[]): GeoJSONSourceSpecification['data'] {
 		return {
@@ -64,6 +66,11 @@
 			] as ExpressionSpecification;
 		map.setPaintProperty(MARQUEURS, 'circle-radius', selon([[8, 6, 4], [13, 10, 7], [17, 13, 10]]));
 		map.setPaintProperty(MARQUEURS, 'circle-stroke-width', selon([[8, 2.5, 1.5], [13, 3.5, 2.5], [17, 3.5, 2.5]]));
+		// Une couche qui réclame ses éléments (Trains) est le sujet de la carte : les hôtels de ville, dessinés
+		// au-dessus, s'estompent pour laisser voir ses Gares ; celui de la commune ouverte reste plein.
+		const opacite = ctx.estompee ? (['case', ouvert, 1, OPACITE_ESTOMPEE] as ExpressionSpecification) : 1;
+		map.setPaintProperty(MARQUEURS, 'circle-opacity', opacite);
+		map.setPaintProperty(MARQUEURS, 'circle-stroke-opacity', opacite);
 	});
 
 	onMount(() => {
@@ -73,6 +80,11 @@
 		let survole: string | null = null;
 
 		function survol(e: MapLayerMouseEvent) {
+			// Sous une Gare que la couche dessinée réclame, la bulle est la sienne, pas celle de la commune.
+			if (ctx.cede([e.point.x, e.point.y])) {
+				if (survole !== null) quitter();
+				return;
+			}
 			const f = e.features?.[0];
 			if (!f || !bulle) return;
 			const { slug, nom, adresse } = f.properties as { slug: string; nom: string; adresse: string };
@@ -103,9 +115,12 @@
 		}
 
 		function clic(e: MapLayerMouseEvent) {
+			// La couche dessinée réclame ce point (une Gare sous le disque) : elle l'ouvre, pas la commune.
+			if (ctx.cede([e.point.x, e.point.y])) return;
 			const slug = e.features?.[0]?.properties?.slug;
 			quitter();
-			if (typeof slug === 'string') ctx.ouvrir({ commune: slug });
+			// Trains ouverte, la commune s'ouvre sur son onglet Trains : on regardait les Gares, pas les permis.
+			if (typeof slug === 'string') ctx.ouvrir(ctx.sujet ? { commune: slug, onglet: ctx.sujet } : { commune: slug });
 		}
 
 		import('maplibre-gl').then(({ Popup }) => {

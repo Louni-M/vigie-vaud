@@ -25,9 +25,17 @@
 		const t = setInterval(() => (maintenant = new Date()), 30_000);
 		return () => clearInterval(t);
 	});
+
+	/**
+	 * Un nom de service (« transport.opendata.ch ») peut passer à la ligne après un point, entre deux lettres, plutôt
+	 * qu'au milieu d'un mot : une espace sans largeur y est glissée.
+	 */
+	const coupable = (texte: string) => texte.replace(/(?<=\p{L})\.(?=\p{L})/gu, '.​');
 </script>
 
-<span class="badge" class:muted={!etat.erreur} class:erreur={etat.erreur} title={source.nom}>{libelleBadge(source, etat, maintenant)}</span>
+<span class="badge" class:muted={!etat.erreur} class:erreur={etat.erreur} title={source.nom}
+	>{coupable(libelleBadge(source, etat, maintenant))}</span
+>
 
 <style>
 	/* La couleur vient de `.muted`, ou de `.erreur` en cas d'échec (almanach.css). */
