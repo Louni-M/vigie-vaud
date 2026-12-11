@@ -19,28 +19,35 @@ Incidents ; la rubrique liste à part ceux qui ne nomment aucune commune.
   la page. Sont écartés (`motif_d_ecart`) : un titre que le masquage changerait ; un lien dont la fin a un mot que le
   titre n'a pas (la fin d'un ancien titre ; l'apostrophe retirée ou devenue tiret, « œ » en deux lettres ou en une,
   comptent comme le titre) ; et, par une règle fermée (`nom_probable`), un titre qui a un mot à majuscule inconnu.
-  Un mot est connu s'il est une commune (actuelle ou ancienne, de plusieurs mots compris : « La Rippe »), une entité
-  de `ENTITES` (« Fête des Vignerons »), un mot ou un sigle de `VOCABULAIRE` (mots outils, mots du métier, régions,
-  sigles connus comme « CFF », écrits à la main et sans aucun prénom), en capitales ou non, après son élision, ou un
-  mot à tirets dont chaque partie est connue. Une initiale ne l'est jamais. Tout le reste retient le communiqué :
-  un prénom, un nom, en capitales ou non, après un grade ou seul, mais aussi un lieu ou une marque que la liste n'a
-  pas (« Bois-Mermet », « Servette »). Elle remplace une règle par motifs (deux mots à majuscule de suite, grades,
+  Un mot est connu s'il est une commune (actuelle ou ancienne, de plusieurs mots compris : « La Rippe », et comme la
+  police l'écrit : « St-Cergue », « Mont-sur-Lausanne », « Chenit »), une localité ou un lieu de `LIEUX` (« Les
+  Diablerets », « L'Etivaz », « Savatan »), une entité de `ENTITES` (« Fête des Vignerons »), un mot ou un sigle de
+  `VOCABULAIRE` (mots outils, mots du métier, sigles connus comme « CFF »), en capitales ou non, après son élision,
+  ou un mot à tirets dont chaque partie est connue. Les listes sont écrites à la main, sans aucun prénom, et
+  nourries de l'archive publique de vd.ch (600 titres, décembre 2022 à décembre 2026). Une initiale n'est jamais
+  connue. Tout le reste retient le communiqué : un prénom, un nom, en capitales ou non, après un grade ou seul, mais
+  aussi un lieu ou une marque que les listes n'ont pas. Une commune qui sert de nom est aussi retenue : deux
+  communes séparées par une espace seule (« Constantine Roche »), ou une commune juste avant ce qu'on dit d'une
+  personne (« Forel interpellé »). Cette règle remplace une règle par motifs (deux mots à majuscule de suite, grades,
   âges), qui laissait passer chaque nouvelle tournure : l'erreur coûte désormais un communiqué, jamais un nom
-  publié. Seul un nom qui est aussi une commune ou un mot de la liste (« Villeneuve »,
-  « Petit ») passe. Sur les 30 communiqués du 11 décembre 2026, la règle en retient un (la prison du Bois-Mermet), en
-  plus de l'avis de disparition. Un test tire 400 titres de mots connus avec un mot inconnu
-  placé n'importe où : aucun n'est écrit.
+  publié. Passent : un nom qui est aussi une commune ou un mot des listes, à une autre place (« Hommage à Petit »),
+  et un nom écrit sans majuscule. Mesure sur des titres que les listes n'avaient pas lus : écrites depuis l'archive
+  d'avant mars 2026, elles retenaient 18 communiqués ordinaires sur 106 de mars à décembre ; complétées jusqu'à
+  juillet, 4 sur 49 d'août à décembre. Un test garde la cible : au plus un communiqué ordinaire sur dix retenu, sur
+  les 570 titres ordinaires de l'archive (`pipeline/tests/echantillon-polcant/archive-titres.tsv`, ni avis ni nom).
+  Sur les 30 communiqués du 11 décembre 2026, la règle n'en retient aucun en plus de l'avis de disparition. Un test
+  tire 400 titres de mots connus avec un mot inconnu placé n'importe où : aucun n'est écrit.
 - **La propriétaire reprend un communiqué retenu, par son `guid`.** Une entrée de `corrections.json` à la clé
   `polcant/<guid>` avec `"reprendre": true` reprend un communiqué que la règle des noms retenait, après que la
   propriétaire l'a lu sur vd.ch. Elle ne reprend jamais un avis de disparition, ni un titre que le masquage
-  changerait, ni un lien hors du titre. Le cron affiche les `guid` écartés et leur motif, jamais leur titre ;
+  changerait, ni un lien hors du titre. Marche à suivre : `docs/reprise-incident.md`. Le cron affiche les `guid` écartés et leur motif, jamais leur titre ;
   `incidents.json` dit combien de communiqués lisibles le dernier passage a lus (`lus`) et combien il n'a pas repris
   (`non_repris`), et le volet le dit dès la ligne sous le nombre (« 2 non repris », lien vers À propos) : une
   omission n'est jamais muette. Ouvrir une issue par `guid` retenu serait une écriture du cron hors du dépôt de
   données : laissé à la décision de la propriétaire.
 - **Rattachement par le titre seul (ADR-0016).** `rattacher(titre, "titre")`, avec les contextes exclus de toutes
-  les sources. Sur les 30 communiqués du flux relevé le 11 décembre 2026, 16 sont rattachés une fois le Bois-Mermet
-  repris (15 sans), sans aucune commune fausse (jeu annoté dans `pipeline/tests/test_incidents.py`). Le texte aurait rattaché Lausanne par « Lausanne
+  les sources. Sur les 30 communiqués du flux relevé le 11 décembre 2026, 16 sont rattachés, sans aucune commune
+  fausse (jeu annoté dans `pipeline/tests/test_incidents.py`). Le texte aurait rattaché Lausanne par « Lausanne
   Hockey Club ». Un titre qui ne nomme qu'un hameau (« Les Plans-sur-Bex »), une route ou une région (« La Côte »)
   ne rattache rien. Un Incident sans commune va à la liste « Sans commune nommée », jamais à une commune devinée.
 - **Les avis de disparition sont écartés par leur lien et leurs tournures connues.** Ils nomment une personne sans

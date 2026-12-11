@@ -35,11 +35,17 @@
 	</p>
 	<p class="phrase">{r.phrase}</p>
 	{#if r.cle?.length}
-		<ul class="cle" aria-label="Teinte des marques">
-			{#each r.cle as c (c.libelle)}
-				<li><span class="pastille" style:background={c.teinte} aria-hidden="true"></span>{c.libelle}</li>
-			{/each}
-		</ul>
+		<!-- La clé ne vient qu'avec des marques : sans données ou sans aucune, elle ne dirait rien de la carte. -->
+		{#await registre.compteur(r) then compter}
+			{@const e = etatDuCompte(r, compter, registre.zone, communes)}
+			{#if e.etat === 'nombre' && e.nombre > 0}
+				<ul class="cle" aria-label="Teinte des marques">
+					{#each r.cle as c (c.libelle)}
+						<li><span class="pastille" style:background={c.teinte} aria-hidden="true"></span>{c.libelle}</li>
+					{/each}
+				</ul>
+			{/if}
+		{/await}
 	{/if}
 </section>
 

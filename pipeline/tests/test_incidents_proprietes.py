@@ -231,7 +231,7 @@ def _titres_connus_et_inconnu(n: int) -> list[tuple[str, str]]:
         titre = []
         for _ in range(h.randrange(1, 8)):
             if h.random() < 0.25:
-                titre.append(h.choice(communes))
+                titre.append(f"à {h.choice(communes)},")  # jamais une commune collée au mot suivant, qui en ferait un nom
             else:
                 mot = h.choice(mots)
                 forme = h.random()

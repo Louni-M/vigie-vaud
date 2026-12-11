@@ -23,6 +23,7 @@ from incidents import (
     lire_archive,
     lire_flux,
     motif_d_ecart,
+    nom_probable,
     non_repris,
     sans_entites,
     trier,
@@ -135,16 +136,9 @@ def test_un_element_sans_guid_titre_date_ou_lien_est_compte_pas_lu():
 # --- Rattachement par le titre : le jeu annoté -----------------------------------------------------------------
 
 
-# « Bois-Mermet » (une prison) n'est ni une commune, ni un mot de la liste : la règle fermée retient le communiqué
-# jusqu'à ce que la propriétaire le reprenne par son `guid`.
-RETENU_PAR_LA_REGLE = "news-26706"
-
-
 def test_le_jeu_annote_aucune_commune_fausse_aucune_manquee():
     lecture = lire_flux(ECHANTILLON.read_bytes())
-    reprise = Correction(objet=f"polcant/{RETENU_PAR_LA_REGLE}", reprendre=True, note="lu sur vd.ch : une prison")
-    tri = trier({}, lecture.communiques, MAINTENANT, None, None, {reprise.objet: reprise})
-    incidents = {i.id: i for i in tri.incidents}
+    incidents = {i.id: i for i in importer({}, lecture.communiques, MAINTENANT)}
     assert set(incidents) == set(ATTENDU)
     trouve = {id_: i.communes for id_, i in incidents.items()}
     assert trouve == ATTENDU
@@ -263,6 +257,13 @@ def test_un_titre_qui_nomme_une_personne_n_est_jamais_ecrit_ni_son_lien(tmp_path
         "Incendie à Château-d'Œx",
         # Une commune suivie d'un nombre d'années n'est pas un nom suivi d'un âge.
         "Morges, 10 ans de prévention routière",
+        # Tour 6 : des lieux que la liste nourrie de l'archive connaît.
+        "Accident à Villars-sur-Ollon – Appel à témoins",
+        "Corps retrouvé dans le lac à Lutry",
+        "Coupe du Monde de ski aux Diablerets : dispositif",
+        "Football : débordements après le match Lausanne-Sport – Servette FC",
+        "Décès d'une personne détenue à la prison du Bois-Mermet de Lausanne",
+        "Tour de France : passage dans le canton de Vaud",
         # Tour 4 du juge : des tournures ordinaires de la police.
         "Un homme retrouvé sans vie à Orbe",
         "Braquage d'une bijouterie à Vevey : deux auteurs recherchés",
@@ -288,12 +289,9 @@ def test_une_commune_un_lieu_ou_une_entite_ne_passent_pas_pour_un_nom(titre):
     [
         # Un lieu ou un nom que la liste n'a pas : la règle est fermée, le communiqué est retenu (et repris par la
         # propriétaire, par son `guid`, s'il ne nomme personne).
-        "Accident à Villars-sur-Ollon – Appel à témoins",
-        "Corps retrouvé dans le lac à Lutry",
-        "Coupe du Monde de ski aux Diablerets : dispositif",
-        "Football : débordements après le match Lausanne-Sport – Servette FC",
+        "Incendie chez Thévenaz-Leduc à Ecublens",  # une entreprise au nom de personnes, dans l'archive
+        "Un motocycliste perd la vie sur la route Blanche",  # « Blanche » est aussi un prénom
         "Hockey : dispositif pour le match du HC Ajoie",
-        "Décès d'une personne détenue à la prison du Bois-Mermet de Lausanne",
         # Tour 5 du juge, des titres que la règle n'avait jamais vus : retenus.
         "Recherche de témoins après un accident à Pully",
         "Connaissez-vous le 117 ?",
@@ -301,7 +299,6 @@ def test_une_commune_un_lieu_ou_une_entite_ne_passent_pas_pour_un_nom(titre):
         "Incendie au Château de Chillon rapidement maîtrisé",
         "Accident mortel au Col du Pillon",
         "Grand Prix de Lausanne : routes fermées dimanche",
-        "Tour de France : passage dans le canton de Vaud",
         "Balélec Festival : bilan",
         "Police Population : nouvelle séance d'information",
         "Un agent Securitas agressé à Lausanne",
@@ -346,6 +343,10 @@ def test_un_participe_seul_ou_une_personne_retrouvee_sans_vie_ne_sont_pas_des_av
         "Décès du policier Martin en service",
         "Décès d'Olivier à Bex",  # un nom après une élision
         "Accident à Bex : jean-Marc blessé",  # une capitale au milieu d'un mot
+        # Tour 6 du juge : une commune qui sert de nom.
+        "Forel interpellé à Bex",
+        "Constantine Roche retrouvée à Rolle",
+        "Accident à Bex : Constantine Roche à l'hôpital",  # deux communes côte à côte, sans rien d'autre
         # Les limites des règles d'avant (tour 4) : fermées.
         "Villeneuve Jacques interpellé à Aigle",
         "Blonay Marie interpellée",
@@ -553,12 +554,11 @@ def test_le_fichier_dit_combien_de_communiques_lus_ne_sont_pas_repris(tmp_path):
 def test_le_passage_ecrit_incidents_json_puis_ne_reecrit_rien_au_meme_flux(tmp_path):
     client = client_qui_rend(httpx.Response(200, content=ECHANTILLON.read_bytes()))
     bilan = importer_les_incidents(tmp_path, client, MAINTENANT)
-    # 30 lus : l'avis de disparition (par son lien) et le communiqué du Bois-Mermet (règle des noms) ne sont pas repris.
-    assert bilan.motif is None and bilan.ecrit and bilan.incidents == 28 and bilan.rattaches == 15
+    assert bilan.motif is None and bilan.ecrit and bilan.incidents == 29 and bilan.rattaches == 16
     fichier = FichierIncidents.model_validate_json((tmp_path / FICHIER_INCIDENTS).read_bytes())
     assert fichier.version == 1 and fichier.genere == MAINTENANT
-    assert (fichier.lus, fichier.non_repris) == (30, 2)
-    assert bilan.ecartes == {"news-26858": "avis", RETENU_PAR_LA_REGLE: "nom"}
+    assert (fichier.lus, fichier.non_repris) == (30, 1)
+    assert bilan.ecartes == {"news-26858": "avis"}
     assert [i.date for i in fichier.incidents] == sorted((i.date for i in fichier.incidents), reverse=True)
     avant = (tmp_path / FICHIER_INCIDENTS).read_bytes()
     encore = importer_les_incidents(tmp_path, client, MAINTENANT + timedelta(hours=3))
@@ -725,3 +725,39 @@ def test_un_fichier_de_retraits_ou_de_corrections_invalide_ne_touche_a_rien(tmp_
 )
 def test_les_entites_sont_masquees_une_seule_fois(titre: str, attendu: str) -> None:
     assert sans_entites(titre) == attendu
+
+
+ARCHIVE = Path(__file__).parent / "echantillon-polcant" / "archive-titres.tsv"
+
+
+def test_sur_l_archive_la_regle_des_noms_retient_au_plus_un_communique_ordinaire_sur_dix():
+    """Les titres ordinaires (ni avis, ni nom) de 60 pages de l'archive de vd.ch, décembre 2022 à décembre 2026, lus
+    le 11 décembre 2026. La liste a été écrite depuis les titres d'avant mars 2026, puis d'avant août ; mesurée sur
+    ceux qu'elle n'avait pas lus : 18 retenus sur 106 (mars à décembre), puis 4 sur 49 (août à décembre). Ce test
+    garde la cible du juge : au plus un communiqué ordinaire sur dix retenu."""
+    titres = [ligne.split("\t", 1)[1] for ligne in ARCHIVE.read_text(encoding="utf-8").splitlines() if ligne]
+    assert len(titres) >= 500
+    retenus = [t for t in titres if motif_d_ecart(t, lien_de("news-1", t)) is not None]
+    assert len(retenus) * 10 <= len(titres), retenus[:20]
+
+
+@pytest.mark.parametrize(
+    "titre",
+    [
+        # Tour 6 du juge : une commune comme la police l'écrit, une localité, un trajet, des caractères de saisie.
+        "Accident mortel de la circulation à St-Cergue",
+        "Un homme gravement blessé à Ste-Croix",
+        "Accident grave de la circulation au Mont-sur-Lausanne",
+        "« Via Sicura » : un délit de chauffard relevé sur la Commune du Chenit",
+        "Panne du réseau téléphonique dans la Commune de Blonay-St-Légier",
+        "Accident de travail aux Diablerets",
+        "Accident mortel de la circulation à L'Etivaz",
+        "Accident de travail dans la Grande Eau à Vers-l‘Eglise",
+        "\u200bTour de Romandie : perturbations",
+        "Villeneuve, accident mortel sur la ligne CFF Villeneuve – Roche.",
+        "Accident mortel sur la semi-autoroute A9b Essert-Pittet/Vallorbe",
+        "Débordements lors du match de Super League Lausanne-Sport – FC Servette",
+    ],
+)
+def test_une_commune_ecrite_comme_la_police_une_localite_ou_un_trajet_sont_connus(titre):
+    assert not nom_probable(titre)

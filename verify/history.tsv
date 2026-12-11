@@ -447,3 +447,32 @@ ts	id	event	commit	hash	note	result
 2026-12-11T13:20:07Z	incidents-localiser	run	3882ff2	a64581e424aa7bd6	exit 0, 2.2 s	holds
 2026-12-11T13:20:09Z	marques-au-dessus	run	3882ff2	4c2650cec333649e	exit 0, 2.1 s	holds
 2026-12-11T13:20:11Z	badge-en-panne	run	3882ff2	81eb51d63994414a	exit 0, 2.2 s	holds
+2026-12-11T14:02:40Z	incidents-import	mutate	c2d0e74	48e0e506c32370ae	killed 10, survived 2, invalid 0. 12 planted. Report in verify/mutation/incidents-import.txt	killed 10 of 12
+2026-12-11T14:03:37Z	incidents-import	mutate	c2d0e74	48e0e506c32370ae	killed 11, survived 1, invalid 0. 12 planted. Report in verify/mutation/incidents-import.txt	killed 11 of 12
+2026-12-11T14:04:27Z	incidents-import	mutate	c2d0e74	48e0e506c32370ae	killed 12, survived 0, invalid 0. 12 planted. Report in verify/mutation/incidents-import.txt	killed 12 of 12
+2026-12-11T14:04:36Z	incidents-import	amend	c2d0e74	48e0e506c32370ae	was {"property":"Après chaque passage du cron, incidents.json (titre et lien compris) ne garde aucun avis de disparition, de recherche ou de fugue (par le lien, par ses mots, ou une personne retrouvée ou recherchée au participe, sauf retrouvée sans vie), aucun communiqué dont le titre changerait au masquage ou dont le lien ne vient pas du titre, et aucun titre qui a un mot à majuscule inconnu (ni commune, ni entité, ni mot ou sigle de VOCABULAIRE ; jamais une initiale), sauf si la propriétaire l'a repris par son guid (corrections.json, reprendre), ce qui ne reprend jamais un avis ni un titre masqué ; un titre de mots connus et d'un mot inconnu tiré au hasard, à n'importe quelle place, n'est jamais écrit ; aucun Incident retiré, rien hors de 90 jours ni à plus d'un jour dans le futur ; il dit combien de communiqués lisibles le passage a lus et combien il n'a pas repris.","covers":"pipeline/incidents.py,pipeline/retraits.py,pipeline/cron.py","command":"cd pipeline && uv run pytest -q -x tests/test_incidents.py tests/test_incidents_proprietes.py tests/test_retraits.py tests/test_cron.py","level":"sampled"} evidence: tour 6 du juge : la liste fermée retenait 41 % des titres ordinaires de l'archive ; nourrie de 600 titres de vd.ch, une commune qui sert de nom retenue, cible d'au plus un sur dix tenue par un test ; mutations 12 sur 12	unchecked
+2026-12-11T14:04:36Z	decoupage-complet	run	c2d0e74	bb01382d05fe6603	exit 0, 2.3 s	holds
+2026-12-11T14:04:39Z	decoupage-termine	run	c2d0e74	bb01382d05fe6603	exit 0, 2.3 s	holds
+2026-12-11T14:04:41Z	lecture-wms	run	c2d0e74	bb01382d05fe6603	exit 0, 2.2 s	holds
+2026-12-11T14:04:43Z	pixel-couvre-emprise	run	c2d0e74	bb01382d05fe6603	exit 0, 2.2 s	holds
+2026-12-11T14:04:45Z	dates-dgmr	run	c2d0e74	ffe4d1a82c6b4547	exit 0, 2.1 s	holds
+2026-12-11T14:04:47Z	actifs-jamais-vides	run	c2d0e74	a839c661db765db9	exit 0, 2.6 s	holds
+2026-12-11T14:04:50Z	sonde-au-moins	run	c2d0e74	051b83dac5518771	exit 0, 1.5 s	holds
+2026-12-11T14:04:52Z	trains-retard-frais	run	c2d0e74	b85134d9db938723	exit 0, 1.8 s	holds
+2026-12-11T14:04:53Z	trains-train-attendu	run	c2d0e74	b85134d9db938723	exit 0, 1.9 s	holds
+2026-12-11T14:04:55Z	trains-une-lecture	run	c2d0e74	b85134d9db938723	exit 0, 1.7 s	holds
+2026-12-11T14:04:57Z	trains-relecture	run	c2d0e74	b85134d9db938723	exit 0, 1.9 s	holds
+2026-12-11T14:04:59Z	trains-lecture-departs	run	c2d0e74	bf1dca0745e411c2	exit 0, 2.2 s	holds
+2026-12-11T14:05:01Z	trains-gares-zone	run	c2d0e74	cf1eab6d3120b436	exit 0, 2.1 s	holds
+2026-12-11T14:05:03Z	trains-ordre-liste	run	c2d0e74	ad10c394d48b2bb8	exit 0, 2.2 s	holds
+2026-12-11T14:05:05Z	trains-recherche	run	c2d0e74	dd8f7e0f3ae0e405	exit 0, 2.2 s	holds
+2026-12-11T14:05:08Z	trains-donnees	run	c2d0e74	da92954d1cb74a13	exit 0, 4.2 s	holds
+2026-12-11T14:05:12Z	gares-preparees	run	c2d0e74	e8ea330bdd89f230	exit 0, 1.1 s	holds
+2026-12-11T14:05:13Z	adresse-relue	run	c2d0e74	12dda90f8377c237	exit 0, 2.2 s	holds
+2026-12-11T14:05:15Z	clic-reclame	run	c2d0e74	c5b3b25233899f02	exit 0, 15.7 s	holds
+2026-12-11T14:05:31Z	incidents-import	run	c2d0e74	48e0e506c32370ae	exit 0, 11.5 s	holds
+2026-12-11T14:05:42Z	incidents-age	run	c2d0e74	e099532a9f2ecd44	exit 0, 2.3 s	holds
+2026-12-11T14:05:45Z	incidents-donnees	run	c2d0e74	ca6863b2394d140f	exit 0, 2.6 s	holds
+2026-12-11T14:05:47Z	incidents-localiser	run	c2d0e74	a64581e424aa7bd6	exit 0, 2.2 s	holds
+2026-12-11T14:05:49Z	marques-au-dessus	run	c2d0e74	4c2650cec333649e	exit 0, 2.1 s	holds
+2026-12-11T14:05:51Z	badge-en-panne	run	c2d0e74	81eb51d63994414a	exit 0, 2.3 s	holds

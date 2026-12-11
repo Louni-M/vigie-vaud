@@ -23,6 +23,7 @@ sont réappliqués à chaque passage, après la lecture du flux.
 from __future__ import annotations
 
 import functools
+import itertools
 import json
 import re
 import xml.etree.ElementTree as ET
@@ -139,6 +140,47 @@ VOCABULAIRE = frozenset(
     baisse record interdiction attentat harcelement cybersecurite piratage hameconnage attention alerte alertes
     cambriolage dans le viseur succes echec retour suite fin debut point etat
     chuv ofrou epfl unil tpf tpg mbc tl cff sbb ems fc hc tcs sdis apea udc plr pdc ps bcv rts ofs onu ue vd ch
+    uefa uci fifa lcr epo orca qr eco sms co be fr ge vs ne
+    il elle ils elles on nous vous votre vos notre nos son sa ses se ne je tu mon ma mes leurs y ceci cela ca soyez
+    lundi mardi mercredi jeudi vendredi samedi dimanche janvier fevrier mars avril mai juin juillet aout septembre
+    octobre novembre decembre ascension pentecote brandons vacances rentree
+    tentative tentatives corps intemperies contresens championnat championnats crue crues debordement debordements
+    mine mines action actions conference conferences services service zone zones identification loi lois poste
+    postes retablissement issue hold-up etablissement etablissements prise prises delit delits prealerte fuite fuites
+    effraction effractions mise mises mis emeute emeutes mobilite observer ralentir ralentissez panneau panneaux
+    golf kids bike challenge bureau bureaux president presidente graffiti graffitis boire roulez refus cure
+    degivrez visibilite invitation invitations jet retrait retraits reouverture lumiere lumieres vente ventes
+    evacuation evacuations panne pannes rave party toujours centrale eau eaux chasseur chasseurs exercice exercices
+    traite gran fondo decouverte double tags court-circuit malaise risque risques academie jazz tour tours
+    protegeons-nous arretez-vous reflechissez mobilisation patrouille patrouilles levee bouclage meurtre meurtres
+    homicide homicides tentatives brigade brigades fusillade coups feu-vert perte pertes maitrise glissade
+    avalanche avalanches eboulement crash crashs atterrissage parapente parapentiste deltaplane noye noyes
+    baignade randonneur randonneurs randonneuse alpiniste alpinistes skieur skieurs skieuse grimpeur
+    vehicule-ventouse fourgon fourgons tracteur tracteurs remorque autocar autocars velo velos scooter scooters
+    gaz fumee fumees odeur pollution hydrocarbures produit produits chimique chimiques inondation inondations
+    orage orages tempete tempetes neige verglas grele vent vents canicule secheresse foudre seisme
+    ukraine israel europe depart attouchement attouchements deploiement apprehension diablement safe ride club clubs
+    gymnase gymnases ii iii iv vi vii viii ix xi xii usage ouverture
+        """.split()  # noqa: SIM905 (une liste de mots se relit mieux en texte)
+)
+# Les localités vaudoises qui ne sont pas des communes, et les lieux voisins (pliés, en minuscules, sans apostrophe,
+# sans article) : un communiqué les nomme souvent au lieu de la commune (« Accident aux Diablerets »). Écrits à la
+# main, sans aucun prénom (ni « blanche », ni « jean ») : un nom de famille qui en serait un passe, comme une commune.
+LIEUX = frozenset(
+    """
+    diablerets etivaz sepey mosses lecherette sentier brassus pont lieu charbonnieres solliat orient sechey bioux
+    rasses auberson savatan saint-triphon st-triphon morcles lavey-les-bains rochers-de-naye jaman glion caux
+    territet clarens chernex brent chailly vers-l-eglise vers-leglise villard-sur-chamby forclaz cour-au-chantre
+    malley ouchy vidy bellerive chamblandes rosiaz maladiere lausanne-maladiere flon sallaz blecherette bruyeres
+    villars villars-sur-ollon bretaye solalex anzeindaz taveyanne pillon marchairuz mollendruz mont-pelerin
+    mont-tendre dole barillette glacier saint-legier-village st-legier-village plans-sur-bex les-plans-sur-bex
+    chesieres arveyes huemoz frenieres gryon-village leysin-village mont-soleil chalet-a-gobet vers-chez-les-blanc
+    montheron sauvabelin bourdonnette malley-lumieres ecublens-epfl
+    rhone leman broye orbe venoge thiele aubonne promenthouse dent naye jura alpes chasseral
+    bienne bale berne geneve fribourg morat estavayer-le-lac vaumarcus neuchatel sion monthey martigny
+    saint-maurice st-maurice yvonand-plage annemasse thonon evian pontarlier vallorbe-gare
+    pays pays-denhaut pays-d-enhaut lacs ormonts ormont-dessous dormonts-dessous
+    swisscom servette romandie palezieux-village burier oex bois-mermet ormonts-dessous saint-legier st-legier
     """.split()  # noqa: SIM905 (une liste de mots se relit mieux en texte)
 )
 # Les noms de plusieurs mots qui ne nomment personne (« Fête des Vignerons », « Vallée de Joux ») : masqués avant la
@@ -152,6 +194,8 @@ ENTITES = frozenset(
         "black friday",
         "fete des vignerons",
         "tour de romandie",
+        "tour de france",
+        "super league",
         "marches de noel",
         "marche de noel",
         "giron des jeunesses",
@@ -171,9 +215,9 @@ ENTITES = frozenset(
 _AVANT_UN_NOM_DE_CHOSE = frozenset({"tempete"})
 # Un mot du titre.
 _MOT = re.compile(r"[^\s,;:!?«»()\"“”/–—]+")
-_APOSTROPHES = re.compile(r"['’]")
+_APOSTROPHES = re.compile(r"['’‘]")
 # L'élision d'un mot (« L'Isle » est une commune, « l'alcool » un mot, « d'Arx » un nom).
-_ELISION = re.compile(r"^(?:[cdjlmnst]|qu|jusqu|lorsqu|puisqu)['’]", re.IGNORECASE)
+_ELISION = re.compile(r"^(?:[cdjlmnst]|qu|jusqu|lorsqu|puisqu)['’‘]", re.IGNORECASE)
 
 
 class FluxIllisible(Exception):
@@ -256,6 +300,15 @@ def est_avis_de_disparition(titre: str, lien: str) -> bool:
     return m is not None and _PERSONNE_TROUVEE_PLIEE.search(m.group(1).replace("-", " ")) is not None
 
 
+def _variantes(nom: str) -> set[str]:
+    """Les façons dont la police écrit une commune : sans son article (« Mont-sur-Lausanne », « Chenit »), « St- »
+    et « Ste- » pour « Saint- » et « Sainte- », espaces et « - » en tirets (« Blonay-St-Légier »)."""
+    formes = {nom, _APOSTROPHES.sub("", nom), nom.replace(" - ", "-").replace(" ", "-")}
+    formes |= {f[len(a) :] for f in formes for a in ("le ", "la ", "les ", "l'", "l’") if f.startswith(a)}
+    formes |= {f.replace("sainte-", "ste-").replace("saint-", "st-") for f in formes}
+    return {_APOSTROPHES.sub("", f) for f in formes} | formes
+
+
 @functools.cache
 def _communes_pliees() -> frozenset[str]:
     """Les noms des communes vaudoises, actuelles et anciennes, pliés : un mot à majuscule qui en est une n'est pas un
@@ -266,6 +319,7 @@ def _communes_pliees() -> frozenset[str]:
             noms.add(plier(nom).lower())
             noms.add(plier(nom.split(" (")[0]).lower())  # « Saint-Saphorin (Lavaux) » s'écrit aussi sans précision
             noms.add(_APOSTROPHES.sub("", plier(nom.split(" (")[0]).lower()))  # « LIsle », comme `_plie`
+            noms |= _variantes(plier(nom.split(" (")[0]).lower())
     return frozenset(noms)
 
 
@@ -327,6 +381,8 @@ def sans_entites(titre: str) -> str:
     return titre
 
 
+# Les caractères invisibles qu'un titre peut porter (« \u200bTour »).
+_INVISIBLES = re.compile("[\u200b-\u200d\u2060\ufeff]")
 # Une initiale (« J. »), qui n'est jamais un mot connu, même quand sa lettre en est un (« A. Dupont »).
 _INITIALE = re.compile(r"^\w\.$")
 
@@ -345,7 +401,7 @@ def _mot_connu(mot: str, communes: frozenset[str]) -> bool:
         return _mot_connu(reste, communes)
     if not any(ch.isupper() for ch in mot) or any(ch.isdigit() for ch in mot):
         return True
-    if _plie(mot) in VOCABULAIRE:
+    if _plie(mot) in VOCABULAIRE or _plie(mot) in LIEUX:
         return True
     parties = [p for p in mot.split("-") if p]
     return len(parties) > 1 and all(_mot_connu(p, communes) for p in parties)
@@ -355,10 +411,34 @@ def nom_probable(titre: str) -> bool:
     """Vrai quand le titre a un mot à majuscule qui n'est pas connu (`_mot_connu`), hors des entités de `ENTITES` :
     un prénom, un nom de famille, une initiale (« J. »), un nom en capitales (« DUPONT »), mais aussi un lieu ou une
     marque que la liste n'a pas. La règle est fermée : dans le doute, le communiqué est retenu, compté comme non
-    repris, et la propriétaire le reprend par son `guid` (`corrections.json`, `reprendre`) après l'avoir lu. Seul un
-    nom qui est aussi une commune (« Villeneuve ») ou un mot de la liste (« Petit ») passe."""
+    repris, et la propriétaire le reprend par son `guid` (`corrections.json`, `reprendre`) après l'avoir lu. Vrai
+    aussi pour une commune qui sert de nom (`_commune_pour_un_nom`). Passent : un nom qui est aussi une commune ou un
+    mot de la liste, ailleurs qu'à ces places (« Hommage à Petit »), et un nom écrit sans majuscule."""
     communes = _communes_pliees()
-    return not all(_mot_connu(m, communes) for m in _MOT.findall(sans_entites(titre)))
+    texte = sans_entites(_INVISIBLES.sub("", titre))
+    jetons = list(_MOT.finditer(texte))
+    if not all(_mot_connu(j.group(), communes) for j in jetons):
+        return True
+    # Deux mots séparés par une espace seule : « Villeneuve – Roche » ou « Essert-Pittet/Vallorbe » sont un trajet.
+    return any(
+        not texte[a.end() : b.start()].strip() and _commune_pour_un_nom(a.group(), b.group(), communes)
+        for a, b in itertools.pairwise(jetons)
+    )
+
+
+# Ce qu'on dit d'une personne, juste après son nom (« Forel interpellé à Bex »), plié.
+_SUR_UNE_PERSONNE = re.compile(
+    r"^(?:interpellee?s?|arretee?s?|blessee?s?|retrouvee?s?|condamnee?s?|decedee?s?|tuee?s?|agressee?s?"
+    r"|apprehendee?s?|inculpee?s?|accusee?s?|prevenue?s?|recherchee?s?|disparue?s?|mort|morte)$"
+)
+
+
+def _commune_pour_un_nom(a: str, b: str, communes: frozenset[str]) -> bool:
+    """Vrai quand une commune à majuscule sert de nom de personne : deux communes côte à côte (« Constantine
+    Roche ») ou une commune juste avant ce qu'on dit d'une personne (« Forel interpellé »)."""
+    if not _nom(a) or _plie(a) not in communes:
+        return False
+    return (_nom(b) and _plie(b) in communes) or _SUR_UNE_PERSONNE.match(_plie(b)) is not None
 
 
 def _mots(texte: str) -> set[str]:

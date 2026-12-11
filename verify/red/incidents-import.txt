@@ -1,32 +1,42 @@
 # made by 100x verify mutate
 # command: cd pipeline && uv run pytest -q -x tests/test_incidents.py tests/test_incidents_proprietes.py tests/test_retraits.py tests/test_cron.py
-# defect: pipeline/incidents.py:339 edit: une initiale redevient connue
+# defect: pipeline/incidents.py:307 edit: une commune sans son article n'est plus connue
 # exit: 1
-# digest: d28dc0fe0bd6ade0
-FAIL  incidents-import. a planted defect made the check fail at pipeline/incidents.py:339: edit: une initiale redevient connue (exit 1)
+# digest: 7c75424d50eb8c7e
+FAIL  incidents-import. a planted defect made the check fail at pipeline/incidents.py:307: edit: une commune sans son article n'est plus connue (exit 1)
 ........................................................................ [  7%]
 ........................................................................ [ 14%]
-........................................................................ [ 22%]
-........................................................................ [ 29%]
-........................................................................ [ 37%]
-........................................................................ [ 44%]
-........................................................................ [ 52%]
-...........F
+............................................F
 ================================== FAILURES ===================================
-_ test_un_mot_a_majuscule_inconnu_n_est_jamais_ecrit[Nouvel Sud Lignerolle Cff-Nouvel A. Sud Lignerolle Cff] _
+_ test_une_commune_ecrite_comme_la_police_une_localite_ou_un_trajet_sont_connus[Accident grave de la circulation au Mont-sur-Lausanne] _
 
-connu = 'Nouvel Sud Lignerolle Cff'
-avec_un_inconnu = 'Nouvel A. Sud Lignerolle Cff'
+titre = 'Accident grave de la circulation au Mont-sur-Lausanne'
 
-    @pytest.mark.parametrize(("connu", "avec_un_inconnu"), _titres_connus_et_inconnu(400))
-    def test_un_mot_a_majuscule_inconnu_n_est_jamais_ecrit(connu, avec_un_inconnu):
->       assert motif_d_ecart(avec_un_inconnu, _lien_tire_du(avec_un_inconnu)) is not None
-E       AssertionError: assert None is not None
-E        +  where None = motif_d_ecart('Nouvel A. Sud Lignerolle Cff', 'https://www.vd.ch/actualites/actualite/news/1-nouvel-a-sud-lignerolle-cff')
-E        +    where 'https://www.vd.ch/actualites/actualite/news/1-nouvel-a-sud-lignerolle-cff' = _lien_tire_du('Nouvel A. Sud Lignerolle Cff')
+    @pytest.mark.parametrize(
+        "titre",
+        [
+            # Tour 6 du juge : une commune comme la police l'�crit, une localit�, un trajet, des caract�res de saisie.
+            "Accident mortel de la circulation � St-Cergue",
+            "Un homme gravement bless� � Ste-Croix",
+            "Accident grave de la circulation au Mont-sur-Lausanne",
+            "� Via Sicura � : un d�lit de chauffard relev� sur la Commune du Chenit",
+            "Panne du r�seau t�l�phonique dans la Commune de Blonay-St-L�gier",
+            "Accident de travail aux Diablerets",
+            "Accident mortel de la circulation � L'Etivaz",
+            "Accident de travail dans la Grande Eau � Vers-l�Eglise",
+            "\u200bTour de Romandie : perturbations",
+            "Villeneuve, accident mortel sur la ligne CFF Villeneuve � Roche.",
+            "Accident mortel sur la semi-autoroute A9b Essert-Pittet/Vallorbe",
+            "D�bordements lors du match de Super League Lausanne-Sport � FC Servette",
+        ],
+    )
+    def test_une_commune_ecrite_comme_la_police_une_localite_ou_un_trajet_sont_connus(titre):
+>       assert not nom_probable(titre)
+E       AssertionError: assert not True
+E        +  where True = nom_probable('Accident grave de la circulation au Mont-sur-Lausanne')
 
-tests\test_incidents_proprietes.py:252: AssertionError
+tests\test_incidents.py:763: AssertionError
 =========================== short test summary info ===========================
-FAILED tests/test_incidents_proprietes.py::test_un_mot_a_majuscule_inconnu_n_est_jamais_ecrit[Nouvel Sud Lignerolle Cff-Nouvel A. Sud Lignerolle Cff]
+FAILED tests/test_incidents.py::test_une_commune_ecrite_comme_la_police_une_localite_ou_un_trajet_sont_connus[Accident grave de la circulation au Mont-sur-Lausanne]
 !!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!
-1 failed, 515 passed in 6.93s
+1 failed, 188 passed in 1.24s

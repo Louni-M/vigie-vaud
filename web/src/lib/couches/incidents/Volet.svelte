@@ -102,6 +102,14 @@
 	.invite {
 		margin: 0;
 	}
+	/* Sous le doigt, les liens de la ligne de répartition font 44 px de haut, comme les autres liens du volet. */
+	@media (hover: none) {
+		.repartition a {
+			display: inline-flex;
+			align-items: center;
+			min-height: 44px;
+		}
+	}
 	h3:focus {
 		outline: none;
 	}

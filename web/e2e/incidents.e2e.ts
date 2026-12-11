@@ -20,6 +20,11 @@ test.describe('sur bureau', { tag: '@bureau' }, () => {
 		await expect(volet.getByText(/Sur les 6\s*derniers communiqués du flux, 1\s*n’est pas repris/)).toBeVisible();
 		// Et dès la ligne sous le nombre, avec un lien vers ce qui l'explique.
 		await expect(volet.getByRole('link', { name: /1\s*non repris/ })).toHaveAttribute('href', /a-propos#incidents/);
+		// Sous le doigt du téléphone, les liens de cette ligne font 44 px de haut.
+		if (test.info().project.name === 'telephone') {
+			for (const lien of [volet.getByRole('link', { name: /sans commune/ }), volet.getByRole('link', { name: /non repris/ })])
+				expect((await lien.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(44);
+		}
 		await expect(volet.getByRole('link', { name: /Accident de la circulation à Payerne/ })).toBeVisible();
 		await expect(volet.getByRole('heading', { name: /Sans commune nommée/ })).toBeVisible();
 		const canton = volet.getByRole('link', { name: /Escroqueries : plusieurs interpellations/ });
@@ -186,6 +191,8 @@ test.describe('sur téléphone', { tag: '@telephone' }, () => {
 		reseau.depot.poser('incidents.json', undefined);
 		await arriver(page, '/?volet=incidents&affichage=carte');
 		await expect(page.getByRole('region', { name: 'Sur la carte' })).toContainText('Nombre indisponible');
+		// Sans marques, pas de clé des teintes.
+		await expect(page.getByRole('list', { name: 'Teinte des marques' })).toHaveCount(0);
 		reseau.depot.panne(503);
 		await arriver(page, '/?volet=incidents&affichage=carte');
 		await expect(page.getByRole('region', { name: 'Sur la carte' })).toContainText('Nombre indisponible');
