@@ -40,6 +40,7 @@
 	import Volet from '#lib/registre/Volet.svelte';
 	import FicheOuverte from '#lib/registre/FicheOuverte.svelte';
 	import Apercu from '#lib/registre/Apercu.svelte';
+	import Bandeau from '#lib/registre/Bandeau.svelte';
 	import Grisage from '#lib/registre/Grisage.svelte';
 	import { couvertureCourante } from '#lib/couverture-courante.svelte.js';
 	import {
@@ -452,6 +453,10 @@
 						<button type="button" aria-label="Masquer ce message" onclick={registre.oublierAvis}>×</button>
 					{/if}
 				</p>
+				<!-- Téléphone : la carte nomme la rubrique ouverte, qui déclare la clé de ses teintes, quand rien n'est ouvert. -->
+				{#if telephone.current && affichee?.rubrique.cle && !(registre.commune ?? registre.propre)}
+					<Bandeau {registre} rubrique={affichee.rubrique} communes={data.communes} />
+				{/if}
 			</div>
 
 			<!-- Le panneau, posé sur la carte : le sommaire, ou la rubrique qu'on y a ouverte. Une feuille par état du

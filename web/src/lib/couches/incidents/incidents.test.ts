@@ -1,6 +1,19 @@
 import { describe, expect, it } from 'vitest';
 import type { Incident } from '#lib/schema.js';
-import { AGES, ageDe, dansLaFenetre, dateCourte, datePublication, deLaCommune, depuis, duCanton, marques } from './incidents.js';
+import {
+	AGES,
+	ageDe,
+	dansLaFenetre,
+	dateCourte,
+	datePublication,
+	deLaCommune,
+	depuis,
+	duCanton,
+	marques,
+	marqueSous,
+	ordreDeDessin,
+	rayonDeClic
+} from './incidents.js';
 
 const MAINTENANT = Date.parse('2026-12-11T09:00:00Z');
 const JOUR = 86_400_000;
@@ -38,6 +51,43 @@ describe('ageDe', () => {
 	});
 	it('une date à venir (horloge du visiteur en retard) est de la semaine', () => {
 		expect(ageDe(incident('a', -2).date, MAINTENANT)).toBe('semaine');
+	});
+});
+
+describe('le premier du mois', () => {
+	it('s’écrit « 1er », pas « 1 »', () => {
+		expect(dateCourte('2026-11-01T09:00:00+01:00')).toMatch(/^1er\snov\.$/);
+		expect(datePublication('2026-11-01T09:00:00+01:00')).toMatch(/^dimanche 1er\snovembre 2026, 9 h$/);
+		expect(dateCourte('2026-11-11T09:00:00+01:00')).toMatch(/^11\snov\.$/);
+		expect(datePublication('2026-11-21T09:34:00+01:00')).not.toContain('1er');
+	});
+});
+
+describe('marques sur la carte', () => {
+	it('dessine les récentes devant, puis, à âge égal, les plus nombreuses', () => {
+		const ordre = (['ancien', 'mois', 'semaine'] as const).flatMap((a) => [1, 5, 121].map((n) => ordreDeDessin(a, n)));
+		expect(ordre).toEqual([...ordre].sort((x, y) => x - y));
+		expect(ordreDeDessin('semaine', 1)).toBeGreaterThan(ordreDeDessin('mois', 999));
+	});
+	it('prend un clic à 22 px au moins du centre, plus loin pour une grande marque', () => {
+		expect(rayonDeClic(24)).toBe(22);
+		expect(rayonDeClic(40)).toBe(26);
+	});
+	it('rend la marque la plus proche sous le doigt, devant à égalité, aucune au-delà de son rayon', () => {
+		const a = { id: 'a', x: 0, y: 0, diametre: 32, ordre: 1001 };
+		const b = { id: 'b', x: 40, y: 0, diametre: 32, ordre: 3001 };
+		expect(marqueSous([a, b], [20, 0])?.id).toBe('b');
+		expect(marqueSous([a, b], [19, 0])?.id).toBe('a');
+		expect(marqueSous([a, b], [0, 22])?.id).toBe('a');
+		expect(marqueSous([a, b], [0, 23])).toBeNull();
+	});
+	it('à égalité de distance, rend celle dessinée devant, dans quelque ordre qu’on les donne', () => {
+		const a = { id: 'a', x: 0, y: 10, diametre: 32, ordre: 1001 };
+		const b = { id: 'b', x: 40, y: 10, diametre: 32, ordre: 3001 };
+		expect(marqueSous([b, a], [20, 10])?.id).toBe('b');
+		expect(marqueSous([a, b], [20, 10])?.id).toBe('b');
+		expect(marqueSous([b, a], [19, 20])?.id).toBe('a');
+		expect(marqueSous([a, b], [21, 20])?.id).toBe('b');
 	});
 });
 
@@ -94,7 +144,7 @@ describe('marques', () => {
 describe('dates', () => {
 	it('écrit le jour de Lausanne, pas celui de l’UTC', () => {
 		// 23 h 30 UTC le 30 novembre : déjà le 1er décembre à Lausanne.
-		expect(dateCourte('2026-11-30T23:30:00Z')).toBe('1 déc.');
+		expect(dateCourte('2026-11-30T23:30:00Z')).toBe('1er déc.');
 		expect(datePublication('2026-11-21T08:34:00Z')).toBe('samedi 21 novembre 2026, 9 h 34');
 		expect(datePublication('2026-10-02T08:00:00Z')).toBe('vendredi 2 octobre 2026, 10 h');
 	});

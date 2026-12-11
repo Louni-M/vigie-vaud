@@ -44,3 +44,12 @@ export function dernierSucces(id: string): Date | null {
 	const quand = lecture.valeur()?.etat?.sources[id]?.dernier_succes;
 	return quand ? new Date(quand) : null;
 }
+
+/**
+ * Depuis quand le cron ne lit plus une source qu'il lit sans conseil (les Incidents), d'après `etat-sources.json` :
+ * l'heure du premier échec quand elle est en panne, sinon `null`.
+ */
+export function enPanneDepuis(id: string): Date | null {
+	const s = lecture.valeur()?.etat?.sources[id];
+	return s?.etat === 'en_panne' && s.depuis ? new Date(s.depuis) : null;
+}

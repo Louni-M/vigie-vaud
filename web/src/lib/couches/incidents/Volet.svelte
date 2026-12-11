@@ -42,18 +42,27 @@
 				surveillance.
 			</p>
 		{:else}
-			{@const c = phraseCompte(rubrique, tous.length)}
-			<p class="compte">{#if c.nombre}<strong>{c.nombre}</strong>{/if}{c.texte}, ces {FENETRE_JOURS}&nbsp;derniers jours.</p>
+			{#if tous.length}
+				{@const c = phraseCompte(rubrique, tous.length)}
+				<p class="compte">{#if c.nombre}<strong>{c.nombre}</strong>{/if}{c.texte}, ces {FENETRE_JOURS}&nbsp;derniers jours.</p>
+				<!-- Le fil du canton vient après toute la liste : la ligne dit d'emblée qu'il existe, et y mène. -->
+				<p class="repartition muted">
+					{rattaches.length}&nbsp;nomment une commune{#if canton.length}&nbsp;·
+						<a href="#incidents-canton">{canton.length}&nbsp;sans commune&nbsp;<span aria-hidden="true">↓</span></a>{/if}
+				</p>
+			{/if}
 			{#if rattaches.length}
 				<ul class="legende" aria-label="Teinte des marques : date du dernier communiqué">
 					{#each AGES as a (a.age)}
-						<li><span class="pastille" style:background={TEINTES[a.age].fond} aria-hidden="true"></span>{a.libelle}</li>
+						<li>
+							<span class="pastille {a.age}" style:--teinte={TEINTES[a.age].fond} aria-hidden="true"></span>{a.libelle}
+						</li>
 					{/each}
 				</ul>
 				<ListeIncidents {ctx} incidents={rattaches} ouvert={incidentOuvert(ctx.ouvert)} avecCommunes />
 			{/if}
 			{#if canton.length}
-				<h3>Sans commune nommée <span class="muted">({canton.length})</span></h3>
+				<h3 id="incidents-canton" tabindex="-1">Sans commune nommée <span class="muted">({canton.length})</span></h3>
 				<p class="muted invite">Le titre ne nomme aucune commune&nbsp;: une région, une autoroute, tout le canton.</p>
 				<ListeIncidents {ctx} incidents={canton} />
 			{/if}
@@ -67,7 +76,8 @@
 <p class="source">
 	Les communiqués que la Police cantonale vaudoise publie, après coup&nbsp;: rien n’y est en direct, et tout ce
 	qu’elle fait n’y est pas. Une marque est posée sur l’hôtel de ville de la commune que nomme le titre, pas sur le lieu
-	des faits. Les avis de disparition ne sont pas repris. <a href="{resolve('/a-propos')}#incidents">Ce que la couche ne dit pas</a>
+	des faits. Les avis de disparition ne sont pas repris.
+	<a class="plus" href="{resolve('/a-propos')}#incidents">Ce que la couche ne dit pas</a>
 </p>
 
 <style>
@@ -77,8 +87,12 @@
 		gap: 10px;
 	}
 	.compte,
+	.repartition,
 	.invite {
 		margin: 0;
+	}
+	h3:focus {
+		outline: none;
 	}
 	h3 {
 		font-size: 16px;
@@ -99,12 +113,26 @@
 		align-items: center;
 		gap: 6px;
 	}
+	/* Cerclée d'encre : la teinte pâle se voit sur le blanc du panneau. La semaine a en plus l'anneau de sa marque. */
 	.pastille {
 		width: 10px;
 		height: 10px;
 		border-radius: 50%;
+		background: var(--teinte);
+		box-shadow: 0 0 0 1px var(--color-ink);
+	}
+	.pastille.semaine {
+		box-shadow:
+			0 0 0 1px #fff,
+			0 0 0 3px var(--teinte);
 	}
 	.source {
 		margin-top: 20px;
+	}
+	/* Un lien seul sur sa ligne, assez haut pour le doigt. */
+	.plus {
+		display: flex;
+		align-items: center;
+		min-height: 44px;
 	}
 </style>

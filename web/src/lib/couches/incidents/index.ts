@@ -1,4 +1,6 @@
 import type { Contexte, Couche, Ouvert } from '#lib/registre/types.js';
+import { AGES } from './incidents.js';
+import { TEINTES } from './marqueur.js';
 
 /** Le module de données, chargé à la demande comme celui des autres couches. */
 const donnees = () => import('./donnees.svelte.js');
@@ -42,7 +44,9 @@ export const coucheIncidents: Couche<undefined> = {
 			nom: 'Incidents',
 			phrase: 'Les communiqués de la police cantonale, commune par commune, publiés après coup.',
 			rang: 38,
-			unite: { un: 'incident', plusieurs: 'incidents' },
+			// Un nombre de communiqués : la couche s'appelle Incidents, mais une campagne de prévention en est un aussi.
+			unite: { un: 'communiqué', plusieurs: 'communiqués' },
+			cle: AGES.map((a) => ({ teinte: TEINTES[a.age].fond, libelle: a.libelle })),
 			portee: 'canton',
 			async compteur() {
 				const { incidents } = await donnees();

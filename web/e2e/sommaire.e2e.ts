@@ -19,6 +19,8 @@ async function cliquerAuCentre(page: Page) {
 }
 
 // Sur téléphone, la vue Carte : une légende cachée sous une autre vue ne compterait pas (`getByRole` ignore ce qui est caché).
+// Seule exception, une rubrique qui déclare la clé de ses teintes (les Incidents, ADR 0021) : son bandeau « Sur la
+// carte » est vérifié par incidents.e2e.ts. Routes n'en déclare pas : sa carte reste sans légende.
 for (const adresse of ['/?affichage=carte', '/?volet=routes&affichage=carte', '/commune/pully?affichage=carte'])
 	test(`la carte n’a pas de légende, sur ${adresse}`, async ({ page }) => {
 		await arriver(page, adresse);

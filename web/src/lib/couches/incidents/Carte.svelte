@@ -2,10 +2,12 @@
 	/*
 	 * Carte de la couche Incidents : une marque par commune nommée par un communiqué de la police, posée sur son hôtel
 	 * de ville (le flux ne donne aucun lieu plus précis), qui porte leur nombre et prend la teinte de l'âge du plus
-	 * récent. Au survol, une bulle nomme la commune et son dernier communiqué ; un clic ouvre l'onglet Incidents de sa
+	 * récent. Les marques sont dessinées au-dessus des hôtels de ville estompés, qui ne les coupent plus, et les
+	 * récentes, puis les plus nombreuses, devant les autres. Au survol, une bulle nomme la commune et son dernier communiqué ; un clic ouvre l'onglet Incidents de sa
 	 * fiche, ou le communiqué lui-même quand il est seul. Sur un écran tactile, sans survol, un tap ouvre toujours le
-	 * dernier communiqué : son aperçu dit ce que la bulle dirait. Les hôtels de ville, dessinés au-dessus, s'estompent et cèdent le clic (`ctx.reclamer`). Fondu quand la
-	 * couche est dessinée ou cesse de l'être.
+	 * dernier communiqué : son aperçu dit ce que la bulle dirait. Les hôtels de ville, dessous, s'estompent et cèdent le
+	 * clic dans le rayon de clic d'une marque, 22 px au moins (`ctx.reclamer`). Fondu quand la couche est dessinée ou
+	 * cesse de l'être.
 	 */
 	import { onMount, untrack } from 'svelte';
 	import type { GeoJSONSource, GeoJSONSourceSpecification, MapLayerMouseEvent, MapMouseEvent, Popup } from 'maplibre-gl';
@@ -14,21 +16,21 @@
 	import { retirerDeLaCarte } from '#lib/socle/carte.js';
 	import type { Commune } from '#lib/types.js';
 	import { incidents } from './donnees.svelte.js';
-	import { depuis, marques, type Age } from './incidents.js';
+	import { auDessusDesCouches } from '#lib/registre/recouvrement.js';
+	import { depuis, marques, marqueSous, ordreDeDessin, type Age } from './incidents.js';
 	import { coucheIncidents, ouvrirIncident } from './index.js';
 	import { diametre, image } from './marqueur.js';
 
 	let { ctx }: { ctx: Contexte<undefined> } = $props();
 
 	const map = untrack(() => ctx.map);
-	const avant = untrack(() => ctx.avant);
+	// Au-dessus de toutes les couches, hôtels de ville compris : leurs disques estompés ne coupent plus les nombres.
+	const avant = auDessusDesCouches(map.getStyle().layers.map((l) => l.id));
 	const SOURCE = 'incidents-communes';
 	const MARQUES = 'incidents-communes';
 	/** Un écran tactile, sans bulle au survol : le tap doit donner le communiqué. */
 	const sansSurvol = matchMedia('(hover: none)').matches;
 	const FONDU = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 350;
-	/** Les marques récentes passent devant les anciennes quand elles se touchent. */
-	const ORDRE: Record<Age, number> = { ancien: 1, mois: 2, semaine: 3 };
 
 	interface Point {
 		commune: Commune;
@@ -55,7 +57,7 @@
 				type: 'Feature',
 				id: p.commune.bfs,
 				geometry: { type: 'Point', coordinates: p.commune.hotel },
-				properties: { bfs: p.commune.bfs, image: image(map, p.age, p.nombre), ordre: ORDRE[p.age] }
+				properties: { bfs: p.commune.bfs, image: image(map, p.age, p.nombre), ordre: ordreDeDessin(p.age, p.nombre) }
 			}))
 		};
 	}
@@ -92,24 +94,17 @@
 		map.setLayoutProperty(MARQUES, 'icon-size', ['case', ['==', ['get', 'bfs'], bfs], 1.25, 1]);
 	});
 
-	/** Le point de la marque la plus proche dont le disque couvre le point (pixels), ou `null`. */
-	function pointSous([x, y]: [number, number]): Point | null {
+	/** Le point de la marque sous le point (pixels), dans son rayon de clic (`rayonDeClic`), ou `null`. */
+	function pointSous(point: [number, number]): Point | null {
 		if (!ctx.dessinee) return null;
-		let meilleur: Point | null = null;
-		let ecart = Infinity;
-		for (const p of points) {
+		const projetes = points.map((p) => {
 			const q = map.project(p.commune.hotel);
-			const d = Math.hypot(q.x - x, q.y - y);
-			// Le rayon de la marque, plus la marge d'un doigt.
-			if (d <= diametre(p.nombre) / 2 + 6 && d < ecart) {
-				ecart = d;
-				meilleur = p;
-			}
-		}
-		return meilleur;
+			return { p, x: q.x, y: q.y, diametre: diametre(p.nombre), ordre: ordreDeDessin(p.age, p.nombre) };
+		});
+		return marqueSous(projetes, point)?.p ?? null;
 	}
 
-	const pluriel = (n: number) => (n > 1 ? `${n} incidents` : 'Un incident');
+	const pluriel = (n: number) => (n > 1 ? `${n} communiqués` : 'Un communiqué');
 
 	onMount(() => {
 		let detruit = false;

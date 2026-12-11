@@ -17,11 +17,11 @@ export const TEINTES: Record<Age, { fond: string; texte: string }> = {
 /** Densité des images : dessinées au double, affichées à leur taille. */
 const DENSITE = 2;
 
-/** Diamètre affiché (px) : la marque grandit un peu avec le nombre, sans masquer ses voisines. */
+/** Diamètre affiché (px) : la marque grandit un peu avec le nombre ; 32 px au moins, pour se voir sur le satellite. */
 export function diametre(nombre: number): number {
-	if (nombre >= 5) return 32;
-	if (nombre >= 2) return 28;
-	return 24;
+	if (nombre >= 5) return 40;
+	if (nombre >= 2) return 36;
+	return 32;
 }
 
 /** Ce que la marque écrit : le nombre, plafonné à « 99+ ». */
@@ -38,8 +38,16 @@ export function image(map: MlMap, age: Age, nombre: number): string {
 	c.width = c.height = d;
 	const g = c.getContext('2d')!;
 	const { fond, texte } = TEINTES[age];
+	// La semaine a un second repère que la teinte : un anneau de sa couleur autour du cercle blanc.
+	const anneau = age === 'semaine' ? 3 * DENSITE : 0;
+	if (anneau) {
+		g.beginPath();
+		g.arc(d / 2, d / 2, d / 2 - DENSITE / 2, 0, 2 * Math.PI);
+		g.fillStyle = fond;
+		g.fill();
+	}
 	g.beginPath();
-	g.arc(d / 2, d / 2, d / 2 - DENSITE, 0, 2 * Math.PI);
+	g.arc(d / 2, d / 2, d / 2 - DENSITE - anneau, 0, 2 * Math.PI);
 	g.fillStyle = fond;
 	g.fill();
 	g.lineWidth = 2 * DENSITE;
@@ -47,7 +55,7 @@ export function image(map: MlMap, age: Age, nombre: number): string {
 	g.stroke();
 	const t = chiffre(nombre);
 	g.fillStyle = texte;
-	g.font = `700 ${(t.length > 2 ? 10 : 13) * DENSITE}px system-ui, -apple-system, "Segoe UI", sans-serif`;
+	g.font = `700 ${(t.length > 2 ? 12 : 15) * DENSITE}px system-ui, -apple-system, "Segoe UI", sans-serif`;
 	g.textAlign = 'center';
 	g.textBaseline = 'middle';
 	g.fillText(t, d / 2, d / 2 + DENSITE / 2);

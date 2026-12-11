@@ -331,3 +331,46 @@ ts	id	event	commit	hash	note	result
 2026-12-11T10:50:47Z	sonde-au-moins	run	2c0d6db	a5faca1f4504ccf2	exit 0, 2 s	holds
 2026-12-11T10:50:49Z	sonde-au-moins	sync	2c0d6db	a5faca1f4504ccf2	cron.py : seule la phase des Incidents a bougé (après le commit des sondes) ; la sonde au_moins n'est pas touchée, sa commande passe	holds
 2026-12-11T10:50:49Z	incidents-import	sync	2c0d6db	f0d62b15e874369a	33 défauts plantés sur 34 attrapés ; le survivant (retraits.py:193, chercher un retrait polcant dans conseils/) ne change rien : une clé polcant n'a jamais de fichier dans conseils/, donc ni empreinte ni comparaison	holds
+2026-12-11T11:30:10Z	marques-au-dessus	add	624a0fb	4c2650cec333649e	auDessusDesCouches rend le calque qui suit la dernière ancre de couche (le repère du socle), ou undefined sans ancre ou sans calque après elle : les marques des Incidents passent au-dessus des hôtels de ville, sous le repère	unchecked
+2026-12-11T11:30:14Z	badge-en-panne	add	624a0fb	81eb51d63994414a	libelleBadgeEnPanne dit « flux injoignable » suivi de depuis quand (sans « il y a »), puis le dernier import réussi s'il existe, puis le nom court de la source ; tout juste en panne, sans durée	unchecked
+2026-12-11T11:30:23Z	marques-au-dessus	amend	624a0fb	4c2650cec333649e	was {"property":"auDessusDesCouches rend le calque qui suit la dernière ancre de couche (le repère du socle), ou undefined sans ancre ou sans calque après elle : les marques des Incidents passent au-dessus des hôtels de ville, sous le repère","covers":"web/src/lib/registre/recouvrement.ts","command":"cd web && pnpm -s exec vitest run --project serveur src/lib/registre/recouvrement.test.ts","level":"exhaustive"} evidence: trois ordres de calques essayés, pas tous : le niveau honnête est bounded	unchecked
+2026-12-11T11:30:44Z	incidents-age	amend	624a0fb	33a3d5e13d8466b4	was {"property":"Un Incident est de la semaine jusqu'à 7 jours civils à Lausanne (date à venir comprise), du mois jusqu'à 30, ancien ensuite, comptés comme le texte « il y a N jours » ; la fenêtre garde 90 jours du plus récent au plus ancien, à égalité par identifiant ; une commune a une marque par Incident qui la nomme, comptée une fois, teintée par le plus récent ; le fil du canton n'a que ceux sans commune ; dates et jours civils à l'heure de Lausanne","covers":"web/src/lib/couches/incidents/incidents.ts","command":"cd web && pnpm -s exec vitest run --project serveur src/lib/couches/incidents/incidents.test.ts","level":"sampled"} evidence: tour 2 du juge (F2, F3, F15) : ordre de dessin, rayon de clic et « 1er » ajoutés à incidents.ts	unchecked
+2026-12-11T11:31:30Z	marques-au-dessus	run	624a0fb	4c2650cec333649e	exit 0, 2.4 s	holds
+2026-12-11T11:31:33Z	badge-en-panne	run	624a0fb	81eb51d63994414a	exit 0, 2.2 s	holds
+2026-12-11T11:31:35Z	incidents-age	run	624a0fb	33a3d5e13d8466b4	exit 0, 2.2 s	holds
+2026-12-11T11:31:38Z	incidents-localiser	run	624a0fb	a64581e424aa7bd6	exit 0, 2.2 s	holds
+2026-12-11T11:31:43Z	incidents-localiser	sync	624a0fb	a64581e424aa7bd6	index.ts : unité de la rubrique en communiqués et clé des teintes (Rubrique.cle) ; localiser, idIncident et introuvable inchangés	holds
+2026-12-11T11:31:44Z	incidents-localiser	run	624a0fb	a64581e424aa7bd6	exit 0, 2.1 s	holds
+2026-12-11T11:32:18Z	marques-au-dessus	mutate	624a0fb	4c2650cec333649e	killed 3, survived 3, invalid 0. 6 planted. Report in verify/mutation/marques-au-dessus.txt	killed 3 of 6
+2026-12-11T11:34:25Z	badge-en-panne	mutate	624a0fb	81eb51d63994414a	killed 68, survived 57, invalid 0. 125 planted. Report in verify/mutation/badge-en-panne.txt	killed 68 of 125
+2026-12-11T11:35:09Z	marques-au-dessus	mutate	624a0fb	4c2650cec333649e	killed 4, survived 0, invalid 0. 4 planted. Report in verify/mutation/marques-au-dessus.txt	killed 4 of 4
+2026-12-11T11:35:30Z	badge-en-panne	mutate	624a0fb	81eb51d63994414a	killed 2, survived 0, invalid 0. 2 planted. Report in verify/mutation/badge-en-panne.txt	killed 2 of 2
+2026-12-11T11:37:16Z	incidents-age	mutate	624a0fb	33a3d5e13d8466b4	killed 75, survived 15, invalid 0. 90 planted. Report in verify/mutation/incidents-age.txt	killed 75 of 90
+2026-12-11T11:38:31Z	incidents-age	mutate	624a0fb	33a3d5e13d8466b4	killed 24, survived 5, invalid 0. 29 planted. Report in verify/mutation/incidents-age.txt	killed 24 of 29
+2026-12-11T11:38:36Z	decoupage-complet	run	624a0fb	bb01382d05fe6603	exit 0, 2.4 s	holds
+2026-12-11T11:38:39Z	decoupage-termine	run	624a0fb	bb01382d05fe6603	exit 0, 2.4 s	holds
+2026-12-11T11:38:41Z	lecture-wms	run	624a0fb	bb01382d05fe6603	exit 0, 2.2 s	holds
+2026-12-11T11:38:43Z	pixel-couvre-emprise	run	624a0fb	bb01382d05fe6603	exit 0, 2.1 s	holds
+2026-12-11T11:38:46Z	dates-dgmr	run	624a0fb	ffe4d1a82c6b4547	exit 0, 2.3 s	holds
+2026-12-11T11:38:48Z	actifs-jamais-vides	run	624a0fb	a839c661db765db9	exit 0, 2.6 s	holds
+2026-12-11T11:38:50Z	sonde-au-moins	run	624a0fb	a5faca1f4504ccf2	exit 0, 2.1 s	holds
+2026-12-11T11:38:53Z	trains-retard-frais	run	624a0fb	b85134d9db938723	exit 0, 1.8 s	holds
+2026-12-11T11:38:54Z	trains-train-attendu	run	624a0fb	b85134d9db938723	exit 0, 1.7 s	holds
+2026-12-11T11:38:56Z	trains-une-lecture	run	624a0fb	b85134d9db938723	exit 0, 1.8 s	holds
+2026-12-11T11:38:58Z	trains-relecture	run	624a0fb	b85134d9db938723	exit 0, 1.8 s	holds
+2026-12-11T11:39:00Z	trains-lecture-departs	run	624a0fb	bf1dca0745e411c2	exit 0, 2.2 s	holds
+2026-12-11T11:39:02Z	trains-gares-zone	run	624a0fb	cf1eab6d3120b436	exit 0, 2.1 s	holds
+2026-12-11T11:39:04Z	trains-ordre-liste	run	624a0fb	ad10c394d48b2bb8	exit 0, 2.1 s	holds
+2026-12-11T11:39:06Z	trains-recherche	run	624a0fb	dd8f7e0f3ae0e405	exit 0, 2.2 s	holds
+2026-12-11T11:39:08Z	trains-donnees	run	624a0fb	da92954d1cb74a13	exit 0, 4.9 s	holds
+2026-12-11T11:39:13Z	gares-preparees	run	624a0fb	e8ea330bdd89f230	exit 0, 1.1 s	holds
+2026-12-11T11:39:14Z	adresse-relue	run	624a0fb	12dda90f8377c237	exit 0, 2.1 s	holds
+2026-12-11T11:39:16Z	clic-reclame	run	624a0fb	c5b3b25233899f02	exit 0, 16.3 s	holds
+2026-12-11T11:39:33Z	incidents-import	run	624a0fb	f0d62b15e874369a	exit 0, 8.2 s	holds
+2026-12-11T11:39:41Z	incidents-age	run	624a0fb	33a3d5e13d8466b4	exit 0, 2.2 s	holds
+2026-12-11T11:39:43Z	incidents-donnees	run	624a0fb	e5b5d3f69d8f24b4	exit 0, 2.5 s	holds
+2026-12-11T11:39:46Z	incidents-localiser	run	624a0fb	a64581e424aa7bd6	exit 0, 2.1 s	holds
+2026-12-11T11:39:48Z	marques-au-dessus	run	624a0fb	4c2650cec333649e	exit 0, 2.1 s	holds
+2026-12-11T11:39:50Z	badge-en-panne	run	624a0fb	81eb51d63994414a	exit 0, 2.1 s	holds
+2026-12-11T11:39:56Z	clic-reclame	sync	624a0fb	c5b3b25233899f02	types.ts : champ facultatif Rubrique.cle (la clé des teintes du bandeau) ; reclamer, recouvert et cede inchangés	holds
+2026-12-11T11:39:56Z	clic-reclame	run	624a0fb	c5b3b25233899f02	exit 0, 15.5 s	holds

@@ -1,46 +1,49 @@
 # made by 100x verify mutate
 # command: cd web && pnpm -s exec vitest run --project serveur src/lib/couches/incidents/incidents.test.ts
-# defect: web/src/lib/couches/incidents/incidents.ts:16 word: 'semaine' becomes 'fr-CH'
+# defect: web/src/lib/couches/incidents/incidents.ts:73 number: 2 becomes 3
 # exit: 1
-# digest: b40cdf8a26311880
-FAIL  incidents-age. a planted defect made the check fail at web/src/lib/couches/incidents/incidents.ts:16: word: 'semaine' becomes 'fr-CH' (exit 1)
+# digest: 679c2ac4b01dc7f6
+FAIL  incidents-age. a planted defect made the check fail at web/src/lib/couches/incidents/incidents.ts:73: number: 2 becomes 3 (exit 1)
 RUN  v5.1.2 <project>/web
 
- ❯ |serveur| src/lib/couches/incidents/incidents.test.ts (14 tests | 1 failed) 12ms
-   ❯ légende (1)
-     × nomme les trois âges dans l’ordre de la carte, la fenêtre comprise 5ms
+ ❯ |serveur| src/lib/couches/incidents/incidents.test.ts (19 tests | 1 failed) 24ms
+   ❯ marques sur la carte (4)
+     × dessine les récentes devant, puis, à âge égal, les plus nombreuses 11ms
 
 ⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
 
- FAIL  |serveur| src/lib/couches/incidents/incidents.test.ts > légende > nomme les trois âges dans l’ordre de la carte, la fenêtre comprise
-AssertionError: expected [ { age: 'fr-CH', …(1) }, …(2) ] to deeply equal [ { age: 'semaine', …(1) }, …(2) ]
+ FAIL  |serveur| src/lib/couches/incidents/incidents.test.ts > marques sur la carte > dessine les récentes devant, puis, à âge égal, les plus nombreuses
+AssertionError: expected [ 1001, 1005, 1121, 3001, 3005, …(4) ] to deeply equal [ 1001, 1005, 1121, 3001, 3001, …(4) ]
 
 - Expected
 + Received
 
-@@ -1,8 +1,8 @@
   [
-    {
--     "age": "semaine",
-+     "age": "fr-CH",
-      "libelle": "7 derniers jours",
-    },
-    {
-      "age": "mois",
-      "libelle": "30 derniers jours",
+    1001,
+    1005,
+    1121,
+    3001,
+-   3001,
+-   3005,
+    3005,
+    3121,
++   3001,
++   3005,
+    3121,
+  ]
 
- ❯ src/lib/couches/incidents/incidents.test.ts:115:16
-    113| describe('légende', () => {
-    114|  it('nomme les trois âges dans l’ordre de la carte, la fenêtre compris…
-    115|   expect(AGES).toEqual([
-       |                ^
-    116|    { age: 'semaine', libelle: '7 derniers jours' },
-    117|    { age: 'mois', libelle: '30 derniers jours' },
+ ❯ src/lib/couches/incidents/incidents.test.ts:69:17
+     67|  it('dessine les récentes devant, puis, à âge égal, les plus nombreuse…
+     68|   const ordre = (['ancien', 'mois', 'semaine'] as const).flatMap((a) =…
+     69|   expect(ordre).toEqual([...ordre].sort((x, y) => x - y));
+       |                 ^
+     70|   expect(ordreDeDessin('semaine', 1)).toBeGreaterThan(ordreDeDessin('m…
+     71|  });
 
 ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
 
 
  Test Files  1 failed (1)
-      Tests  1 failed | 13 passed (14)
-   Start at  11:40:08
-   Duration  299ms (import 39%, transform 39%, tests 14%, worker 8%)
+      Tests  1 failed | 18 passed (19)
+   Start at  12:38:04
+   Duration  352ms (transform 45%, import 31%, tests 19%, worker 5%)

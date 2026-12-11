@@ -11,11 +11,11 @@ test.describe('sur bureau', { tag: '@bureau' }, () => {
 	test('la rubrique compte les Incidents de la fenêtre, puis liste ceux des communes et ceux sans commune', async ({ page }) => {
 		await arriver(page, '/');
 		const sommaire = page.getByRole('region', { name: 'Ce que montre Vigie Vaud' });
-		await expect(sommaire.getByRole('link', { name: /^Incidents.*4\s*incidents/s })).toBeVisible();
+		await expect(sommaire.getByRole('link', { name: /^Incidents.*4\s*communiqués/s })).toBeVisible();
 		await sommaire.getByRole('link', { name: /^Incidents/ }).click();
 
 		const volet = page.getByRole('region', { name: 'Incidents' });
-		await expect(volet.getByText(/incidents, pour tout le canton, ces 90\s*derniers jours/)).toBeVisible();
+		await expect(volet.getByText(/communiqués, pour tout le canton, ces 90\s*derniers jours/)).toBeVisible();
 		await expect(volet.getByRole('link', { name: /Accident de la circulation à Payerne/ })).toBeVisible();
 		await expect(volet.getByRole('heading', { name: /Sans commune nommée/ })).toBeVisible();
 		const canton = volet.getByRole('link', { name: /Escroqueries : plusieurs interpellations/ });
@@ -86,6 +86,8 @@ test.describe('sur bureau', { tag: '@bureau' }, () => {
 		await arriver(page, '/?volet=incidents');
 		const volet = page.getByRole('region', { name: 'Incidents' });
 		await expect(volet.getByText('Aucun communiqué de la police ces 90 derniers jours.')).toBeVisible();
+		// Dit une fois : sans la ligne du nombre « Aucun communiqué, pour tout le canton » au-dessus.
+		await expect(volet.getByText(/pour tout le canton/)).toHaveCount(0);
 		await expect(volet.getByRole('link', { name: /Payerne/ })).toHaveCount(0);
 	});
 
@@ -114,8 +116,40 @@ test.describe('sur téléphone', { tag: '@telephone' }, () => {
 			await expect(page).toHaveURL(/[?&]i=news-90003/, { timeout: 1000 });
 		}).toPass();
 		const apercu = page.getByRole('button', { name: /Accident de la circulation à Payerne/ });
-		await expect(apercu).toContainText(/2\s*communiqués nomment Payerne/);
 		await expect(apercu).toContainText(/publié après coup/);
+		await expect(apercu).toContainText(/Lieu exact\s*: dans le communiqué/);
+		await expect(page.getByRole('link', { name: /Lire sur vd\.ch/ })).toHaveAttribute('href', /vd\.ch/);
+		// Les autres communiqués de Payerne sont à un tap : la liste de son onglet Incidents.
+		await page.getByRole('button', { name: /Les 2\s*communiqués de Payerne/ }).click();
+		await expect(page.getByRole('tab', { name: /^Incidents/, selected: true })).toBeVisible();
+		await expect(page.locator('#panneau-incidents').getByRole('heading', { name: /2\s*communiqués/ })).toBeVisible();
+	});
+
+	test('un tap à 20 px du centre d’une marque l’ouvre encore, pas l’hôtel de ville voisin', async ({ page }) => {
+		await arriver(page, '/?volet=incidents&affichage=carte&vue=46.82146,6.93960,11.00');
+		const [x, y] = await centreDeLaCarte(page);
+		await expect(async () => {
+			await page.touchscreen.tap(x + 20, y);
+			await expect(page).toHaveURL(/[?&]i=news-90003/, { timeout: 1000 });
+		}).toPass();
+	});
+
+	test('la carte dit ce qu’elle montre : le nom, le nombre, publiés après coup, la teinte des marques', async ({ page }) => {
+		await arriver(page, '/?volet=incidents&affichage=carte');
+		const bandeau = page.getByRole('region', { name: 'Sur la carte' });
+		await expect(bandeau).toContainText('Incidents');
+		await expect(bandeau).toContainText(/\d+\s*communiqués, pour tout le canton/);
+		await expect(bandeau).toContainText('publiés après coup');
+		await expect(bandeau.getByRole('list', { name: 'Teinte des marques' }).getByRole('listitem')).toHaveCount(3);
+	});
+
+	test('sans incidents.json, ou injoignable, le bandeau de la carte le dit', async ({ page, reseau }) => {
+		reseau.depot.poser('incidents.json', undefined);
+		await arriver(page, '/?volet=incidents&affichage=carte');
+		await expect(page.getByRole('region', { name: 'Sur la carte' })).toContainText('Nombre indisponible');
+		reseau.depot.panne(503);
+		await arriver(page, '/?volet=incidents&affichage=carte');
+		await expect(page.getByRole('region', { name: 'Sur la carte' })).toContainText('Nombre indisponible');
 	});
 
 	test('un Incident ouvert montre son titre dans l’aperçu, puis sa fiche', async ({ page }) => {

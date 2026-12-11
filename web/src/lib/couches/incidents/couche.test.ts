@@ -51,13 +51,13 @@ describe('couche Incidents au registre', () => {
 		});
 	});
 
-	it('a une rubrique cantonale, rangée après Trains, comptée en incidents', () => {
+	it('a une rubrique cantonale, rangée après Trains, comptée en communiqués', () => {
 		expect(coucheIncidents.rubriques).toHaveLength(1);
 		expect(coucheIncidents.rubriques![0]).toMatchObject({
 			id: 'incidents',
 			nom: 'Incidents',
 			rang: 38,
-			unite: { un: 'incident', plusieurs: 'incidents' },
+			unite: { un: 'communiqué', plusieurs: 'communiqués' },
 			portee: 'canton'
 		});
 	});

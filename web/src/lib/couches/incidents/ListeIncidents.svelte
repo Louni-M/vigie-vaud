@@ -102,7 +102,8 @@
 		height: 10px;
 		margin-top: 5px;
 		border-radius: 50%;
-		box-shadow: 0 0 0 1.5px #fff, 0 0 0 2.5px var(--color-rule);
+		/* Cerclée d'encre : la teinte pâle (« jusqu'à 90 jours ») se voit sur le blanc. */
+		box-shadow: 0 0 0 1px var(--color-ink);
 	}
 	.pastille.canton {
 		background: transparent;

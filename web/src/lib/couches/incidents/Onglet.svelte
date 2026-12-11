@@ -53,7 +53,7 @@
 <p class="source">
 	Les communiqués de la Police cantonale vaudoise dont le titre nomme la commune, publiés après coup&nbsp;: rien n’y
 	est en direct. Un communiqué qui ne nomme qu’un hameau ou une route n’y figure pas.
-	<a href="{resolve('/a-propos')}#incidents">Ce que la couche ne dit pas</a>
+	<a class="plus" href="{resolve('/a-propos')}#incidents">Ce que la couche ne dit pas</a>
 </p>
 
 <style>
@@ -72,5 +72,11 @@
 	}
 	.source {
 		margin-top: 24px;
+	}
+	/* Un lien seul sur sa ligne, assez haut pour le doigt. */
+	.plus {
+		display: flex;
+		align-items: center;
+		min-height: 44px;
 	}
 </style>

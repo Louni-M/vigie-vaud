@@ -16,7 +16,7 @@ const BUSSIGNY = commune(5624, 'Bussigny', [6.53, 46.54, 6.57, 46.57]);
 const noms = (couche: CoucheInscrite, bfs: number | null, sources: readonly Source[] = SOURCES) =>
 	sourcesDeLOnglet(couche, sources, bfs).map((s) => s.nom_court);
 
-describe('badges sous le nom d’un onglet', () => {
+describe('badges de l’onglet choisi', () => {
 	it('à Lausanne, le conseil de la commune puis le Grand Conseil, qui porte sur le canton', () => {
 		expect(noms(coucheConseils, LAUSANNE.bfs)).toEqual(['Conseil de Lausanne', 'Grand Conseil']);
 	});

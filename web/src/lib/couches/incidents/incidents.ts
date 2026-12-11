@@ -68,6 +68,34 @@ export function marques(incidents: readonly Incident[], maintenant: number): Mar
 	return [...parCommune.values()];
 }
 
+/** L'ordre de dessin d'une marque : les récentes passent devant les anciennes, puis, à âge égal, les plus nombreuses. */
+export const ordreDeDessin = (age: Age, nombre: number): number =>
+	({ ancien: 1, mois: 2, semaine: 3 })[age] * 1000 + Math.min(nombre, 999);
+
+/** Rayon (px) autour du centre d'une marque où un clic ou un doigt la prend : son rayon plus une marge, 22 px au moins. */
+export const rayonDeClic = (diametre: number): number => Math.max(diametre / 2 + 6, 22);
+
+/**
+ * La marque sous un point (pixels) : la plus proche dont le rayon de clic couvre le point, à distance égale celle
+ * dessinée devant (`ordre` le plus grand) ; `null` si aucune. `points` : centre projeté, diamètre et ordre de chacune.
+ */
+export function marqueSous<T extends { x: number; y: number; diametre: number; ordre: number }>(
+	points: readonly T[],
+	[x, y]: [number, number]
+): T | null {
+	let meilleur: T | null = null;
+	let ecart = Infinity;
+	for (const p of points) {
+		const d = Math.hypot(p.x - x, p.y - y);
+		if (d > rayonDeClic(p.diametre)) continue;
+		if (d < ecart || (d === ecart && meilleur && p.ordre > meilleur.ordre)) {
+			ecart = d;
+			meilleur = p;
+		}
+	}
+	return meilleur;
+}
+
 const jourCourt = new Intl.DateTimeFormat('fr-CH', { day: 'numeric', month: 'short', timeZone: 'Europe/Zurich' });
 const jourLong = new Intl.DateTimeFormat('fr-CH', {
 	weekday: 'long',
@@ -79,14 +107,17 @@ const jourLong = new Intl.DateTimeFormat('fr-CH', {
 const heureCourte = new Intl.DateTimeFormat('fr-CH', { hour: 'numeric', minute: '2-digit', timeZone: 'Europe/Zurich' });
 
 /** « 21 nov. », pour une ligne de liste. */
-export const dateCourte = (date: string) => jourCourt.format(new Date(date));
+/** Le premier du mois s'écrit « 1er » : « 1er nov. », « samedi 1er novembre 2026 ». */
+const premier = (texte: string) => texte.replace(/(^|\s)1(?=\s)/u, '$1' + '1er');
+
+export const dateCourte = (date: string) => premier(jourCourt.format(new Date(date)));
 
 /** « samedi 21 novembre 2026, 9 h 34 », pour la fiche : l'heure de publication du communiqué, pas celle des faits. */
 export function datePublication(date: string): string {
 	const d = new Date(date);
 	const [h, m] = heureCourte.format(d).split(':').map(Number);
 	// fr-CH écrit « samedi, 21 novembre 2026 » : la virgule après le jour de la semaine est retirée.
-	const jour = jourLong.format(d).replace(/^(\p{L}+),/u, '$1');
+	const jour = premier(jourLong.format(d).replace(/^(\p{L}+),/u, '$1'));
 	return `${jour}, ${h} h${m ? ` ${String(m).padStart(2, '0')}` : ''}`;
 }
 

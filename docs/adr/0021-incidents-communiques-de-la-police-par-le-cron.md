@@ -56,7 +56,21 @@ Incidents ; la rubrique liste à part ceux qui ne nomment aucune commune.
   lecture s'arrête en cours) ou sans aucun communiqué lisible, ou un `incidents.json` existant mais illisible (tronqué,
   autre version : l'écraser perdrait ce qui est sorti du flux), ne le touche pas et compte un échec de la source `polcant-incidents` dans `etat-sources.json`. Deux échecs
   de suite la passent en panne et ouvrent son issue `panne-source`, comme une source sondée. Le badge de fraîcheur
-  (« mis à jour il y a … · Police cantonale ») donne `dernier_succes` de cet état.
+  (« mis à jour il y a … · Police cantonale ») donne `dernier_succes` de cet état ; en panne, il le dit, teinté
+  (« flux injoignable depuis 3 j, dernier import il y a 4 j »).
+- **Sur la carte du téléphone, un bandeau (exception à l'ADR-0018, qui retire la légende de la carte).** L'ADR-0018
+  compte sur les puces des listes pour dire ce que montrent les marques ; sur un téléphone, la vue Carte cache la
+  liste, et une marque teintée par l'âge ne se lit pas sans sa clé. Une rubrique peut donc déclarer la clé de ses
+  teintes (`Rubrique.cle`) : quand elle est ouverte et que rien d'autre ne l'est, la carte du téléphone porte sous la
+  recherche un bandeau « Sur la carte » avec son nom, son nombre (ou « Nombre indisponible ») et cette clé. Seuls les
+  Incidents la déclarent ; les autres couches restent sans légende.
+- **Les marques passent au-dessus des hôtels de ville, et le clic les prend à 22 px.** Dessinées sous eux, elles
+  étaient coupées par leurs disques estompés. Elles sont posées au-dessus de toutes les couches, sous le repère du
+  socle ; les récentes, puis les plus nombreuses, devant les autres ; de 32 à 40 px, la semaine cerclée d'un anneau
+  de sa teinte (un second repère que la couleur). Un clic ou un doigt prend la plus proche dans son rayon, 22 px au
+  moins.
+- **On compte des communiqués.** La couche s'appelle Incidents, mais son nombre est celui des communiqués (« 29
+  communiqués, pour tout le canton ») : une campagne de prévention en est un, pas un incident.
 
 ## Conséquences
 
@@ -72,6 +86,10 @@ Incidents ; la rubrique liste à part ceux qui ne nomment aucune commune.
   un faux positif coûte un communiqué, un faux négatif resterait dans l'historique public.
 - Le site vérifie la forme de chaque Incident et ne rend que les liens vers `https://www.vd.ch/` ; une commune qu'il
   ne connaît pas est retirée de l'Incident.
+- Avec un cinquième onglet, la fiche commune ne tenait plus ses badges de fraîcheur sous chaque nom (213 px de haut au
+  lieu de 133, noms coupés à 390 px) : pour toutes les couches, les badges passent sur une ligne sous la barre, ceux de
+  l'onglet choisi seulement, et la barre défile de côté quand les noms n'y tiennent pas. Le badge d'un onglet non
+  choisi ne se voit plus avant de l'ouvrir.
 
 ## Considered Options
 
