@@ -253,7 +253,7 @@
 	.onglets {
 		position: relative;
 		display: flex;
-		padding: 0 6px;
+		padding: 0 4px;
 		border-bottom: 1px solid var(--color-rule);
 		overflow-x: auto;
 		scrollbar-width: none;
@@ -266,7 +266,9 @@
 	}
 	/* Les onglets se partagent la largeur de la fiche ; un nom long passe à la ligne entre deux mots, jamais au milieu
 	   d'un mot (chaque onglet garde la largeur de son plus long mot). Quand même cela n'y tient pas (un petit
-	   téléphone), la barre défile de côté. */
+	   téléphone), la barre défile de côté. Les marges sont au plus juste et la place en trop s'y ajoute : avec une
+	   police système large (DejaVu Sans sous Linux, Verdana), les cinq onglets tiennent sur bureau, où des marges de
+	   7 px les faisaient défiler de 28 px. */
 	.onglets button {
 		flex: 1 1 auto;
 		min-width: min-content;
@@ -275,7 +277,7 @@
 		align-items: flex-start;
 		text-align: left;
 		gap: 1px;
-		padding: 8px 7px 6px;
+		padding: 8px 4px 6px;
 		border: 0;
 		border-bottom: var(--rule-bar) solid transparent;
 		background: none;
@@ -294,15 +296,6 @@
 		margin: 0;
 		padding: 6px 14px 0;
 		font-size: 13px;
-	}
-	/* Sur un petit téléphone, les marges se resserrent : plus de noms tiennent avant que la barre ne défile. */
-	@media (max-width: 380px) {
-		.onglets {
-			padding: 0 4px;
-		}
-		.onglets button {
-			padding-inline: 5px;
-		}
 	}
 	/*
 	 * Un élément ouvert (une Gare, un dossier) sur un téléphone, debout ou couché : l'adresse de l'hôtel de ville et les

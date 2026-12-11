@@ -115,6 +115,13 @@
 		color: var(--color-ink-2);
 		text-decoration: none;
 	}
+	/* Sur téléphone, les six sujets tiennent entre la recherche et la barre du bas (375 × 812) même quand une police
+	   système large (DejaVu Sans sous Linux, Verdana) passe leurs phrases sur deux lignes. */
+	@media (max-width: 760px) {
+		.ligne {
+			padding-block: 8px;
+		}
+	}
 	.ligne:hover {
 		background: var(--color-paper);
 	}
