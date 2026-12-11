@@ -49,9 +49,7 @@
 				<!-- Ce qui n'est pas repris y est aussi, avec un lien vers ce qui l'explique : une omission n'est pas muette. -->
 				<p class="repartition muted">
 					<!-- Chaque « · » reste avec ce qu'il annonce : une ligne coupée ne finit jamais sur un séparateur. -->
-					{rattaches.length}&nbsp;{rattaches.length === 1 ? 'nomme' : 'nomment'} une commune{#if canton.length}
-						<span class="suite">·&nbsp;<a href="#incidents-canton">{canton.length}&nbsp;sans commune&nbsp;<span aria-hidden="true">↓</span></a></span>{/if}{#if incidents.etat.etat === 'lu' && incidents.etat.nonRepris > 0}
-						<span class="suite">·&nbsp;<a href="{resolve('/a-propos')}#incidents">{incidents.etat.nonRepris}&nbsp;non repris</a></span>{/if}
+					{rattaches.length}&nbsp;{rattaches.length === 1 ? 'nomme' : 'nomment'} une commune {#if canton.length}<span class="suite">·&nbsp;<a href="#incidents-canton">{canton.length}&nbsp;sans commune&nbsp;<span aria-hidden="true">↓</span></a></span>{/if} {#if incidents.etat.etat === 'lu' && incidents.etat.nonRepris > 0}<span class="suite">·&nbsp;<a href="{resolve('/a-propos')}#incidents">{incidents.etat.nonRepris}&nbsp;non repris</a></span>{/if}
 				</p>
 			{/if}
 			{#if rattaches.length}

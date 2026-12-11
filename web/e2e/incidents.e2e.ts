@@ -34,6 +34,8 @@ test.describe('sur bureau', { tag: '@bureau' }, () => {
 			[true, 'nowrap']
 		]);
 		expect(await volet.locator('p.repartition').evaluate((p) => [...p.childNodes].some((n) => n.nodeType === 3 && n.textContent?.includes('·')))).toBe(false);
+		// Une espace avant chaque « · », comme entre deux mots.
+		await expect(volet.locator('p.repartition')).toHaveText(/une commune ·\s\d+\s*sans commune\s*↓ ·\s1\s*non repris/);
 		await expect(volet.getByRole('link', { name: /Accident de la circulation à Payerne/ })).toBeVisible();
 		await expect(volet.getByRole('heading', { name: /Sans commune nommée/ })).toBeVisible();
 		const canton = volet.getByRole('link', { name: /Escroqueries : plusieurs interpellations/ });
