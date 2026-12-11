@@ -620,6 +620,12 @@ class Correction(Modele):
     ajouter: list[NumeroOfs] = Field(
         default=[], description="Communes à ajouter, en fin de liste, avec l'origine `correction`."
     )
+    reprendre: bool = Field(
+        default=False,
+        description="Pour un Incident (`polcant/<guid>`) que la règle des noms retient (motif `nom`) : la propriétaire "
+        "a lu le communiqué sur vd.ch, son titre ne nomme personne, il est repris. Sans effet sur un avis de "
+        "disparition, ni sur un titre que le masquage changerait (ADR 0021).",
+    )
     note: str = Field(min_length=1, description="La raison de la correction, pour qui la relit.")
 
 

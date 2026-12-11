@@ -1,11 +1,11 @@
 $ cd pipeline && uv run pytest -q -x tests/test_incidents.py tests/test_incidents_proprietes.py tests/test_retraits.py tests/test_cron.py
 mutate incidents-import
 files pipeline/incidents.py
-planted 15 edits from the list you wrote.
-killed    15. The check failed on a planted defect.
+planted 16 edits from the list you wrote.
+killed    16. The check failed on a planted defect.
 survived  0. The check passed with the defect in place.
 invalid   0. The edit left code that does not parse, so it was not run.
-score     15 of 15 caught of the defects that ran, 100%.
+score     16 of 16 caught of the defects that ran, 100%.
 
 What this cannot show. A survivor is a defect the check did not notice, or an edit that changes nothing a person could see (an equivalent defect). Only a reader can tell which.
 A count is about the defects planted and says nothing about the ones that were not.
@@ -13,18 +13,19 @@ Edits are single and come from a fixed list, so a defect that needs two is not m
 The automatic edits read JavaScript and TypeScript. --edits takes a list of edits for any other language.
 
 every defect
-  killed    pipeline/incidents.py:75  edit: « a quitté son domicile » retiré. exit 1
-  killed    pipeline/incidents.py:76  edit: « vu pour la dernière fois » retiré. exit 1
-  killed    pipeline/incidents.py:76  edit: « égaré » retiré. exit 1
-  killed    pipeline/incidents.py:71  edit: « connaissez-vous » retiré. exit 1
-  killed    pipeline/incidents.py:100  edit: âge entre parenthèses ou « âgé de » non lu. exit 1
-  killed    pipeline/incidents.py:87  edit: « corps retrouvé » redevient un avis. exit 1
-  killed    pipeline/incidents.py:88  edit: « retrouvé sans vie » redevient un avis. exit 1
-  killed    pipeline/incidents.py:228  edit: « Léa retrouvée sans vie » passe. exit 1
-  killed    pipeline/incidents.py:212  edit: un article avant « retrouvé sans vie » compte comme un prénom. exit 1
-  killed    pipeline/incidents.py:90  edit: « auteurs recherchés » redevient un avis. exit 1
-  killed    pipeline/incidents.py:325  edit: les entités ne sont plus masquées. exit 1
-  killed    pipeline/incidents.py:131  edit: « Tempête Ciara » redevient un nom. exit 1
-  killed    pipeline/incidents.py:301  edit: un sigle redevient un nom. exit 1
-  killed    pipeline/incidents.py:275  edit: fenêtre d'entité non bornée. exit 1
-  killed    pipeline/incidents.py:278  edit: une entité ne consomme plus ses mots. exit 1
+  killed    pipeline/incidents.py:339  edit: une initiale redevient connue. exit 1
+  killed    pipeline/incidents.py:348  edit: un mot en capitales passe. exit 1
+  killed    pipeline/incidents.py:351  edit: une seule partie connue suffit. exit 1
+  killed    pipeline/incidents.py:345  edit: tout mot élidé passe. exit 1
+  killed    pipeline/incidents.py:361  edit: le premier mot n'est pas lu. exit 1
+  killed    pipeline/incidents.py:399  edit: un titre masqué se reprend. exit 1
+  killed    pipeline/incidents.py:399  edit: un avis se reprend. exit 1
+  killed    pipeline/incidents.py:467  edit: l'archive ignore la reprise. exit 1
+  killed    pipeline/incidents.py:96  edit: le participe sans accent. exit 1
+  killed    pipeline/incidents.py:92  edit: retrouvé sans vie redevient un avis. exit 1
+  killed    pipeline/incidents.py:296  edit: les communes de plusieurs mots ne sont plus masquées. exit 1
+  killed    pipeline/incidents.py:251  edit: un titre en capitales n'est plus lu. exit 1
+  killed    pipeline/incidents.py:256  edit: le lien n'est plus lu pour une personne recherchée. exit 1
+  killed    pipeline/incidents.py:341  edit: une commune n'est plus connue. exit 1
+  killed    pipeline/incidents.py:346  edit: une capitale au milieu d'un mot passe. exit 1
+  killed    pipeline/incidents.py:132  edit: un prénom dans la liste. exit 1

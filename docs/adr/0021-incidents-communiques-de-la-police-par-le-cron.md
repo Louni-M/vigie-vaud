@@ -16,29 +16,31 @@ Incidents ; la rubrique liste à part ceux qui ne nomment aucune commune.
 - **Un communiqué qui peut nommer quelqu'un n'est jamais écrit, au lieu d'être masqué (ADR-0007).** Le lien vd.ch
   finit par le titre de la première publication, et ne peut pas être raccourci (sans cette fin, vd.ch répond 404,
   mesuré le 11 décembre 2026) : masquer le titre laisserait le nom dans le lien, donc dans le dépôt public et dans
-  la page. Sont écartés (`motif_d_ecart`) : un titre que le masquage changerait ; un titre qui a deux mots à
-  majuscule de suite, dans un même groupe de mots (la ponctuation coupe : « – Appel à témoins », « : Deux
-  blessés »), qui ne sont ni une commune (actuelle ou ancienne, avec ou sans précision entre parenthèses), ni un
-  article suivi d'un nom (« La Côte », « Un Grand Tétras »), ni une entité de `ENTITES` (« Via Sicura », « Lac
-  Léman », « Fête des Vignerons », « Vallée de Joux », et un nom de chose après « Tempête » ou « Opération »,
-  masqués avant la règle), ni un sigle (« FC »), ni un mot à chiffre (« A9 ») — « Jean Dupont », « DUPONT Jean »,
-  « J. Dupont », « Marie von Arx », « Pierre Moudon », entre guillemets ou non ; un mot à majuscule après un grade
-  ou une civilité écrits en toutes lettres (« sergent Dupont ») ou suivi d'un âge sous toute forme (« Dupont, 82
-  ans », « Lucas (16 ans) », « âgé de 82 ans ») ; un lien dont la
-  fin a un mot que le titre n'a pas (la fin d'un ancien titre ; l'apostrophe retirée ou devenue tiret, « œ » en
-  deux lettres ou en une, comptent comme le titre). Sur les 30 communiqués du 11 décembre 2026, ces règles n'en
-  écartent aucun en plus de l'avis de disparition ; sur 49 titres plantés dans le style de la police (tour 3 du
-  juge), les 20 qu'elles écartaient à tort sont gardés ; au tour 4, les 17 tournures ordinaires plantées aussi.
-  Une entité qui n'est pas dans la liste est écartée : l'erreur coûte un communiqué, jamais un nom publié. Limite
-  connue : un nom de famille seul sans grade ni âge (« Décès de Dupont »), ou un nom de famille qui est aussi une
-  commune placé avant le prénom (« Villeneuve Jacques »), passe : la règle ne l'en distingue pas sans laisser passer
-  « Lausanne Marathon ». La police ne titre pas ainsi dans le flux relevé, et un retrait le corrige. Le cron affiche les `guid` écartés et leur motif, jamais leur titre ;
+  la page. Sont écartés (`motif_d_ecart`) : un titre que le masquage changerait ; un lien dont la fin a un mot que le
+  titre n'a pas (la fin d'un ancien titre ; l'apostrophe retirée ou devenue tiret, « œ » en deux lettres ou en une,
+  comptent comme le titre) ; et, par une règle fermée (`nom_probable`), un titre qui a un mot à majuscule inconnu.
+  Un mot est connu s'il est une commune (actuelle ou ancienne, de plusieurs mots compris : « La Rippe »), une entité
+  de `ENTITES` (« Fête des Vignerons »), un mot ou un sigle de `VOCABULAIRE` (mots outils, mots du métier, régions,
+  sigles connus comme « CFF », écrits à la main et sans aucun prénom), en capitales ou non, après son élision, ou un
+  mot à tirets dont chaque partie est connue. Une initiale ne l'est jamais. Tout le reste retient le communiqué :
+  un prénom, un nom, en capitales ou non, après un grade ou seul, mais aussi un lieu ou une marque que la liste n'a
+  pas (« Bois-Mermet », « Servette »). Elle remplace une règle par motifs (deux mots à majuscule de suite, grades,
+  âges), qui laissait passer chaque nouvelle tournure : l'erreur coûte désormais un communiqué, jamais un nom
+  publié. Seul un nom qui est aussi une commune ou un mot de la liste (« Villeneuve »,
+  « Petit ») passe. Sur les 30 communiqués du 11 décembre 2026, la règle en retient un (la prison du Bois-Mermet), en
+  plus de l'avis de disparition. Un test tire 400 titres de mots connus avec un mot inconnu
+  placé n'importe où : aucun n'est écrit.
+- **La propriétaire reprend un communiqué retenu, par son `guid`.** Une entrée de `corrections.json` à la clé
+  `polcant/<guid>` avec `"reprendre": true` reprend un communiqué que la règle des noms retenait, après que la
+  propriétaire l'a lu sur vd.ch. Elle ne reprend jamais un avis de disparition, ni un titre que le masquage
+  changerait, ni un lien hors du titre. Le cron affiche les `guid` écartés et leur motif, jamais leur titre ;
   `incidents.json` dit combien de communiqués lisibles le dernier passage a lus (`lus`) et combien il n'a pas repris
-  pour ces raisons (`non_repris`), et le volet le dit (« Sur les 30 derniers communiqués du flux, 1 n'est pas
-  repris ») : une omission n'est jamais muette.
+  (`non_repris`), et le volet le dit dès la ligne sous le nombre (« 2 non repris », lien vers À propos) : une
+  omission n'est jamais muette. Ouvrir une issue par `guid` retenu serait une écriture du cron hors du dépôt de
+  données : laissé à la décision de la propriétaire.
 - **Rattachement par le titre seul (ADR-0016).** `rattacher(titre, "titre")`, avec les contextes exclus de toutes
-  les sources. Sur les 30 communiqués du flux relevé le 11 décembre 2026, 16 sont rattachés, sans aucune commune
-  fausse (jeu annoté dans `pipeline/tests/test_incidents.py`). Le texte aurait rattaché Lausanne par « Lausanne
+  les sources. Sur les 30 communiqués du flux relevé le 11 décembre 2026, 16 sont rattachés une fois le Bois-Mermet
+  repris (15 sans), sans aucune commune fausse (jeu annoté dans `pipeline/tests/test_incidents.py`). Le texte aurait rattaché Lausanne par « Lausanne
   Hockey Club ». Un titre qui ne nomme qu'un hameau (« Les Plans-sur-Bex »), une route ou une région (« La Côte »)
   ne rattache rien. Un Incident sans commune va à la liste « Sans commune nommée », jamais à une commune devinée.
 - **Les avis de disparition ne sont jamais écrits.** Ils nomment une personne sans civilité, que le masquage ne
@@ -47,12 +49,11 @@ Incidents ; la rubrique liste à part ceux qui ne nomment aucune commune.
   `recherche-de-personne`, `fugue`, `manquant`, `avez-vous-vu`, `sans-nouvelles`, `donne-de-nouvelles`)
   ou le titre lu plié (disparition, disparu·e·s, avis de recherche, personne recherchée, recherche de personne,
   fugue, fugueur·se, manquant·e, porté·e manquant·e, avez-vous vu, qui a vu, sans nouvelles, (plus) donné de
-  nouvelles, pas rentré·e, introuvable, connaissez-vous) et les tournures d'un départ ou d'un retour (a quitté son
-  domicile, son foyer ou son établissement, n'a pas regagné, vu·e pour la dernière fois, égaré·e, localisation,
-  inquiétude pour, est rentré·e chez…) ; « retrouvé·e » et « recherché·e », dans le titre ou le lien, sauf après une
-  chose, un animal ou un corps (« Voiture volée retrouvée »), pour une personne retrouvée sans vie sans mot à
-  majuscule avant elle (« Un homme retrouvé sans vie à Orbe », mais pas « Léa retrouvée sans vie »), et pour l'auteur
-  d'un délit (« deux auteurs recherchés »). Le flux du 11 décembre 2026 en avait un, titré « APPEL A TEMOIN » et reconnu par son lien. Un avis
+  nouvelles, pas rentré·e, introuvable) et les tournures d'un départ ou d'un retour (a quitté son domicile, son
+  foyer ou son établissement, n'a pas regagné, vu·e pour la dernière fois, inquiétude pour, est rentré·e chez…) ;
+  une personne (adolescent·e, enfant, homme, femme, septuagénaire…) « retrouvée » ou « recherchée », au participe
+  (« La police recherche des témoins » n'en est pas un), sauf retrouvée sans vie. Un avis qui nomme quelqu'un est
+  aussi retenu par la règle des noms. Le flux du 11 décembre 2026 en avait un, titré « APPEL A TEMOIN » et reconnu par son lien. Un avis
   déjà présent dans le fichier en sort au passage suivant. Un appel à témoins d'accident reste un Incident.
 - **Retraits et corrections, comme pour les Objets (élargit l'ADR-0007, écrit « pour tous les conseils »).** Un
   Incident a la clé `polcant/<guid>` dans `retraits.json` et `corrections.json`. Un retrait, quelle que soit sa

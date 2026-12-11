@@ -1,52 +1,32 @@
 # made by 100x verify mutate
 # command: cd pipeline && uv run pytest -q -x tests/test_incidents.py tests/test_incidents_proprietes.py tests/test_retraits.py tests/test_cron.py
-# defect: pipeline/incidents.py:75 edit: « a quitté son domicile » retiré
+# defect: pipeline/incidents.py:339 edit: une initiale redevient connue
 # exit: 1
-# digest: e3b0b9938ac59a95
-FAIL  incidents-import. a planted defect made the check fail at pipeline/incidents.py:75: edit: « a quitté son domicile » retiré (exit 1)
-........................................................................ [ 13%]
-...............F
+# digest: d28dc0fe0bd6ade0
+FAIL  incidents-import. a planted defect made the check fail at pipeline/incidents.py:339: edit: une initiale redevient connue (exit 1)
+........................................................................ [  7%]
+........................................................................ [ 14%]
+........................................................................ [ 22%]
+........................................................................ [ 29%]
+........................................................................ [ 37%]
+........................................................................ [ 44%]
+........................................................................ [ 52%]
+...........F
 ================================== FAILURES ===================================
-_ test_un_avis_formule_autrement_est_reconnu_par_son_titre_seul[Lucas (16 ans) a quitt\xe9 son domicile de Renens] _
+_ test_un_mot_a_majuscule_inconnu_n_est_jamais_ecrit[Nouvel Sud Lignerolle Cff-Nouvel A. Sud Lignerolle Cff] _
 
-titre = 'Lucas (16 ans) a quitt� son domicile de Renens'
+connu = 'Nouvel Sud Lignerolle Cff'
+avec_un_inconnu = 'Nouvel A. Sud Lignerolle Cff'
 
-    @pytest.mark.parametrize(
-        "titre",
-        [
-            "Fugue d'une adolescente � Payerne",
-            "Un adolescent fugueur recherch�",
-            "Personne retrouv�e saine et sauve � Bex",
-            "Une femme port�e manquante � Aigle",
-            "Avez-vous vu cet homme ?",
-            "Sans nouvelles d'un randonneur",
-            "Il n'a plus donn� de nouvelles depuis lundi",
-            "L�a, 14 ans, n'est pas rentr�e � son domicile de Nyon",
-            "Qui a vu L�a ?",
-            "Un adolescent introuvable depuis lundi",
-            "L�a retrouv�e",
-            "L�a retrouv�e sans vie",  # un pr�nom avant � retrouv�e sans vie �
-            "Un adolescent recherch�",
-            # Tour 4 du juge : un d�part ou un retour, sans les mots de la liste d'avant.
-            "Lucas (16 ans) a quitt� son domicile de Renens",
-            "Jean-Pierre a �t� vu pour la derni�re fois � Bex",
-            "Un octog�naire de Pully a quitt� son domicile � Appel � t�moins",
-            "Appel � t�moins : une adolescente de 15 ans a quitt� son foyer � Lausanne",
-            "Une r�sidente d'un EMS de Morges n'a pas regagn� son �tablissement",
-            "Personne vuln�rable �gar�e � Nyon : appel � la population",
-            "Inqui�tude pour un homme de 82 ans � Vevey",
-            "Aide � la localisation d'un septuag�naire � Montreux",
-            "L'adolescente de Gland est rentr�e chez elle",
-            "Photo : connaissez-vous cet homme ?",
-        ],
-    )
-    def test_un_avis_formule_autrement_est_reconnu_par_son_titre_seul(titre):
->       assert est_avis_de_disparition(titre, "https://www.vd.ch/actualites/actualite/news/1-x")
-E       AssertionError: assert False
-E        +  where False = est_avis_de_disparition('Lucas (16 ans) a quitt� son domicile de Renens', 'https://www.vd.ch/actualites/actualite/news/1-x')
+    @pytest.mark.parametrize(("connu", "avec_un_inconnu"), _titres_connus_et_inconnu(400))
+    def test_un_mot_a_majuscule_inconnu_n_est_jamais_ecrit(connu, avec_un_inconnu):
+>       assert motif_d_ecart(avec_un_inconnu, _lien_tire_du(avec_un_inconnu)) is not None
+E       AssertionError: assert None is not None
+E        +  where None = motif_d_ecart('Nouvel A. Sud Lignerolle Cff', 'https://www.vd.ch/actualites/actualite/news/1-nouvel-a-sud-lignerolle-cff')
+E        +    where 'https://www.vd.ch/actualites/actualite/news/1-nouvel-a-sud-lignerolle-cff' = _lien_tire_du('Nouvel A. Sud Lignerolle Cff')
 
-tests\test_incidents.py:313: AssertionError
+tests\test_incidents_proprietes.py:252: AssertionError
 =========================== short test summary info ===========================
-FAILED tests/test_incidents.py::test_un_avis_formule_autrement_est_reconnu_par_son_titre_seul[Lucas (16 ans) a quitt\xe9 son domicile de Renens]
+FAILED tests/test_incidents_proprietes.py::test_un_mot_a_majuscule_inconnu_n_est_jamais_ecrit[Nouvel Sud Lignerolle Cff-Nouvel A. Sud Lignerolle Cff]
 !!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!
-1 failed, 87 passed in 1.06s
+1 failed, 515 passed in 6.93s

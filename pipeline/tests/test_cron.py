@@ -723,7 +723,7 @@ def test_le_passage_lit_le_flux_de_la_police_ecrit_les_incidents_et_l_etat_de_la
         "motif": None,
     }
     incidents = json.loads((tmp_path / "incidents.json").read_text(encoding="utf-8"))
-    assert len(incidents["incidents"]) == 29
+    assert len(incidents["incidents"]) == 28  # 30 lus : un avis, un nom que la règle fermée ne connaît pas
     schema = json.loads((tmp_path / "schema" / "incidents.schema.json").read_text(encoding="utf-8"))
     jsonschema.validate(incidents, schema)
 

@@ -1,4 +1,4 @@
-import { fichierIncidents } from '../tests/faux-incidents.js';
+import { INCIDENTS, fichierIncidents } from '../tests/faux-incidents.js';
 import { arriver, centreDeLaCarte, expect, test } from './banc.js';
 
 /*
@@ -105,6 +105,13 @@ test.describe('sur bureau', { tag: '@bureau' }, () => {
 		// Dit une fois : sans la ligne du nombre « Aucun communiqué, pour tout le canton » au-dessus.
 		await expect(volet.getByText(/pour tout le canton/)).toHaveCount(0);
 		await expect(volet.getByRole('link', { name: /Payerne/ })).toHaveCount(0);
+	});
+
+	test('un seul communiqué qui nomme une commune : « 1 nomme une commune », au singulier', async ({ page, reseau }) => {
+		reseau.depot.poser('incidents.json', fichierIncidents(INCIDENTS.slice(0, 2)));
+		await arriver(page, '/?volet=incidents');
+		const volet = page.getByRole('region', { name: 'Incidents' });
+		await expect(volet.getByText(/^1\s*nomme une commune/)).toBeVisible();
 	});
 
 	test('un incidents.json injoignable le dit, avec « Réessayer », qui le rétablit', async ({ page, reseau }) => {

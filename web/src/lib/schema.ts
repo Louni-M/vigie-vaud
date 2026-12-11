@@ -59,6 +59,10 @@ export interface Correction {
 	 */
 	ajouter?: NumeroOfs[];
 	/**
+	 * Pour un Incident (`polcant/<guid>`) que la règle des noms retient (motif `nom`) : la propriétaire a lu le communiqué sur vd.ch, son titre ne nomme personne, il est repris. Sans effet sur un avis de disparition, ni sur un titre que le masquage changerait (ADR 0021).
+	 */
+	reprendre?: boolean;
+	/**
 	 * La raison de la correction, pour qui la relit.
 	 */
 	note: string;

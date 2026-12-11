@@ -33,13 +33,15 @@ import pytest
 from incidents import (
     AVANCE_MAX,
     FENETRE,
+    VOCABULAIRE,
     Communique,
     cle,
     motif_d_ecart,
+    nom_probable,
     numeros_ofs,
     trier,
 )
-from rattachement import plier, rattacher
+from rattachement import COMMUNES_JSON, plier, rattacher
 from schema import Correction, FichierIncidents, Incident, Retrait
 
 GRAINE = 20261211
@@ -204,3 +206,48 @@ def test_les_tirages_couvrent_chaque_branche():
         "archive sortie (fenêtre ou retrait)",
     ):
         assert branches[branche] >= 20, (branche, branches)
+
+
+# --- La règle fermée des noms (tour 5 du juge) ----------------------------------------------------------------------
+# Propriété : un titre fait de mots connus (communes, `VOCABULAIRE`, en minuscules, à majuscule ou en capitales) et
+# d'un mot à majuscule tiré au hasard hors de ces listes (un prénom, un nom, en capitales ou en initiale), à n'importe
+# quelle place, n'est jamais écrit ; sans ce mot, `nom_probable` ne le retient pas. Échantillonné, graine fixe.
+
+_LETTRES = "abcdefghijklmnopqrstuvwxyzéèï"
+
+
+def _lien_tire_du(titre: str) -> str:
+    plie = re.sub(r"['’]", "", plier(titre).lower())
+    return "https://www.vd.ch/actualites/actualite/news/1-" + "-".join(re.findall(r"[a-z0-9]+", plie))
+
+
+def _titres_connus_et_inconnu(n: int) -> list[tuple[str, str]]:
+    h = random.Random(GRAINE + 5)
+    communes = [c["nom"].split(" (")[0] for c in json.loads(COMMUNES_JSON.read_text(encoding="utf-8"))]
+    connus_plies = set(VOCABULAIRE) | {re.sub(r"['’]", "", plier(c).lower()) for c in communes}
+    mots = sorted(VOCABULAIRE)
+    paires = []
+    while len(paires) < n:
+        titre = []
+        for _ in range(h.randrange(1, 8)):
+            if h.random() < 0.25:
+                titre.append(h.choice(communes))
+            else:
+                mot = h.choice(mots)
+                forme = h.random()
+                titre.append(mot.upper() if forme < 0.1 else mot.capitalize() if forme < 0.5 else mot)
+        inconnu = "".join(h.choice(_LETTRES) for _ in range(h.randrange(3, 10)))
+        if plier(inconnu) in connus_plies:
+            continue
+        forme = h.random()
+        inconnu = inconnu.upper() if forme < 0.2 else f"{inconnu[0].upper()}." if forme < 0.3 else inconnu.capitalize()
+        avec = list(titre)
+        avec.insert(h.randrange(len(titre) + 1), inconnu)
+        paires.append((" ".join(titre), " ".join(avec)))
+    return paires
+
+
+@pytest.mark.parametrize(("connu", "avec_un_inconnu"), _titres_connus_et_inconnu(400))
+def test_un_mot_a_majuscule_inconnu_n_est_jamais_ecrit(connu, avec_un_inconnu):
+    assert motif_d_ecart(avec_un_inconnu, _lien_tire_du(avec_un_inconnu)) is not None
+    assert not nom_probable(connu)  # le masquage (ADR 0007) peut encore le retenir, pas la règle des noms
