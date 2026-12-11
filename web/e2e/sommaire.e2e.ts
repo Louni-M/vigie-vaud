@@ -28,15 +28,16 @@ for (const adresse of ['/?affichage=carte', '/?volet=routes&affichage=carte', '/
 	});
 
 test.describe('sur bureau', { tag: '@bureau' }, () => {
-	test('l’arrivée montre le sommaire, ses cinq sujets et leurs nombres, et aucune liste', async ({ page }) => {
+	test('l’arrivée montre le sommaire, ses six sujets et leurs nombres, et aucune liste', async ({ page }) => {
 		await arriver(page, '/?vue=46.50932,6.66161,14.00');
 		const lignes = sommaire(page).getByRole('link');
-		await expect(lignes).toHaveCount(5);
+		await expect(lignes).toHaveCount(6);
 		await expect(lignes.nth(0)).toContainText('Permis de construire');
 		await expect(lignes.nth(1)).toContainText('Routes');
 		await expect(lignes.nth(2)).toContainText('Conseils communaux');
 		await expect(lignes.nth(3)).toContainText('Trains');
-		await expect(lignes.nth(4)).toContainText('Grand Conseil');
+		await expect(lignes.nth(4)).toContainText('Incidents');
+		await expect(lignes.nth(5)).toContainText('Grand Conseil');
 		await expect(ligne(page, 'Permis de construire')).toContainText('3 dossiers en cours dans la zone affichée');
 		await expect(ligne(page, 'Routes')).toContainText('Aucune restriction de circulation dans la zone affichée');
 		await expect(ligne(page, 'Grand Conseil')).toContainText('pour tout le canton');

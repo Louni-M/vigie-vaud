@@ -279,6 +279,27 @@
 					Ni les trains supprimés, que le service ne distingue pas et qui peuvent manquer au tableau sans
 					mention, ni les perturbations du réseau n’y sont signalés. <strong>Les annonces en gare font foi</strong>.
 				</p>
+
+				<h3 id="incidents">Incidents</h3>
+				<p>
+					Les communiqués que la Police cantonale vaudoise publie sur vd.ch&nbsp;: accidents, interpellations,
+					manifestations, appels à témoins. La surveillance lit leur flux plusieurs fois par jour et n’en garde que le
+					titre, la date de publication et le lien&nbsp;; le texte reste sur vd.ch. Un communiqué est publié après
+					les faits, quelques heures ou quelques jours plus tard&nbsp;: <strong>rien n’y est en direct</strong>, et la police ne
+					communique pas sur tout ce qu’elle fait. Les polices municipales (Lausanne, Riviera…) n’y sont pas.
+				</p>
+				<p>
+					Un communiqué est rattaché aux communes que son titre nomme, et sa marque est posée sur leur hôtel de
+					ville&nbsp;: le site ne connaît pas le lieu exact des faits. Un titre qui ne nomme qu’un hameau
+					(«&nbsp;Les Plans-sur-Bex&nbsp;»), une route ou une région («&nbsp;La Côte&nbsp;») ne rattache aucune
+					commune&nbsp;: le communiqué va alors à la liste «&nbsp;Sans commune nommée&nbsp;». Le flux ne donne que ses
+					30&nbsp;derniers communiqués&nbsp;; le site montre ceux des 90&nbsp;derniers jours.
+				</p>
+				<p>
+					Les avis de disparition et de recherche de personne ne sont jamais repris&nbsp;: ils nomment une personne, et
+					l’historique des données de Vigie Vaud est public et permanent. Ils restent sur vd.ch, où la police les retire
+					quand la personne est retrouvée.
+				</p>
 			</section>
 
 			<section class="partie" aria-labelledby="robot">

@@ -1,0 +1,99 @@
+import { arriver, centreDeLaCarte, expect, test } from './banc.js';
+
+/*
+ * La couche Incidents : le faux dépôt de données sert `incidents.json` (`tests/faux-incidents.ts`) : deux communiqués à
+ * Payerne (dont un de la semaine), un à Lausanne, un qui ne nomme aucune commune, et un de plus de 90 jours, qui ne
+ * doit jamais s'afficher.
+ */
+
+test.describe('sur bureau', { tag: '@bureau' }, () => {
+	test('la rubrique compte les Incidents de la fenêtre, puis liste ceux des communes et ceux sans commune', async ({ page }) => {
+		await arriver(page, '/');
+		const sommaire = page.getByRole('region', { name: 'Ce que montre Vigie Vaud' });
+		await expect(sommaire.getByRole('link', { name: /^Incidents.*4\s*incidents/s })).toBeVisible();
+		await sommaire.getByRole('link', { name: /^Incidents/ }).click();
+
+		const volet = page.getByRole('region', { name: 'Incidents' });
+		await expect(volet.getByText(/incidents, pour tout le canton, ces 90\s*derniers jours/)).toBeVisible();
+		await expect(volet.getByRole('link', { name: /Accident de la circulation à Payerne/ })).toBeVisible();
+		await expect(volet.getByRole('heading', { name: /Sans commune nommée/ })).toBeVisible();
+		const canton = volet.getByRole('link', { name: /Escroqueries : plusieurs interpellations/ });
+		await expect(canton).toHaveAttribute('href', 'https://www.vd.ch/actualites/actualite/news/90002-exemple');
+		await expect(volet.getByText('Communiqué trop ancien à Aigle')).toHaveCount(0);
+		// Rien ne dit « en direct » : les communiqués sont publiés après coup.
+		await expect(volet.getByText(/après coup/).first()).toBeVisible();
+		await expect(volet.getByText(/en direct/i)).toHaveCount(1); // « rien n’y est en direct »
+	});
+
+	test('un Incident ouvert s’affiche dans la fiche de sa commune, avec le lien vers vd.ch', async ({ page }) => {
+		await arriver(page, '/?volet=incidents');
+		await page.getByRole('region', { name: 'Incidents' }).getByRole('link', { name: /Accident de la circulation à Payerne/ }).click();
+
+		await expect(page).toHaveURL(/\/commune\/payerne\?.*i=news-90003/);
+		await expect(page.getByRole('tab', { name: /^Incidents/, selected: true })).toBeVisible();
+		const fiche = page.locator('#panneau-incidents');
+		await expect(fiche.getByRole('heading', { name: 'Accident de la circulation à Payerne' })).toBeVisible();
+		await expect(fiche.getByText(/^Publié le/)).toBeVisible();
+		await expect(fiche.getByRole('link', { name: /Lire le communiqué sur vd\.ch/ })).toHaveAttribute(
+			'href',
+			'https://www.vd.ch/actualites/actualite/news/90003-exemple'
+		);
+		// Aucun zoom sur l'hôtel de ville, qui ferait croire au lieu des faits : la vue cadre la commune. Un élément qui a
+		// une position écrit sa vue au zoom 16 (`vue=…,16.00`) ; un cadrage n'en écrit pas, ou plus loin.
+		await page.waitForTimeout(1000);
+		const vue = new URL(page.url()).searchParams.get('vue');
+		if (vue) expect(Number(vue.split(',')[2])).toBeLessThan(15);
+	});
+
+	test('l’onglet Incidents d’une commune liste ses communiqués, ou dit qu’aucun ne la nomme', async ({ page }) => {
+		await arriver(page, '/commune/payerne?onglet=incidents');
+		const onglet = page.locator('#panneau-incidents');
+		await expect(onglet.getByRole('heading', { name: /2\s*communiqués ces 90\s*derniers jours/ })).toBeVisible();
+		await expect(onglet.getByRole('link', { name: /Cambriolage dans un commerce à Payerne/ })).toBeVisible();
+
+		await arriver(page, '/commune/aigle?onglet=incidents');
+		await expect(page.getByText(/Aucun communiqué de la police ne nomme Aigle ces 90\s*derniers jours\./)).toBeVisible();
+	});
+
+	test('un clic sur la marque de Payerne ouvre l’onglet Incidents de sa fiche', async ({ page }) => {
+		await arriver(page, '/?volet=incidents&vue=46.82146,6.93960,11.00');
+		await expect(async () => {
+			await page.mouse.click(...(await centreDeLaCarte(page)));
+			await expect(page).toHaveURL(/\/commune\/payerne/, { timeout: 1000 });
+		}).toPass();
+		await expect(page.getByRole('tab', { name: /^Incidents/, selected: true })).toBeVisible();
+		await expect(page.locator('#panneau-incidents').getByRole('heading', { name: /2\s*communiqués/ })).toBeVisible();
+	});
+
+	test('sans incidents.json (cron jamais passé), la couche le dit et les autres couches restent', async ({ page, reseau }) => {
+		reseau.depot.poser('incidents.json', undefined);
+		await arriver(page, '/?volet=incidents');
+		await expect(page.getByText(/n’ont pas encore été importés/)).toBeVisible();
+
+		await arriver(page, '/');
+		const sommaire = page.getByRole('region', { name: 'Ce que montre Vigie Vaud' });
+		await expect(sommaire.getByRole('link', { name: /^Incidents.*Aucun incident/s })).toBeVisible();
+		await expect(sommaire.getByRole('link', { name: /^Trains.*gares?/s })).toBeVisible();
+	});
+
+	test('un incidents.json injoignable le dit, avec « Réessayer », qui le rétablit', async ({ page, reseau }) => {
+		reseau.depot.panne(503);
+		await arriver(page, '/?volet=incidents');
+		const volet = page.getByRole('region', { name: 'Incidents' });
+		await expect(volet.getByText(/n’ont pas pu être chargés/)).toBeVisible();
+
+		reseau.depot.panne(null);
+		await volet.getByRole('button', { name: 'Réessayer' }).click();
+		await expect(volet.getByRole('link', { name: /Accident de la circulation à Payerne/ })).toBeVisible();
+	});
+});
+
+test.describe('sur téléphone', { tag: '@telephone' }, () => {
+	test('un Incident ouvert montre son titre dans l’aperçu, puis sa fiche', async ({ page }) => {
+		await arriver(page, '/commune/payerne?i=news-90003&affichage=carte');
+		const apercu = page.getByRole('button', { name: /Accident de la circulation à Payerne/ });
+		await expect(apercu).toBeVisible();
+		await apercu.click();
+		await expect(page.locator('#panneau-incidents').getByRole('link', { name: /Lire le communiqué sur vd\.ch/ })).toBeVisible();
+	});
+});

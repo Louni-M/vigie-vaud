@@ -5,6 +5,7 @@
 	 * n'est pas chargé, la source n'a encore rien donné. Le message d'échec et « Réessayer » sont rendus à côté
 	 * (EchecSource), pas dans le badge : sous le nom d'un onglet, un bouton ne peut pas en contenir un autre.
 	 */
+	import { dernierSucces } from '#lib/couverture-courante.svelte.js';
 	import { etatExecution, libelleBadge } from '#lib/fraicheur.js';
 	import { dernierImport } from '#lib/imports-conseils.js';
 	import { importsCourants } from '#lib/imports-courants.svelte.js';
@@ -12,10 +13,11 @@
 
 	let { source }: { source: Source } = $props();
 
-	// Une source `import` (un conseil) date du dernier import réussi du cron, lu dans `conseils/import.json`.
+	// Une source `import` date du dernier import réussi du cron : lu dans `conseils/import.json` pour un conseil, dans
+	// `etat-sources.json` pour une autre (les Incidents).
 	const etat = $derived(
 		source.fraicheur === 'import'
-			? { derniere: dernierImport(importsCourants(), source), erreur: null }
+			? { derniere: source.conseil ? dernierImport(importsCourants(), source) : dernierSucces(source.id), erreur: null }
 			: (etatExecution(source.id) ?? { derniere: null, erreur: null })
 	);
 

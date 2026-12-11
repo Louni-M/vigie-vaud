@@ -221,7 +221,10 @@ retrait : elle n'est plus lue, et rien de ce qui est déjà importé n'est effac
 _À éviter_ : suppression (pour l'arrêt d'une commune), droit à l'oubli
 
 **Incident** :
-Un événement tiré des communiqués de la police cantonale et rattaché à une commune.
+Un communiqué de la Police cantonale vaudoise, tiré de son flux RSS, réduit à son titre, sa date et son lien, et
+rattaché aux communes que nomme son titre (ADR 0021). Un Incident qui n'en nomme aucune va à la liste « Sans commune
+nommée ». Un avis de disparition n'est jamais un Incident.
+_À éviter_ : accident (un Incident n'en est souvent pas un), perturbation (réservé aux Trains), alerte, en direct
 
 ### Conseils
 

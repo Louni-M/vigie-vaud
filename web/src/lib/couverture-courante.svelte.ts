@@ -35,3 +35,12 @@ export function couvertureCourante(communes: readonly { bfs: number }[] = []): C
 export function couvertureChargee(): boolean {
 	return lecture.chargee();
 }
+
+/**
+ * Le dernier succès d'une source que le cron lit sans conseil (les Incidents, ADR 0021), d'après `etat-sources.json` :
+ * la base de son badge de fraîcheur. `null` avant la première lecture réussie de l'état, ou si le cron ne l'a jamais lue.
+ */
+export function dernierSucces(id: string): Date | null {
+	const quand = lecture.valeur()?.etat?.sources[id]?.dernier_succes;
+	return quand ? new Date(quand) : null;
+}

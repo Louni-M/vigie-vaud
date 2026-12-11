@@ -1,0 +1,183 @@
+<script lang="ts">
+	/*
+	 * Carte de la couche Incidents : une marque par commune nommée par un communiqué de la police, posée sur son hôtel
+	 * de ville (le flux ne donne aucun lieu plus précis), qui porte leur nombre et prend la teinte de l'âge du plus
+	 * récent. Au survol, une bulle nomme la commune et son dernier communiqué ; un clic ouvre l'onglet Incidents de sa
+	 * fiche. Les hôtels de ville, dessinés au-dessus, s'estompent et cèdent le clic (`ctx.reclamer`). Fondu quand la
+	 * couche est dessinée ou cesse de l'être.
+	 */
+	import { onMount, untrack } from 'svelte';
+	import type { GeoJSONSource, GeoJSONSourceSpecification, MapLayerMouseEvent, MapMouseEvent, Popup } from 'maplibre-gl';
+	import { typographier } from '#lib/almanach/typographie.js';
+	import type { Contexte } from '#lib/registre/types.js';
+	import { retirerDeLaCarte } from '#lib/socle/carte.js';
+	import type { Commune } from '#lib/types.js';
+	import { incidents } from './donnees.svelte.js';
+	import { depuis, marques, type Age } from './incidents.js';
+	import { coucheIncidents } from './index.js';
+	import { diametre, image } from './marqueur.js';
+
+	let { ctx }: { ctx: Contexte<undefined> } = $props();
+
+	const map = untrack(() => ctx.map);
+	const avant = untrack(() => ctx.avant);
+	const SOURCE = 'incidents-communes';
+	const MARQUES = 'incidents-communes';
+	const FONDU = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 350;
+	/** Les marques récentes passent devant les anciennes quand elles se touchent. */
+	const ORDRE: Record<Age, number> = { ancien: 1, mois: 2, semaine: 3 };
+
+	interface Point {
+		commune: Commune;
+		nombre: number;
+		age: Age;
+		titre: string;
+		date: string;
+	}
+
+	/** Les marques de la carte, avec leur commune ; une commune inconnue de l'index (fusion récente) est sautée. */
+	const points = $derived.by<Point[]>(() => {
+		const maintenant = Date.now();
+		return marques(incidents.incidents, maintenant).flatMap((m) => {
+			const commune = incidents.communes.get(m.bfs);
+			return commune ? { commune, nombre: m.nombre, age: m.age, titre: m.dernier.titre, date: m.dernier.date } : [];
+		});
+	});
+
+	function versGeoJSON(liste: readonly Point[]): GeoJSONSourceSpecification['data'] {
+		return {
+			type: 'FeatureCollection',
+			features: liste.map((p) => ({
+				type: 'Feature',
+				id: p.commune.bfs,
+				geometry: { type: 'Point', coordinates: p.commune.hotel },
+				properties: { bfs: p.commune.bfs, image: image(map, p.age, p.nombre), ordre: ORDRE[p.age] }
+			}))
+		};
+	}
+
+	map.addSource(SOURCE, { type: 'geojson', data: versGeoJSON([]) });
+	map.addLayer(
+		{
+			id: MARQUES,
+			type: 'symbol',
+			source: SOURCE,
+			layout: {
+				'icon-image': ['get', 'image'],
+				'icon-allow-overlap': true,
+				'icon-ignore-placement': true,
+				'symbol-sort-key': ['get', 'ordre']
+			},
+			paint: { 'icon-opacity': 0, 'icon-opacity-transition': { duration: FONDU, delay: 0 } }
+		},
+		avant
+	);
+
+	incidents.charger().catch(() => {});
+	$effect(() => {
+		(map.getSource(SOURCE) as GeoJSONSource | undefined)?.setData(versGeoJSON(points));
+	});
+
+	$effect(() => {
+		map.setPaintProperty(MARQUES, 'icon-opacity', ctx.dessinee ? 1 : 0);
+	});
+
+	// La marque de la commune ouverte un peu plus grande.
+	$effect(() => {
+		const bfs = ctx.commune?.bfs ?? -1;
+		map.setLayoutProperty(MARQUES, 'icon-size', ['case', ['==', ['get', 'bfs'], bfs], 1.25, 1]);
+	});
+
+	/** Le point de la marque la plus proche dont le disque couvre le point (pixels), ou `null`. */
+	function pointSous([x, y]: [number, number]): Point | null {
+		if (!ctx.dessinee) return null;
+		let meilleur: Point | null = null;
+		let ecart = Infinity;
+		for (const p of points) {
+			const q = map.project(p.commune.hotel);
+			const d = Math.hypot(q.x - x, q.y - y);
+			// Le rayon de la marque, plus la marge d'un doigt.
+			if (d <= diametre(p.nombre) / 2 + 6 && d < ecart) {
+				ecart = d;
+				meilleur = p;
+			}
+		}
+		return meilleur;
+	}
+
+	const pluriel = (n: number) => (n > 1 ? `${n} incidents` : 'Un incident');
+
+	onMount(() => {
+		let detruit = false;
+		let bulle: Popup | undefined;
+		let survolee: number | null = null;
+
+		function quitter() {
+			if (survolee === null) return;
+			survolee = null;
+			map.getCanvas().style.cursor = '';
+			bulle?.remove();
+		}
+
+		function survol(e: MapMouseEvent) {
+			if (!bulle) return;
+			const p = pointSous([e.point.x, e.point.y]);
+			if (!p) return quitter();
+			if (p.commune.bfs === survolee) return;
+			survolee = p.commune.bfs;
+			const contenu = document.createElement('div');
+			contenu.className = 'bulle-incidents';
+			const titre = document.createElement('strong');
+			titre.textContent = typographier(p.commune.nom);
+			const compte = document.createElement('span');
+			compte.textContent = `${pluriel(p.nombre)} · le dernier ${depuis(p.date, Date.now())}`;
+			const dernier = document.createElement('span');
+			dernier.className = 'dernier';
+			dernier.textContent = typographier(p.titre);
+			contenu.append(titre, compte, dernier);
+			map.getCanvas().style.cursor = 'pointer';
+			bulle.setLngLat(p.commune.hotel).setDOMContent(contenu).addTo(map);
+		}
+
+		function clic(e: MapMouseEvent | MapLayerMouseEvent) {
+			const p = pointSous([e.point.x, e.point.y]);
+			if (!p) return;
+			quitter();
+			ctx.ouvrir({ commune: p.commune.slug, onglet: coucheIncidents.id });
+		}
+
+		ctx.reclamer((p) => pointSous(p) !== null);
+
+		import('maplibre-gl').then(({ Popup }) => {
+			if (!detruit) bulle = new Popup({ closeButton: false, closeOnClick: false, offset: 14, maxWidth: '280px' });
+		});
+		map.on('mousemove', survol);
+		map.on('click', clic);
+		map.on('movestart', quitter);
+
+		return () => {
+			ctx.reclamer(null);
+			detruit = true;
+			bulle?.remove();
+			map.off('mousemove', survol);
+			map.off('click', clic);
+			map.off('movestart', quitter);
+			retirerDeLaCarte(map, [MARQUES], [SOURCE]);
+		};
+	});
+</script>
+
+<style>
+	:global(.bulle-incidents) {
+		display: flex;
+		flex-direction: column;
+		gap: 2px;
+		font-size: 13px;
+	}
+	:global(.bulle-incidents span) {
+		color: var(--color-muted);
+	}
+	:global(.bulle-incidents .dernier) {
+		color: var(--color-ink-2);
+	}
+</style>
