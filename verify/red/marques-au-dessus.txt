@@ -1,0 +1,38 @@
+# made by 100x verify mutate
+# command: cd web && pnpm -s exec vitest run --project serveur src/lib/registre/recouvrement.test.ts
+# defect: web/src/lib/registre/recouvrement.ts:14 compare: < becomes <=
+# exit: 1
+# digest: ce7f9597b671f248
+FAIL  marques-au-dessus. a planted defect made the check fail at web/src/lib/registre/recouvrement.ts:14: compare: < becomes <= (exit 1)
+RUN  v5.1.2 <project>/web
+
+ ❯ |serveur| src/lib/registre/recouvrement.test.ts (5 tests | 1 failed) 11ms
+   ❯ au-dessus de toutes les couches (3)
+     × suit une ancre posée en premier 5ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |serveur| src/lib/registre/recouvrement.test.ts > au-dessus de toutes les couches > suit une ancre posée en premier
+AssertionError: expected undefined to be 'repere' // Object.is equality
+
+- Expected:
+"repere"
+
++ Received:
+undefined
+
+ ❯ src/lib/registre/recouvrement.test.ts:31:58
+     29|  });
+     30|  it('suit une ancre posée en premier', () => {
+     31|   expect(auDessusDesCouches(['couche:seule', 'repere'])).toBe('repere'…
+       |                                                          ^
+     32|  });
+     33|  it('tout en haut sans repère, ou sans ancre', () => {
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 4 passed (5)
+   Start at  12:34:56
+   Duration  319ms (transform 51%, import 25%, tests 13%, worker 10%)

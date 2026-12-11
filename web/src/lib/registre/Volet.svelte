@@ -142,6 +142,15 @@
 		font-size: 12px;
 		color: var(--color-muted);
 	}
+	/* Sous le doigt (un écran sans survol), le retour au sommaire et le lien des sources prennent 44 px de haut. */
+	@media (hover: none) {
+		.retour,
+		.couverture {
+			display: inline-flex;
+			align-items: center;
+			min-height: 44px;
+		}
+	}
 	.attribution {
 		margin: 0;
 		font-size: var(--text-xs);

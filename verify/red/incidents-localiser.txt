@@ -1,0 +1,76 @@
+# made by 100x verify mutate
+# command: cd web && pnpm -s exec vitest run --project serveur src/lib/couches/incidents/couche.test.ts
+# defect: web/src/lib/couches/incidents/index.ts:16 word: 'incidents' becomes 'i'
+# exit: 1
+# digest: c027d188f3a26f79
+FAIL  incidents-localiser. a planted defect made the check fail at web/src/lib/couches/incidents/index.ts:16: word: 'incidents' becomes 'i' (exit 1)
+RUN  v5.1.2 <project>/web
+
+ ❯ |serveur| src/lib/couches/incidents/couche.test.ts (6 tests | 2 failed) 22ms
+   ❯ couche Incidents au registre (4)
+     × porte son identifiant, sa source, sa clé d’élément, et n’est pas permanente 11ms
+     × ouvre un Incident par le registre, et ne reconnaît que les siens comme ouverts 3ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |serveur| src/lib/couches/incidents/couche.test.ts > couche Incidents au registre > porte son identifiant, sa source, sa clé d’élément, et n’est pas permanente
+AssertionError: expected { id: 'i', nom: 'Incidents', …(11) } to match object { id: 'incidents', …(4) }
+(13 matching properties omitted from actual)
+
+- Expected
++ Received
+
+@@ -1,8 +1,8 @@
+  {
+    "cleElement": "i",
+-   "id": "incidents",
++   "id": "i",
+    "nom": "Incidents",
+    "permanente": false,
+    "sources": [
+      "polcant-incidents",
+    ],
+
+ ❯ src/lib/couches/incidents/couche.test.ts:45:27
+     43| describe('couche Incidents au registre', () => {
+     44|  it('porte son identifiant, sa source, sa clé d’élément, et n’est pas …
+     45|   expect(coucheIncidents).toMatchObject({
+       |                           ^
+     46|    id: 'incidents',
+     47|    nom: 'Incidents',
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  |serveur| src/lib/couches/incidents/couche.test.ts > couche Incidents au registre > ouvre un Incident par le registre, et ne reconnaît que les siens comme ouverts
+AssertionError: expected "vi.fn()" to be called with arguments: [ { couche: 'incidents', …(1) } ]
+
+Received:
+
+  1st vi.fn() call:
+
+  [
+    {
+-     "couche": "incidents",
++     "couche": "i",
+      "element": "news-1",
+    },
+  ]
+
+
+Number of calls: 1
+
+ ❯ src/lib/couches/incidents/couche.test.ts:81:18
+     79|   const ouvrir = vi.fn();
+     80|   ouvrirIncident({ ouvrir }, 'news-1');
+     81|   expect(ouvrir).toHaveBeenCalledWith({ couche: 'incidents', element: …
+       |                  ^
+     82|   expect(incidentOuvert({ couche: 'incidents', element: 'news-1' })).t…
+     83|   expect(incidentOuvert({ couche: 'incidents', element: '../x' })).toB…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  2 failed | 4 passed (6)
+   Start at  11:42:17
+   Duration  394ms (transform 47%, import 24%, tests 20%, worker 9%)

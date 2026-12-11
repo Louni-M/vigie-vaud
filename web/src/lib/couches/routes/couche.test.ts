@@ -14,8 +14,8 @@ import './donnees.svelte.js';
 vi.mock('$app/env', () => ({ browser: true }));
 
 describe('couche Routes au registre', () => {
-	it('est inscrite après Conseils et avant Trains et Hôtels de ville, dessinée au-dessus de tout', () => {
-		expect(COUCHES.map((c) => c.id)).toEqual(['permis', 'conseils', 'routes', 'trains', 'hotels-de-ville']);
+	it('est inscrite après Conseils et avant Trains, Incidents et Hôtels de ville, dessinée au-dessus de tout', () => {
+		expect(COUCHES.map((c) => c.id)).toEqual(['permis', 'conseils', 'routes', 'trains', 'incidents', 'hotels-de-ville']);
 	});
 
 	it('nomme les restrictions de circulation dans la description de chaque commune, sans nombre', () => {

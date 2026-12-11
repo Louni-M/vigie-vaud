@@ -5,7 +5,7 @@ import type { Commune } from '#lib/types.js';
 import type { CoucheInscrite, MessageNonCouvert, Ouvert } from './types.js';
 
 /**
- * Les sources de la couche qui concernent la commune, pour les badges sous le nom de l'onglet : d'abord celles dont
+ * Les sources de la couche qui concernent la commune, pour les badges de l'onglet choisi : d'abord celles dont
  * la Couverture compte la commune (« canton » compris), puis celles qui n'ont pas de Couverture et portent sur le
  * canton (le Grand Conseil), chacune dans l'ordre de la couche. Une source que `sources` ne déclare pas est ignorée,
  * comme celle qui déclare la commune non couverte. Dans une fiche propre (`bfs` : `null`), seulement celles qui

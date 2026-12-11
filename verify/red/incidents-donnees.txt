@@ -1,0 +1,43 @@
+# made by 100x verify mutate
+# command: cd web && pnpm -s exec vitest run --project serveur src/lib/couches/incidents/donnees.test.ts
+# defect: web/src/lib/couches/incidents/donnees.svelte.ts:101 logic: && becomes ||
+# exit: 1
+# digest: ed301d12605254c4
+FAIL  incidents-donnees. a planted defect made the check fail at web/src/lib/couches/incidents/donnees.svelte.ts:101: logic: && becomes || (exit 1)
+RUN  v5.1.2 <project>/web
+
+ ❯ |serveur| src/lib/couches/incidents/donnees.test.ts (6 tests | 1 failed) 46ms
+   ❯ données de la couche Incidents (6)
+     × lit combien de communiqués le cron a lus et n’a pas repris, et ignore un nombre faux 10ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |serveur| src/lib/couches/incidents/donnees.test.ts > données de la couche Incidents > lit combien de communiqués le cron a lus et n’a pas repris, et ignore un nombre faux
+AssertionError: expected { etat: 'lu', …(4) } to match object { lus: +0, nonRepris: +0 }
+(3 matching properties omitted from actual)
+
+- Expected
++ Received
+
+  {
+-   "lus": 0,
+-   "nonRepris": 0,
++   "lus": "30",
++   "nonRepris": -1,
+  }
+
+ ❯ src/lib/couches/incidents/donnees.test.ts:58:21
+     56|   const faux = monde(200, { ...FICHIER, lus: '30', non_repris: -1 }).d…
+     57|   await faux.charger();
+     58|   expect(faux.etat).toMatchObject({ lus: 0, nonRepris: 0 });
+       |                     ^
+     59|  });
+     60|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 5 passed (6)
+   Start at  13:17:02
+   Duration  1.01s (transform 58%, import 35%, tests 6%, worker 1%)

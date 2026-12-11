@@ -25,7 +25,7 @@ test.describe('sur bureau', { tag: '@bureau' }, () => {
 	test('le titre de l’accueil dit tout ce que contient le site', async ({ page }) => {
 		await arriver(page, '/');
 		await expect(page).toHaveTitle(
-			'Vigie Vaud – permis, routes, conseils communaux, trains et Grand Conseil du canton de Vaud'
+			'Vigie Vaud – permis, routes, conseils communaux, trains, incidents et Grand Conseil du canton de Vaud'
 		);
 	});
 

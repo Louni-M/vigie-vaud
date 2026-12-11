@@ -1,0 +1,50 @@
+# made by 100x verify mutate
+# command: cd pipeline && uv run pytest -q -x tests/test_incidents.py tests/test_incidents_proprietes.py tests/test_retraits.py tests/test_cron.py
+# defect: pipeline/incidents.py:304 edit: un corps retrouvé redevient un avis
+# exit: 1
+# digest: 6fa18c22a72d3e3b
+FAIL  incidents-import. a planted defect made the check fail at pipeline/incidents.py:304: edit: un corps retrouvé redevient un avis (exit 1)
+........................................................................ [  7%]
+........................F
+================================== FAILURES ===================================
+_ test_un_participe_seul_ou_une_personne_retrouvee_sans_vie_ne_sont_pas_des_avis[Homme sans vie retrouv\xe9 dans la Thi\xe8le \xe0 Yverdon-les-Bains] _
+
+titre = 'Homme sans vie retrouv� dans la Thi�le � Yverdon-les-Bains'
+
+    @pytest.mark.parametrize(
+        "titre",
+        [
+            # Tour 5 du juge, des titres que la r�gle n'avait jamais vus : gard�s.
+            "Deux personnes retrouv�es sans vie � Vevey",
+            "Drame � Orbe : un homme retrouv� sans vie",
+            "La police recherche des t�moins apr�s un accident � Nyon",
+            "La police retrouve le butin d'un cambriolage � Morges",
+            "Chien �gar� � Nyon : son propri�taire est retrouv�",
+            "Pi�ton, 82 ans, renvers� � Lausanne",
+            "Police Riviera et Police cantonale : contr�le commun � Vevey",
+            "Suisse Romande : coup de filet contre des cambrioleurs",
+            "ACCIDENT DE LA CIRCULATION A PAYERNE",
+            # Tour 7 du juge, des corps retrouv�s de l'archive de vd.ch : gard�s, o� que soient les mots.
+            "Homme sans vie retrouv� dans la Thi�le � Yverdon-les-Bains",
+            "Une femme d�c�d�e retrouv�e dans un incendie � Vevey",
+            "Corps sans vie d�un homme retrouv� � Roche",
+            "Accident de baignade � Montreux � la personne a �t� retrouv�e, d�c�d�e",
+            # Une phrase qui s'ouvre, un mot en fin de phrase : pas des noms.
+            "Homme agress� par arme blanche � Yverdon-les-Bains. Suspect appr�hend�",
+            "Vallorbe : quatri�me suspect interpell� en France.",
+            "D�c�s d�une personne d�tenue au P�nitencier de Bochuz",
+            "D�c�s d�une personne d�tenue � la Prison de la Crois�e",
+            "Pr�vention routi�re contre l�alcool au volant : � Vision troubl�e ? Amendes sal�es ! �",
+        ],
+    )
+    def test_un_participe_seul_ou_une_personne_retrouvee_sans_vie_ne_sont_pas_des_avis(titre):
+>       assert motif_d_ecart(titre, lien_de("news-1", titre)) is None
+E       AssertionError: assert 'avis' is None
+E        +  where 'avis' = motif_d_ecart('Homme sans vie retrouv� dans la Thi�le � Yverdon-les-Bains', 'https://www.vd.ch/actualites/actualite/news/1-homme-sans-vie-retrouve-dans-la-thiele-a-yverdon-les-bains')
+E        +    where 'https://www.vd.ch/actualites/actualite/news/1-homme-sans-vie-retrouve-dans-la-thiele-a-yverdon-les-bains' = lien_de('news-1', 'Homme sans vie retrouv� dans la Thi�le � Yverdon-les-Bains')
+
+tests\test_incidents.py:338: AssertionError
+=========================== short test summary info ===========================
+FAILED tests/test_incidents.py::test_un_participe_seul_ou_une_personne_retrouvee_sans_vie_ne_sont_pas_des_avis[Homme sans vie retrouv\xe9 dans la Thi\xe8le \xe0 Yverdon-les-Bains]
+!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!
+1 failed, 96 passed in 1.12s

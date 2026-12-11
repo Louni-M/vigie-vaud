@@ -119,7 +119,9 @@ L'indication, sur chaque couche, de l'âge de la dernière donnée et de sa sour
 date pas ses données (la CAMAC, la DGMR), c'est l'heure de la dernière consultation (« consulté il y a 2 min ·
 DGMR ») ; pour une source qui passe par le cron une fois par jour (les conseils), l'âge du dernier import réussi
 (« mis à jour il y a 6 h · Grand Conseil »). Les sites d'une plateforme ont un seul badge, qui ne nomme pas la
-plateforme (« mis à jour il y a 1 j · sites de 19 communes »).
+plateforme (« mis à jour il y a 1 j · sites de 19 communes »). Dans une fiche commune, les badges de l'onglet choisi
+sont sur une ligne sous la barre d'onglets. Une source que le cron n'arrive plus à lire le dit (« flux injoignable
+depuis 3 j, dernier import il y a 4 j · Police cantonale »).
 
 **Couverture** :
 Ce qu'une source apporte à chaque commune, selon deux axes : son **mode** (API, scrapé ou non couvert), déclaré
@@ -149,6 +151,12 @@ _À éviter_ : onglet (réservé aux onglets d'une fiche commune), page
 Sur téléphone, la carte courte d'un élément ou d'une fiche ouverte, en bas de la vue Carte, avec « Voir la fiche › »
 qui mène à la vue Fiche.
 _À éviter_ : popup, carte (ambigu avec la carte géographique)
+
+**Bandeau** :
+Sur téléphone, sous la recherche de la vue Carte, ce que montre la carte quand une rubrique est ouverte : son nom, son
+nombre et la clé des teintes de ses marques. Seule une rubrique qui déclare cette clé en a un (les Incidents) ; la
+carte n'a pas de légende (ADR-0018).
+_À éviter_ : légende
 
 **Recherche** :
 Le champ « Adresse, commune, n° de dossier ou d'objet » et ses résultats : communes, fiches, éléments des couches,
@@ -221,7 +229,11 @@ retrait : elle n'est plus lue, et rien de ce qui est déjà importé n'est effac
 _À éviter_ : suppression (pour l'arrêt d'une commune), droit à l'oubli
 
 **Incident** :
-Un événement tiré des communiqués de la police cantonale et rattaché à une commune.
+Un communiqué de la Police cantonale vaudoise, tiré de son flux RSS, réduit à son titre, sa date et son lien, et
+rattaché aux communes que nomme son titre (ADR 0021). Un Incident qui n'en nomme aucune va à la liste « Sans commune
+nommée ». Un communiqué dont le titre ou le lien pourrait nommer une personne n'est jamais un Incident ; un avis de
+disparition non plus, quand son lien ou ses tournures le font reconnaître (ADR 0021).
+_À éviter_ : accident (un Incident n'en est souvent pas un), perturbation (réservé aux Trains), alerte, en direct
 
 ### Conseils
 

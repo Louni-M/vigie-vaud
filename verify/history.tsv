@@ -287,3 +287,225 @@ ts	id	event	commit	hash	note	result
 2026-12-10T22:57:28Z	trains-lecture-departs	sync	b48ee23	bf1dca0745e411c2	b48ee23 : prochains garde les trains très en retard (12 + ceux prévus avant le 12e), lireDate, Contexte.sujet ; le modèle de suivi et les tests passent sur le code actuel	holds
 2026-12-10T22:57:28Z	trains-recherche	sync	b48ee23	dd8f7e0f3ae0e405	b48ee23 : prochains garde les trains très en retard (12 + ceux prévus avant le 12e), lireDate, Contexte.sujet ; le modèle de suivi et les tests passent sur le code actuel	holds
 2026-12-10T22:57:28Z	clic-reclame	sync	b48ee23	2be8d54bdcdbc1f7	b48ee23 : prochains garde les trains très en retard (12 + ceux prévus avant le 12e), lireDate, Contexte.sujet ; le modèle de suivi et les tests passent sur le code actuel	holds
+2026-12-11T09:28:42Z	incidents-import	add	e17f500	0b8eb2af759f64d7	Après chaque passage du cron, incidents.json ne garde aucun avis de disparition (par le lien ou le titre, même archivé) ni nom précédé d'une civilité ; un Incident par guid, du plus récent au plus ancien, rien de plus vieux que 90 jours ; chaque communiqué gardable du flux y est avec son titre masqué, ou celui de son retrait, et les communes de ce titre corrigées ; un second passage au même flux ne change rien ; un fichier de retraits invalide ne touche à rien	unchecked
+2026-12-11T09:28:42Z	incidents-import	run	e17f500	0b8eb2af759f64d7	exit 0, 4.4 s	holds
+2026-12-11T09:29:39Z	incidents-import	mutate	e17f500	0b8eb2af759f64d7	killed 19, survived 0, invalid 0. 19 planted. Report in verify/mutation/incidents-import.txt	killed 19 of 19
+2026-12-11T09:30:15Z	incidents-age	add	e17f500	295a014a451d1ec1	Un Incident est de la semaine jusqu'à 7 jours (date à venir comprise), du mois jusqu'à 30, ancien ensuite ; la fenêtre garde 90 jours du plus récent au plus ancien, à égalité par identifiant ; une commune a une marque par Incident qui la nomme, comptée une fois, teintée par le plus récent ; le fil du canton n'a que ceux sans commune ; dates et jours civils à l'heure de Lausanne	unchecked
+2026-12-11T09:30:15Z	incidents-donnees	add	e17f500	1786d62755fdc08e	incidents.json est lu une fois par visite, sans cache ; un 404 donne « absent » sans erreur ; une panne ou une autre version donne « échec », et l'appel suivant relit ; seuls les Incidents des 90 derniers jours sont exposés	unchecked
+2026-12-11T09:30:15Z	incidents-localiser	add	e17f500	6e1de536f7fb24c0	Un Incident de l'adresse s'ouvre dans la fiche de ses communes, dans l'ordre du titre, sans position (la carte cadre la commune, pas l'hôtel de ville) ; un Incident sans commune, inconnu ou mal formé n'est pas localisé	unchecked
+2026-12-11T09:30:16Z	incidents-age	run	e17f500	295a014a451d1ec1	exit 0, 2.6 s	holds
+2026-12-11T09:30:18Z	incidents-donnees	run	e17f500	1786d62755fdc08e	exit 0, 3 s	holds
+2026-12-11T09:30:22Z	incidents-localiser	run	e17f500	6e1de536f7fb24c0	exit 0, 2.6 s	holds
+2026-12-11T09:30:37Z	sonde-au-moins	run	e17f500	6209999f10aaad8e	exit 0, 2.4 s	holds
+2026-12-11T09:30:40Z	sonde-au-moins	sync	e17f500	6209999f10aaad8e	lu : cron.py ajoute la lecture des Incidents après les sondes et les met dans sondees pour leurs issues ; schema.py ajoute Incident et FichierIncidents ; rien ne change dans au_moins ni les causes d'échec d'une sonde	holds
+2026-12-11T09:30:50Z	waived-web-src-lib-couches-incidents-marqueur-ts	waive	e17f500		dessin d'un disque chiffré sur un canvas et teintes par âge, sans règle ; vérifié par capture (13 marques rendues) et par l'e2e du clic sur la marque de Payerne	waived
+2026-12-11T09:30:51Z	waived-web-src-lib-couverture-courante-svelte-ts	waive	e17f500		un accesseur d'une ligne (dernierSucces) vers etat-sources.json ; le badge qui l'affiche est vu dans l'aperçu et les e2e	waived
+2026-12-11T09:35:04Z	incidents-age	mutate	2416a71	295a014a451d1ec1	killed 119, survived 55, invalid 0. 174 planted. Report in verify/mutation/incidents-age.txt	killed 119 of 174
+2026-12-11T09:37:34Z	incidents-donnees	mutate	2416a71	1786d62755fdc08e	killed 60, survived 17, invalid 0. 77 planted. Report in verify/mutation/incidents-donnees.txt	killed 60 of 77
+2026-12-11T09:40:52Z	incidents-localiser	mutate	2416a71	6e1de536f7fb24c0	killed 10, survived 114, invalid 0. 124 planted. Report in verify/mutation/incidents-localiser.txt	killed 10 of 124
+2026-12-11T09:42:30Z	incidents-localiser	amend	2416a71	6e1de536f7fb24c0	was {"property":"Un Incident de l'adresse s'ouvre dans la fiche de ses communes, dans l'ordre du titre, sans position (la carte cadre la commune, pas l'hôtel de ville) ; un Incident sans commune, inconnu ou mal formé n'est pas localisé","covers":"web/src/lib/couches/incidents/index.ts","command":"cd web && pnpm -s exec vitest run --project serveur src/lib/couches/incidents/couche.test.ts","level":"sampled"} evidence: les survivants de la première mutation étaient hors de localiser : identité, rubrique, compteur, ouvrirIncident ; le test les couvre désormais	unchecked
+2026-12-11T09:42:31Z	incidents-age	run	2416a71	295a014a451d1ec1	exit 0, 2.7 s	holds
+2026-12-11T09:42:34Z	incidents-localiser	run	2416a71	6e1de536f7fb24c0	exit 0, 2.6 s	holds
+2026-12-11T09:42:36Z	incidents-donnees	run	2416a71	1786d62755fdc08e	exit 0, 2.9 s	holds
+2026-12-11T09:47:13Z	incidents-age	mutate	2416a71	295a014a451d1ec1	killed 139, survived 35, invalid 0. 174 planted. Report in verify/mutation/incidents-age.txt	killed 139 of 174
+2026-12-11T09:50:31Z	incidents-localiser	mutate	2416a71	6e1de536f7fb24c0	killed 117, survived 7, invalid 0. 124 planted. Report in verify/mutation/incidents-localiser.txt	killed 117 of 124
+2026-12-11T09:51:21Z	incidents-age	mutate	2416a71	295a014a451d1ec1	killed 6, survived 4, invalid 0. 10 planted. Report in verify/mutation/incidents-age.txt	killed 6 of 10
+2026-12-11T09:56:03Z	incidents-age	mutate	2416a71	295a014a451d1ec1	killed 139, survived 35, invalid 0. 174 planted. Report in verify/mutation/incidents-age.txt	killed 139 of 174
+2026-12-11T10:36:54Z	incidents-import	amend	a48679e	a86869f759b28844	was {"property":"Après chaque passage du cron, incidents.json ne garde aucun avis de disparition (par le lien ou le titre, même archivé) ni nom précédé d'une civilité ; un Incident par guid, du plus récent au plus ancien, rien de plus vieux que 90 jours ; chaque communiqué gardable du flux y est avec son titre masqué, ou celui de son retrait, et les communes de ce titre corrigées ; un second passage au même flux ne change rien ; un fichier de retraits invalide ne touche à rien","covers":"pipeline/incidents.py,pipeline/retraits.py","command":"cd pipeline && uv run pytest -q -x tests/test_incidents.py tests/test_incidents_proprietes.py tests/test_retraits.py","level":"sampled"} evidence: round 1 du juge : un communiqué qui peut nommer quelqu'un n'est plus écrit (le lien répète le titre), un retrait retire l'Incident, retrait par la police, date future, archive illisible, phase propre au cron (F1-F5, F7, F11)	unchecked
+2026-12-11T10:37:04Z	incidents-import	amend	a48679e	a86869f759b28844	was {"property":"Après chaque passage du cron, incidents.json (titre et lien compris) ne garde aucun avis de disparition, de recherche ou de fugue, aucun communiqué dont le titre changerait au masquage, a un nom probable ou dont le lien ne vient pas du titre, aucun Incident retiré, rien hors de 90 jours ni à plus d'un jour dans le futur ; un Incident par guid, du plus récent au plus ancien ; chaque autre communiqué du flux y est avec son titre et les communes de ce titre corrigées (communes connues seulement) ; un Incident archivé reste s'il est sorti du flux par le bas et sort s'il en a été retiré plus haut ; une archive illisible n'est pas écrasée ; un second passage ne change rien ; la phase des Incidents suit le commit des sondes, et une erreur imprévue y devient un motif sans titre","covers":"pipeline/incidents.py,pipeline/retraits.py,pipeline/cron.py","command":"cd pipeline && uv run pytest -q -x tests/test_incidents.py tests/test_incidents_proprietes.py tests/test_retraits.py tests/test_cron.py -k \"not conseils or incidents\"","level":"sampled"} evidence: commande : test_cron.py en entier, plutôt qu'un filtre -k fragile	unchecked
+2026-12-11T10:37:18Z	incidents-age	amend	a48679e	d5b9e752a7fdd102	was {"property":"Un Incident est de la semaine jusqu'à 7 jours (date à venir comprise), du mois jusqu'à 30, ancien ensuite ; la fenêtre garde 90 jours du plus récent au plus ancien, à égalité par identifiant ; une commune a une marque par Incident qui la nomme, comptée une fois, teintée par le plus récent ; le fil du canton n'a que ceux sans commune ; dates et jours civils à l'heure de Lausanne","covers":"web/src/lib/couches/incidents/incidents.ts","command":"cd web && pnpm -s exec vitest run --project serveur src/lib/couches/incidents/incidents.test.ts","level":"sampled"} evidence: F15 : la teinte compte en jours civils, comme « il y a N jours »	unchecked
+2026-12-11T10:37:22Z	incidents-donnees	amend	a48679e	e5b5d3f69d8f24b4	was {"property":"incidents.json est lu une fois par visite, sans cache ; un 404 donne « absent » sans erreur ; une panne ou une autre version donne « échec », et l'appel suivant relit ; seuls les Incidents des 90 derniers jours sont exposés","covers":"web/src/lib/couches/incidents/donnees.svelte.ts","command":"cd web && pnpm -s exec vitest run --project serveur src/lib/couches/incidents/donnees.test.ts","level":"sampled"} evidence: F8, F10, F14 : forme vérifiée au chargement	unchecked
+2026-12-11T10:37:26Z	incidents-localiser	amend	a48679e	0ba935c65bcce6cc	was {"property":"La couche s'inscrit sous l'id incidents, clé i, source polcant-incidents, non permanente, avec une rubrique cantonale de rang 38 qui compte les Incidents lus, zéro sans fichier, indisponible après un échec ; un Incident de l'adresse s'ouvre dans la fiche de ses communes, dans l'ordre du titre, sans position (la carte cadre la commune) ; un Incident sans commune, inconnu ou mal formé n'est pas localisé ; seul un Incident est reconnu comme ouvert","covers":"web/src/lib/couches/incidents/index.ts","command":"cd web && pnpm -s exec vitest run --project serveur src/lib/couches/incidents/couche.test.ts","level":"sampled"} evidence: F9 : sans fichier, le nombre est indisponible, pas zéro	unchecked
+2026-12-11T10:38:27Z	incidents-import	run	e1dd92a	a86869f759b28844	exit 0, 9.8 s	holds
+2026-12-11T10:39:42Z	incidents-import	mutate	e1dd92a	a86869f759b28844	killed 29, survived 5, invalid 0. 34 planted. Report in verify/mutation/incidents-import.txt	killed 29 of 34
+2026-12-11T10:39:43Z	incidents-age	run	e1dd92a	d5b9e752a7fdd102	exit 0, 2.3 s	holds
+2026-12-11T10:40:46Z	incidents-age	mutate	e1dd92a	d5b9e752a7fdd102	killed 34, survived 6, invalid 0. 40 planted of 172 possible, seed 1. Report in verify/mutation/incidents-age.txt	killed 34 of 40
+2026-12-11T10:40:46Z	incidents-donnees	run	e1dd92a	e5b5d3f69d8f24b4	exit 0, 2.7 s	holds
+2026-12-11T10:41:55Z	incidents-donnees	mutate	e1dd92a	e5b5d3f69d8f24b4	killed 31, survived 9, invalid 0. 40 planted of 155 possible, seed 1. Report in verify/mutation/incidents-donnees.txt	killed 31 of 40
+2026-12-11T10:41:56Z	incidents-localiser	run	e1dd92a	0ba935c65bcce6cc	exit 0, 2.3 s	holds
+2026-12-11T10:42:58Z	incidents-localiser	mutate	e1dd92a	0ba935c65bcce6cc	killed 39, survived 1, invalid 0. 40 planted of 108 possible, seed 1. Report in verify/mutation/incidents-localiser.txt	killed 39 of 40
+2026-12-11T10:43:40Z	incidents-import	run	e1dd92a	a86869f759b28844	exit 0, 7.9 s	holds
+2026-12-11T10:44:39Z	incidents-import	mutate	e1dd92a	a86869f759b28844	killed 33, survived 1, invalid 0. 34 planted. Report in verify/mutation/incidents-import.txt	killed 33 of 34
+2026-12-11T10:49:23Z	incidents-import	run	2c0d6db	f0d62b15e874369a	exit 0, 8.1 s	holds
+2026-12-11T10:50:37Z	incidents-import	mutate	2c0d6db	f0d62b15e874369a	killed 33, survived 1, invalid 0. 34 planted. Report in verify/mutation/incidents-import.txt	killed 33 of 34
+2026-12-11T10:50:47Z	sonde-au-moins	run	2c0d6db	a5faca1f4504ccf2	exit 0, 2 s	holds
+2026-12-11T10:50:49Z	sonde-au-moins	sync	2c0d6db	a5faca1f4504ccf2	cron.py : seule la phase des Incidents a bougé (après le commit des sondes) ; la sonde au_moins n'est pas touchée, sa commande passe	holds
+2026-12-11T10:50:49Z	incidents-import	sync	2c0d6db	f0d62b15e874369a	33 défauts plantés sur 34 attrapés ; le survivant (retraits.py:193, chercher un retrait polcant dans conseils/) ne change rien : une clé polcant n'a jamais de fichier dans conseils/, donc ni empreinte ni comparaison	holds
+2026-12-11T11:30:10Z	marques-au-dessus	add	624a0fb	4c2650cec333649e	auDessusDesCouches rend le calque qui suit la dernière ancre de couche (le repère du socle), ou undefined sans ancre ou sans calque après elle : les marques des Incidents passent au-dessus des hôtels de ville, sous le repère	unchecked
+2026-12-11T11:30:14Z	badge-en-panne	add	624a0fb	81eb51d63994414a	libelleBadgeEnPanne dit « flux injoignable » suivi de depuis quand (sans « il y a »), puis le dernier import réussi s'il existe, puis le nom court de la source ; tout juste en panne, sans durée	unchecked
+2026-12-11T11:30:23Z	marques-au-dessus	amend	624a0fb	4c2650cec333649e	was {"property":"auDessusDesCouches rend le calque qui suit la dernière ancre de couche (le repère du socle), ou undefined sans ancre ou sans calque après elle : les marques des Incidents passent au-dessus des hôtels de ville, sous le repère","covers":"web/src/lib/registre/recouvrement.ts","command":"cd web && pnpm -s exec vitest run --project serveur src/lib/registre/recouvrement.test.ts","level":"exhaustive"} evidence: trois ordres de calques essayés, pas tous : le niveau honnête est bounded	unchecked
+2026-12-11T11:30:44Z	incidents-age	amend	624a0fb	33a3d5e13d8466b4	was {"property":"Un Incident est de la semaine jusqu'à 7 jours civils à Lausanne (date à venir comprise), du mois jusqu'à 30, ancien ensuite, comptés comme le texte « il y a N jours » ; la fenêtre garde 90 jours du plus récent au plus ancien, à égalité par identifiant ; une commune a une marque par Incident qui la nomme, comptée une fois, teintée par le plus récent ; le fil du canton n'a que ceux sans commune ; dates et jours civils à l'heure de Lausanne","covers":"web/src/lib/couches/incidents/incidents.ts","command":"cd web && pnpm -s exec vitest run --project serveur src/lib/couches/incidents/incidents.test.ts","level":"sampled"} evidence: tour 2 du juge (F2, F3, F15) : ordre de dessin, rayon de clic et « 1er » ajoutés à incidents.ts	unchecked
+2026-12-11T11:31:30Z	marques-au-dessus	run	624a0fb	4c2650cec333649e	exit 0, 2.4 s	holds
+2026-12-11T11:31:33Z	badge-en-panne	run	624a0fb	81eb51d63994414a	exit 0, 2.2 s	holds
+2026-12-11T11:31:35Z	incidents-age	run	624a0fb	33a3d5e13d8466b4	exit 0, 2.2 s	holds
+2026-12-11T11:31:38Z	incidents-localiser	run	624a0fb	a64581e424aa7bd6	exit 0, 2.2 s	holds
+2026-12-11T11:31:43Z	incidents-localiser	sync	624a0fb	a64581e424aa7bd6	index.ts : unité de la rubrique en communiqués et clé des teintes (Rubrique.cle) ; localiser, idIncident et introuvable inchangés	holds
+2026-12-11T11:31:44Z	incidents-localiser	run	624a0fb	a64581e424aa7bd6	exit 0, 2.1 s	holds
+2026-12-11T11:32:18Z	marques-au-dessus	mutate	624a0fb	4c2650cec333649e	killed 3, survived 3, invalid 0. 6 planted. Report in verify/mutation/marques-au-dessus.txt	killed 3 of 6
+2026-12-11T11:34:25Z	badge-en-panne	mutate	624a0fb	81eb51d63994414a	killed 68, survived 57, invalid 0. 125 planted. Report in verify/mutation/badge-en-panne.txt	killed 68 of 125
+2026-12-11T11:35:09Z	marques-au-dessus	mutate	624a0fb	4c2650cec333649e	killed 4, survived 0, invalid 0. 4 planted. Report in verify/mutation/marques-au-dessus.txt	killed 4 of 4
+2026-12-11T11:35:30Z	badge-en-panne	mutate	624a0fb	81eb51d63994414a	killed 2, survived 0, invalid 0. 2 planted. Report in verify/mutation/badge-en-panne.txt	killed 2 of 2
+2026-12-11T11:37:16Z	incidents-age	mutate	624a0fb	33a3d5e13d8466b4	killed 75, survived 15, invalid 0. 90 planted. Report in verify/mutation/incidents-age.txt	killed 75 of 90
+2026-12-11T11:38:31Z	incidents-age	mutate	624a0fb	33a3d5e13d8466b4	killed 24, survived 5, invalid 0. 29 planted. Report in verify/mutation/incidents-age.txt	killed 24 of 29
+2026-12-11T11:38:36Z	decoupage-complet	run	624a0fb	bb01382d05fe6603	exit 0, 2.4 s	holds
+2026-12-11T11:38:39Z	decoupage-termine	run	624a0fb	bb01382d05fe6603	exit 0, 2.4 s	holds
+2026-12-11T11:38:41Z	lecture-wms	run	624a0fb	bb01382d05fe6603	exit 0, 2.2 s	holds
+2026-12-11T11:38:43Z	pixel-couvre-emprise	run	624a0fb	bb01382d05fe6603	exit 0, 2.1 s	holds
+2026-12-11T11:38:46Z	dates-dgmr	run	624a0fb	ffe4d1a82c6b4547	exit 0, 2.3 s	holds
+2026-12-11T11:38:48Z	actifs-jamais-vides	run	624a0fb	a839c661db765db9	exit 0, 2.6 s	holds
+2026-12-11T11:38:50Z	sonde-au-moins	run	624a0fb	a5faca1f4504ccf2	exit 0, 2.1 s	holds
+2026-12-11T11:38:53Z	trains-retard-frais	run	624a0fb	b85134d9db938723	exit 0, 1.8 s	holds
+2026-12-11T11:38:54Z	trains-train-attendu	run	624a0fb	b85134d9db938723	exit 0, 1.7 s	holds
+2026-12-11T11:38:56Z	trains-une-lecture	run	624a0fb	b85134d9db938723	exit 0, 1.8 s	holds
+2026-12-11T11:38:58Z	trains-relecture	run	624a0fb	b85134d9db938723	exit 0, 1.8 s	holds
+2026-12-11T11:39:00Z	trains-lecture-departs	run	624a0fb	bf1dca0745e411c2	exit 0, 2.2 s	holds
+2026-12-11T11:39:02Z	trains-gares-zone	run	624a0fb	cf1eab6d3120b436	exit 0, 2.1 s	holds
+2026-12-11T11:39:04Z	trains-ordre-liste	run	624a0fb	ad10c394d48b2bb8	exit 0, 2.1 s	holds
+2026-12-11T11:39:06Z	trains-recherche	run	624a0fb	dd8f7e0f3ae0e405	exit 0, 2.2 s	holds
+2026-12-11T11:39:08Z	trains-donnees	run	624a0fb	da92954d1cb74a13	exit 0, 4.9 s	holds
+2026-12-11T11:39:13Z	gares-preparees	run	624a0fb	e8ea330bdd89f230	exit 0, 1.1 s	holds
+2026-12-11T11:39:14Z	adresse-relue	run	624a0fb	12dda90f8377c237	exit 0, 2.1 s	holds
+2026-12-11T11:39:16Z	clic-reclame	run	624a0fb	c5b3b25233899f02	exit 0, 16.3 s	holds
+2026-12-11T11:39:33Z	incidents-import	run	624a0fb	f0d62b15e874369a	exit 0, 8.2 s	holds
+2026-12-11T11:39:41Z	incidents-age	run	624a0fb	33a3d5e13d8466b4	exit 0, 2.2 s	holds
+2026-12-11T11:39:43Z	incidents-donnees	run	624a0fb	e5b5d3f69d8f24b4	exit 0, 2.5 s	holds
+2026-12-11T11:39:46Z	incidents-localiser	run	624a0fb	a64581e424aa7bd6	exit 0, 2.1 s	holds
+2026-12-11T11:39:48Z	marques-au-dessus	run	624a0fb	4c2650cec333649e	exit 0, 2.1 s	holds
+2026-12-11T11:39:50Z	badge-en-panne	run	624a0fb	81eb51d63994414a	exit 0, 2.1 s	holds
+2026-12-11T11:39:56Z	clic-reclame	sync	624a0fb	c5b3b25233899f02	types.ts : champ facultatif Rubrique.cle (la clé des teintes du bandeau) ; reclamer, recouvert et cede inchangés	holds
+2026-12-11T11:39:56Z	clic-reclame	run	624a0fb	c5b3b25233899f02	exit 0, 15.5 s	holds
+2026-12-11T12:14:18Z	incidents-import	amend	8afab3a	683275fd5f0d882b	was {"property":"Après chaque passage du cron, incidents.json (titre et lien compris) ne garde aucun avis de disparition, de recherche ou de fugue, aucun communiqué dont le titre changerait au masquage, a un nom probable ou dont le lien ne vient pas du titre, aucun Incident retiré, rien hors de 90 jours ni à plus d'un jour dans le futur ; un Incident par guid, du plus récent au plus ancien ; chaque autre communiqué du flux y est avec son titre et les communes de ce titre corrigées (communes connues seulement) ; un Incident archivé reste s'il est sorti du flux par le bas et sort s'il en a été retiré plus haut ; une archive illisible n'est pas écrasée ; un second passage ne change rien ; la phase des Incidents suit le commit des sondes, et une erreur imprévue y devient un motif sans titre","covers":"pipeline/incidents.py,pipeline/retraits.py,pipeline/cron.py","command":"cd pipeline && uv run pytest -q -x tests/test_incidents.py tests/test_incidents_proprietes.py tests/test_retraits.py tests/test_cron.py","level":"sampled"} evidence: tour 3 du juge (F3, F4, F5) : règles resserrées et élargies, nombres lus et non repris écrits	unchecked
+2026-12-11T12:14:18Z	incidents-donnees	amend	8afab3a	ca6863b2394d140f	was {"property":"incidents.json est lu une fois par visite, sans cache ; un 404 donne « absent » sans erreur ; une panne, une autre version ou un fichier sans liste donne « échec », et l'appel suivant relit ; un Incident mal formé ou au lien hors de https://www.vd.ch/ est sauté ; une commune inconnue du site est retirée de l'Incident ; seuls les Incidents des 90 derniers jours sont exposés","covers":"web/src/lib/couches/incidents/donnees.svelte.ts","command":"cd web && pnpm -s exec vitest run --project serveur src/lib/couches/incidents/donnees.test.ts","level":"sampled"} evidence: tour 3 du juge (F3, F6) : nombres lus et non repris lus, date à venir laissée	unchecked
+2026-12-11T12:14:19Z	sonde-au-moins	run	8afab3a	93078c7252056319	exit 0, 2.1 s	holds
+2026-12-11T12:14:21Z	incidents-import	run	8afab3a	683275fd5f0d882b	exit 0, 9.7 s	holds
+2026-12-11T12:14:31Z	incidents-donnees	run	8afab3a	ca6863b2394d140f	exit 0, 3 s	holds
+2026-12-11T12:14:34Z	incidents-age	run	8afab3a	e099532a9f2ecd44	exit 0, 2.1 s	holds
+2026-12-11T12:14:41Z	sonde-au-moins	sync	8afab3a	93078c7252056319	schema.py : FichierIncidents gagne lus et non_repris (défaut 0) ; Sonde et au_moins inchangés	holds
+2026-12-11T12:14:41Z	incidents-age	sync	8afab3a	e099532a9f2ecd44	incidents.ts : dansLaFenetre laisse un Incident à plus d'un jour à venir	holds
+2026-12-11T12:14:41Z	sonde-au-moins	run	8afab3a	93078c7252056319	exit 0, 3.3 s	holds
+2026-12-11T12:14:45Z	incidents-age	run	8afab3a	e099532a9f2ecd44	exit 0, 2.2 s	holds
+2026-12-11T12:15:53Z	incidents-import	mutate	8afab3a	683275fd5f0d882b	killed 14, survived 4, invalid 0. 18 planted. Report in verify/mutation/incidents-import.txt	killed 14 of 18
+2026-12-11T12:16:37Z	incidents-import	mutate	8afab3a	683275fd5f0d882b	killed 18, survived 0, invalid 0. 18 planted. Report in verify/mutation/incidents-import.txt	killed 18 of 18
+2026-12-11T12:17:16Z	incidents-donnees	mutate	8afab3a	ca6863b2394d140f	killed 2, survived 2, invalid 0. 4 planted. Report in verify/mutation/incidents-donnees.txt	killed 2 of 4
+2026-12-11T12:17:54Z	incidents-age	mutate	8afab3a	e099532a9f2ecd44	killed 9, survived 4, invalid 0. 13 planted. Report in verify/mutation/incidents-age.txt	killed 9 of 13
+2026-12-11T12:48:02Z	incidents-import	mutate	01215c3	18ca14f3e16d3729	killed 13, survived 2, invalid 0. 15 planted. Report in verify/mutation/incidents-import.txt	killed 13 of 15
+2026-12-11T12:49:13Z	incidents-import	mutate	01215c3	18ca14f3e16d3729	killed 15, survived 0, invalid 0. 15 planted. Report in verify/mutation/incidents-import.txt	killed 15 of 15
+2026-12-11T12:49:17Z	decoupage-complet	run	01215c3	bb01382d05fe6603	exit 0, 2.5 s	holds
+2026-12-11T12:49:20Z	decoupage-termine	run	01215c3	bb01382d05fe6603	exit 0, 2.3 s	holds
+2026-12-11T12:49:22Z	lecture-wms	run	01215c3	bb01382d05fe6603	exit 0, 2.3 s	holds
+2026-12-11T12:49:24Z	pixel-couvre-emprise	run	01215c3	bb01382d05fe6603	exit 0, 2.2 s	holds
+2026-12-11T12:49:27Z	dates-dgmr	run	01215c3	ffe4d1a82c6b4547	exit 0, 2.2 s	holds
+2026-12-11T12:49:29Z	actifs-jamais-vides	run	01215c3	a839c661db765db9	exit 0, 2.6 s	holds
+2026-12-11T12:49:31Z	sonde-au-moins	run	01215c3	f999db6d84a8e867	exit 0, 1.7 s	holds
+2026-12-11T12:49:33Z	trains-retard-frais	run	01215c3	b85134d9db938723	exit 0, 1.9 s	holds
+2026-12-11T12:49:35Z	trains-train-attendu	run	01215c3	b85134d9db938723	exit 0, 1.8 s	holds
+2026-12-11T12:49:37Z	trains-une-lecture	run	01215c3	b85134d9db938723	exit 0, 1.8 s	holds
+2026-12-11T12:49:39Z	trains-relecture	run	01215c3	b85134d9db938723	exit 0, 1.7 s	holds
+2026-12-11T12:49:40Z	trains-lecture-departs	run	01215c3	bf1dca0745e411c2	exit 0, 2.2 s	holds
+2026-12-11T12:49:43Z	trains-gares-zone	run	01215c3	cf1eab6d3120b436	exit 0, 2.1 s	holds
+2026-12-11T12:49:45Z	trains-ordre-liste	run	01215c3	ad10c394d48b2bb8	exit 0, 2.1 s	holds
+2026-12-11T12:49:47Z	trains-recherche	run	01215c3	dd8f7e0f3ae0e405	exit 0, 2.2 s	holds
+2026-12-11T12:49:49Z	trains-donnees	run	01215c3	da92954d1cb74a13	exit 0, 4.8 s	holds
+2026-12-11T12:49:54Z	gares-preparees	run	01215c3	e8ea330bdd89f230	exit 0, 1.1 s	holds
+2026-12-11T12:49:55Z	adresse-relue	run	01215c3	12dda90f8377c237	exit 0, 2.3 s	holds
+2026-12-11T12:49:57Z	clic-reclame	run	01215c3	c5b3b25233899f02	exit 0, 15.5 s	holds
+2026-12-11T12:50:13Z	incidents-import	run	01215c3	18ca14f3e16d3729	exit 0, 11.7 s	holds
+2026-12-11T12:50:24Z	incidents-age	run	01215c3	e099532a9f2ecd44	exit 0, 2.2 s	holds
+2026-12-11T12:50:27Z	incidents-donnees	run	01215c3	ca6863b2394d140f	exit 0, 2.6 s	holds
+2026-12-11T12:50:29Z	incidents-localiser	run	01215c3	a64581e424aa7bd6	exit 0, 2.2 s	holds
+2026-12-11T12:50:31Z	marques-au-dessus	run	01215c3	4c2650cec333649e	exit 0, 2.2 s	holds
+2026-12-11T12:50:34Z	badge-en-panne	run	01215c3	81eb51d63994414a	exit 0, 2.2 s	holds
+2026-12-11T12:51:34Z	sonde-au-moins	sync	01215c3	f999db6d84a8e867	tour 4 : tournures de départ, âge sous toute forme, entités masquées ; la sonde lit les mêmes titres réels (29 gardés, 1 avis)	holds
+2026-12-11T12:51:34Z	incidents-import	sync	01215c3	18ca14f3e16d3729	tour 4 : 12 avis et 18 titres ordinaires plantés de plus ; mutations 15 sur 15	holds
+2026-12-11T13:14:34Z	incidents-import	mutate	3882ff2	5738f4259579447d	killed 13, survived 2, invalid 0. 15 planted. Report in verify/mutation/incidents-import.txt	killed 13 of 15
+2026-12-11T13:16:31Z	incidents-import	mutate	3882ff2	60e486881b6f099e	killed 15, survived 1, invalid 0. 16 planted. Report in verify/mutation/incidents-import.txt	killed 15 of 16
+2026-12-11T13:17:44Z	incidents-import	mutate	3882ff2	60e486881b6f099e	killed 15, survived 1, invalid 0. 16 planted. Report in verify/mutation/incidents-import.txt	killed 15 of 16
+2026-12-11T13:18:46Z	incidents-import	mutate	3882ff2	60e486881b6f099e	killed 16, survived 0, invalid 0. 16 planted. Report in verify/mutation/incidents-import.txt	killed 16 of 16
+2026-12-11T13:18:57Z	incidents-import	amend	3882ff2	60e486881b6f099e	was {"property":"Après chaque passage du cron, incidents.json (titre et lien compris) ne garde aucun avis de disparition, de recherche ou de fugue (« retrouvé » compris, sauf après une chose ou un animal), aucun communiqué dont le titre changerait au masquage, a un nom probable (deux mots à majuscule dans un même groupe de mots hors communes, articles, entités connues et mots à chiffre, ou un mot à majuscule après un grade ou suivi d'un âge) ou dont le lien ne vient pas du titre (apostrophe et œ lus des deux façons), aucun Incident retiré, rien hors de 90 jours ni à plus d'un jour dans le futur ; il dit combien de communiqués lisibles le passage a lus et combien il n'a pas repris pour ces raisons ; un Incident par guid, du plus récent au plus ancien ; chaque autre communiqué du flux y est avec son titre et les communes de ce titre corrigées (communes connues seulement) ; un Incident archivé reste s'il est sorti du flux par le bas et sort s'il en a été retiré plus haut ; une archive illisible n'est pas écrasée ; un second passage au même flux ne change rien ; la phase des Incidents suit le commit des sondes, et une erreur imprévue y devient un motif sans titre","covers":"pipeline/incidents.py,pipeline/retraits.py,pipeline/cron.py","command":"cd pipeline && uv run pytest -q -x tests/test_incidents.py tests/test_incidents_proprietes.py tests/test_retraits.py tests/test_cron.py","level":"sampled"} evidence: tour 5 du juge : la règle des noms par motifs ne convergeait pas (14 fuites sur 22 titres neufs) ; elle devient fermée, avec la reprise par guid ; mutations 16 sur 16	unchecked
+2026-12-11T13:18:57Z	decoupage-complet	run	3882ff2	bb01382d05fe6603	exit 0, 2.5 s	holds
+2026-12-11T13:19:00Z	decoupage-termine	run	3882ff2	bb01382d05fe6603	exit 0, 2.3 s	holds
+2026-12-11T13:19:02Z	lecture-wms	run	3882ff2	bb01382d05fe6603	exit 0, 2.1 s	holds
+2026-12-11T13:19:04Z	pixel-couvre-emprise	run	3882ff2	bb01382d05fe6603	exit 0, 2.1 s	holds
+2026-12-11T13:19:06Z	dates-dgmr	run	3882ff2	ffe4d1a82c6b4547	exit 0, 2.2 s	holds
+2026-12-11T13:19:09Z	actifs-jamais-vides	run	3882ff2	a839c661db765db9	exit 0, 2.5 s	holds
+2026-12-11T13:19:11Z	sonde-au-moins	run	3882ff2	051b83dac5518771	exit 0, 1.6 s	holds
+2026-12-11T13:19:13Z	trains-retard-frais	run	3882ff2	b85134d9db938723	exit 0, 1.9 s	holds
+2026-12-11T13:19:15Z	trains-train-attendu	run	3882ff2	b85134d9db938723	exit 0, 1.8 s	holds
+2026-12-11T13:19:16Z	trains-une-lecture	run	3882ff2	b85134d9db938723	exit 0, 1.7 s	holds
+2026-12-11T13:19:18Z	trains-relecture	run	3882ff2	b85134d9db938723	exit 0, 1.8 s	holds
+2026-12-11T13:19:20Z	trains-lecture-departs	run	3882ff2	bf1dca0745e411c2	exit 0, 2.2 s	holds
+2026-12-11T13:19:22Z	trains-gares-zone	run	3882ff2	cf1eab6d3120b436	exit 0, 2.1 s	holds
+2026-12-11T13:19:24Z	trains-ordre-liste	run	3882ff2	ad10c394d48b2bb8	exit 0, 2.2 s	holds
+2026-12-11T13:19:26Z	trains-recherche	run	3882ff2	dd8f7e0f3ae0e405	exit 0, 2.3 s	holds
+2026-12-11T13:19:29Z	trains-donnees	run	3882ff2	da92954d1cb74a13	exit 0, 4.7 s	holds
+2026-12-11T13:19:33Z	gares-preparees	run	3882ff2	e8ea330bdd89f230	exit 0, 1 s	holds
+2026-12-11T13:19:34Z	adresse-relue	run	3882ff2	12dda90f8377c237	exit 0, 2.1 s	holds
+2026-12-11T13:19:37Z	clic-reclame	run	3882ff2	c5b3b25233899f02	exit 0, 15.3 s	holds
+2026-12-11T13:19:52Z	incidents-import	run	3882ff2	60e486881b6f099e	exit 0, 10.6 s	holds
+2026-12-11T13:20:02Z	incidents-age	run	3882ff2	e099532a9f2ecd44	exit 0, 2.2 s	holds
+2026-12-11T13:20:05Z	incidents-donnees	run	3882ff2	ca6863b2394d140f	exit 0, 2.5 s	holds
+2026-12-11T13:20:07Z	incidents-localiser	run	3882ff2	a64581e424aa7bd6	exit 0, 2.2 s	holds
+2026-12-11T13:20:09Z	marques-au-dessus	run	3882ff2	4c2650cec333649e	exit 0, 2.1 s	holds
+2026-12-11T13:20:11Z	badge-en-panne	run	3882ff2	81eb51d63994414a	exit 0, 2.2 s	holds
+2026-12-11T14:02:40Z	incidents-import	mutate	c2d0e74	48e0e506c32370ae	killed 10, survived 2, invalid 0. 12 planted. Report in verify/mutation/incidents-import.txt	killed 10 of 12
+2026-12-11T14:03:37Z	incidents-import	mutate	c2d0e74	48e0e506c32370ae	killed 11, survived 1, invalid 0. 12 planted. Report in verify/mutation/incidents-import.txt	killed 11 of 12
+2026-12-11T14:04:27Z	incidents-import	mutate	c2d0e74	48e0e506c32370ae	killed 12, survived 0, invalid 0. 12 planted. Report in verify/mutation/incidents-import.txt	killed 12 of 12
+2026-12-11T14:04:36Z	incidents-import	amend	c2d0e74	48e0e506c32370ae	was {"property":"Après chaque passage du cron, incidents.json (titre et lien compris) ne garde aucun avis de disparition, de recherche ou de fugue (par le lien, par ses mots, ou une personne retrouvée ou recherchée au participe, sauf retrouvée sans vie), aucun communiqué dont le titre changerait au masquage ou dont le lien ne vient pas du titre, et aucun titre qui a un mot à majuscule inconnu (ni commune, ni entité, ni mot ou sigle de VOCABULAIRE ; jamais une initiale), sauf si la propriétaire l'a repris par son guid (corrections.json, reprendre), ce qui ne reprend jamais un avis ni un titre masqué ; un titre de mots connus et d'un mot inconnu tiré au hasard, à n'importe quelle place, n'est jamais écrit ; aucun Incident retiré, rien hors de 90 jours ni à plus d'un jour dans le futur ; il dit combien de communiqués lisibles le passage a lus et combien il n'a pas repris.","covers":"pipeline/incidents.py,pipeline/retraits.py,pipeline/cron.py","command":"cd pipeline && uv run pytest -q -x tests/test_incidents.py tests/test_incidents_proprietes.py tests/test_retraits.py tests/test_cron.py","level":"sampled"} evidence: tour 6 du juge : la liste fermée retenait 41 % des titres ordinaires de l'archive ; nourrie de 600 titres de vd.ch, une commune qui sert de nom retenue, cible d'au plus un sur dix tenue par un test ; mutations 12 sur 12	unchecked
+2026-12-11T14:04:36Z	decoupage-complet	run	c2d0e74	bb01382d05fe6603	exit 0, 2.3 s	holds
+2026-12-11T14:04:39Z	decoupage-termine	run	c2d0e74	bb01382d05fe6603	exit 0, 2.3 s	holds
+2026-12-11T14:04:41Z	lecture-wms	run	c2d0e74	bb01382d05fe6603	exit 0, 2.2 s	holds
+2026-12-11T14:04:43Z	pixel-couvre-emprise	run	c2d0e74	bb01382d05fe6603	exit 0, 2.2 s	holds
+2026-12-11T14:04:45Z	dates-dgmr	run	c2d0e74	ffe4d1a82c6b4547	exit 0, 2.1 s	holds
+2026-12-11T14:04:47Z	actifs-jamais-vides	run	c2d0e74	a839c661db765db9	exit 0, 2.6 s	holds
+2026-12-11T14:04:50Z	sonde-au-moins	run	c2d0e74	051b83dac5518771	exit 0, 1.5 s	holds
+2026-12-11T14:04:52Z	trains-retard-frais	run	c2d0e74	b85134d9db938723	exit 0, 1.8 s	holds
+2026-12-11T14:04:53Z	trains-train-attendu	run	c2d0e74	b85134d9db938723	exit 0, 1.9 s	holds
+2026-12-11T14:04:55Z	trains-une-lecture	run	c2d0e74	b85134d9db938723	exit 0, 1.7 s	holds
+2026-12-11T14:04:57Z	trains-relecture	run	c2d0e74	b85134d9db938723	exit 0, 1.9 s	holds
+2026-12-11T14:04:59Z	trains-lecture-departs	run	c2d0e74	bf1dca0745e411c2	exit 0, 2.2 s	holds
+2026-12-11T14:05:01Z	trains-gares-zone	run	c2d0e74	cf1eab6d3120b436	exit 0, 2.1 s	holds
+2026-12-11T14:05:03Z	trains-ordre-liste	run	c2d0e74	ad10c394d48b2bb8	exit 0, 2.2 s	holds
+2026-12-11T14:05:05Z	trains-recherche	run	c2d0e74	dd8f7e0f3ae0e405	exit 0, 2.2 s	holds
+2026-12-11T14:05:08Z	trains-donnees	run	c2d0e74	da92954d1cb74a13	exit 0, 4.2 s	holds
+2026-12-11T14:05:12Z	gares-preparees	run	c2d0e74	e8ea330bdd89f230	exit 0, 1.1 s	holds
+2026-12-11T14:05:13Z	adresse-relue	run	c2d0e74	12dda90f8377c237	exit 0, 2.2 s	holds
+2026-12-11T14:05:15Z	clic-reclame	run	c2d0e74	c5b3b25233899f02	exit 0, 15.7 s	holds
+2026-12-11T14:05:31Z	incidents-import	run	c2d0e74	48e0e506c32370ae	exit 0, 11.5 s	holds
+2026-12-11T14:05:42Z	incidents-age	run	c2d0e74	e099532a9f2ecd44	exit 0, 2.3 s	holds
+2026-12-11T14:05:45Z	incidents-donnees	run	c2d0e74	ca6863b2394d140f	exit 0, 2.6 s	holds
+2026-12-11T14:05:47Z	incidents-localiser	run	c2d0e74	a64581e424aa7bd6	exit 0, 2.2 s	holds
+2026-12-11T14:05:49Z	marques-au-dessus	run	c2d0e74	4c2650cec333649e	exit 0, 2.1 s	holds
+2026-12-11T14:05:51Z	badge-en-panne	run	c2d0e74	81eb51d63994414a	exit 0, 2.3 s	holds
+2026-12-11T14:34:04Z	incidents-import	mutate	65558b5	1890485ca97958c2	killed 9, survived 7, invalid 0. 16 planted. Report in verify/mutation/incidents-import.txt	killed 9 of 16
+2026-12-11T14:35:22Z	incidents-import	mutate	65558b5	3ede0f6c757f7103	killed 15, survived 0, invalid 0. 15 planted. Report in verify/mutation/incidents-import.txt	killed 15 of 15
+2026-12-11T14:36:31Z	incidents-import	amend	65558b5	3ede0f6c757f7103	was {"property":"Après chaque passage du cron, incidents.json (titre et lien compris) ne garde aucun avis de disparition, de recherche ou de fugue reconnu (par le lien, par ses mots, ou une personne retrouvée ou recherchée au participe, sauf retrouvée sans vie), aucun communiqué dont le titre changerait au masquage ou dont le lien ne vient pas du titre, aucun titre qui a un mot à majuscule inconnu (ni commune comme la police l'écrit, ni localité de LIEUX, ni entité, ni mot ou sigle de VOCABULAIRE ; jamais une initiale) ni une commune qui sert de nom (deux communes séparées par une espace, une commune juste avant « interpellé »…), sauf si la propriétaire l'a repris par son guid (corrections.json, reprendre), ce qui ne reprend jamais un avis ni un titre masqué ; un titre de mots connus et d'un mot inconnu tiré au hasard, à n'importe quelle place, n'est jamais écrit ; sur les 570 titres ordinaires de l'archive vd.ch, au plus un sur dix est retenu ; aucun Incident retiré, rien hors de 90 jours ni à plus d'un jour dans le futur ; il dit combien de communiqués lisibles le passage a lus et combien il n'a pas repris.","covers":"pipeline/incidents.py,pipeline/retraits.py,pipeline/cron.py","command":"cd pipeline && uv run pytest -q -x tests/test_incidents.py tests/test_incidents_proprietes.py tests/test_retraits.py tests/test_cron.py","level":"sampled"} evidence: tour 7 du juge : corps retrouvés gardés, un mot connu qui sert de nom retenu (lieu, grade, âge, mot des listes avant un participe), listes nourries de 840 titres de vd.ch ; non lus : 28 retenus sur 120 (2020-2021) ; mutations 15 sur 15	unchecked
+2026-12-11T14:36:32Z	decoupage-complet	run	65558b5	bb01382d05fe6603	exit 0, 2.4 s	holds
+2026-12-11T14:36:34Z	decoupage-termine	run	65558b5	bb01382d05fe6603	exit 0, 2.4 s	holds
+2026-12-11T14:36:36Z	lecture-wms	run	65558b5	bb01382d05fe6603	exit 0, 2.3 s	holds
+2026-12-11T14:36:39Z	pixel-couvre-emprise	run	65558b5	bb01382d05fe6603	exit 0, 2.1 s	holds
+2026-12-11T14:36:41Z	dates-dgmr	run	65558b5	ffe4d1a82c6b4547	exit 0, 2.1 s	holds
+2026-12-11T14:36:43Z	actifs-jamais-vides	run	65558b5	a839c661db765db9	exit 0, 2.6 s	holds
+2026-12-11T14:36:45Z	sonde-au-moins	run	65558b5	051b83dac5518771	exit 0, 1.6 s	holds
+2026-12-11T14:36:47Z	trains-retard-frais	run	65558b5	b85134d9db938723	exit 0, 1.8 s	holds
+2026-12-11T14:36:49Z	trains-train-attendu	run	65558b5	b85134d9db938723	exit 0, 1.9 s	holds
+2026-12-11T14:36:51Z	trains-une-lecture	run	65558b5	b85134d9db938723	exit 0, 2 s	holds
+2026-12-11T14:36:53Z	trains-relecture	run	65558b5	b85134d9db938723	exit 0, 1.9 s	holds
+2026-12-11T14:36:55Z	trains-lecture-departs	run	65558b5	bf1dca0745e411c2	exit 0, 2.2 s	holds
+2026-12-11T14:36:57Z	trains-gares-zone	run	65558b5	cf1eab6d3120b436	exit 0, 2.2 s	holds
+2026-12-11T14:36:59Z	trains-ordre-liste	run	65558b5	ad10c394d48b2bb8	exit 0, 2.1 s	holds
+2026-12-11T14:37:01Z	trains-recherche	run	65558b5	dd8f7e0f3ae0e405	exit 0, 2.2 s	holds
+2026-12-11T14:37:03Z	trains-donnees	run	65558b5	da92954d1cb74a13	exit 0, 4.5 s	holds
+2026-12-11T14:37:08Z	gares-preparees	run	65558b5	e8ea330bdd89f230	exit 0, 1 s	holds
+2026-12-11T14:37:09Z	adresse-relue	run	65558b5	12dda90f8377c237	exit 0, 2.2 s	holds
+2026-12-11T14:37:11Z	clic-reclame	run	65558b5	c5b3b25233899f02	exit 0, 15.4 s	holds
+2026-12-11T14:37:26Z	incidents-import	run	65558b5	3ede0f6c757f7103	exit 0, 13 s	holds
+2026-12-11T14:37:39Z	incidents-age	run	65558b5	e099532a9f2ecd44	exit 0, 2.1 s	holds
+2026-12-11T14:37:41Z	incidents-donnees	run	65558b5	ca6863b2394d140f	exit 0, 2.5 s	holds
+2026-12-11T14:37:44Z	incidents-localiser	run	65558b5	a64581e424aa7bd6	exit 0, 2.1 s	holds
+2026-12-11T14:37:46Z	marques-au-dessus	run	65558b5	4c2650cec333649e	exit 0, 2.1 s	holds
+2026-12-11T14:37:48Z	badge-en-panne	run	65558b5	81eb51d63994414a	exit 0, 2.1 s	holds
+2026-12-11T14:57:33Z	incidents-import	amend	843dc9e	5fcf9a9f9c885104	was {"property":"Après chaque passage du cron, incidents.json (titre et lien compris) ne garde aucun avis de disparition, de recherche ou de fugue reconnu (par le lien, par ses mots, ou une personne retrouvée ou recherchée au participe, sauf quand le titre ou le lien dit un corps : sans vie, décédé, mort), aucun communiqué dont le titre changerait au masquage ou dont le lien ne vient pas du titre, aucun titre qui a un mot à majuscule inconnu (ni commune comme la police l'écrit, ni lieu de LIEUX, ni entité, ni mot ou sigle de VOCABULAIRE ; jamais une initiale) ni un mot connu qui sert de nom (deux communes ou lieux séparés par une espace, une commune ou un lieu avant un participe dit d'une personne ou un âge, un mot des listes hors début de phrase avant ce participe, un mot à majuscule après un grade), sauf si la propriétaire l'a repris par son guid (corrections.json, reprendre), ce qui ne reprend jamais un avis ni un titre masqué ; un titre de mots connus et d'un mot inconnu tiré au hasard, à n'importe quelle place, n'est jamais écrit ; sur les 793 titres ordinaires de l'archive vd.ch déjà lus, au plus un sur dix est retenu ; aucun Incident retiré, rien hors de 90 jours ni à plus d'un jour dans le futur ; il dit combien de communiqués lisibles le passage a lus et combien il n'a pas repris.","covers":"pipeline/incidents.py,pipeline/retraits.py,pipeline/cron.py","command":"cd pipeline && uv run pytest -q -x tests/test_incidents.py tests/test_incidents_proprietes.py tests/test_retraits.py tests/test_cron.py","level":"sampled"} evidence: lire_corrections (pipeline/rattachement.py) fusionne « reprendre » de deux entrées d'un même objet : la reprise par guid passe par là, couverte par test_la_proprietaire_reprend_un_communique_retenu_par_son_guid_jamais_un_avis	unchecked
+2026-12-11T14:57:34Z	waived-web-src-lib-registre-onglet-ts	waive	843dc9e		seul un commentaire change sur cette branche (badges de l'onglet choisi) ; la sélection des sources reste celle de main, testée par ses tests vitest	waived
+2026-12-11T14:57:34Z	incidents-import	run	843dc9e	5fcf9a9f9c885104	exit 0, 13.6 s	holds
+2026-12-11T14:57:48Z	sonde-au-moins	run	843dc9e	051b83dac5518771	exit 0, 3.2 s	holds
+2026-12-11T14:58:02Z	sonde-au-moins	sync	843dc9e	051b83dac5518771	cron.py ajoute la phase des Incidents après les sondes (importer_les_incidents, lignes d'écart) et schema.py les modèles FichierIncidents et Correction.reprendre ; ni la sonde ni au_moins ne changent ; la commande du ledger passe (100x verify run sonde-au-moins, exit 0)	holds

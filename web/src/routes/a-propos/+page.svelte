@@ -279,6 +279,36 @@
 					Ni les trains supprimés, que le service ne distingue pas et qui peuvent manquer au tableau sans
 					mention, ni les perturbations du réseau n’y sont signalés. <strong>Les annonces en gare font foi</strong>.
 				</p>
+
+				<h3 id="incidents">Incidents</h3>
+				<p>
+					Les communiqués que la Police cantonale vaudoise publie sur vd.ch&nbsp;: accidents, interpellations,
+					manifestations, appels à témoins. La surveillance lit leur flux plusieurs fois par jour et n’en garde que le
+					titre, la date de publication et le lien&nbsp;; le texte reste sur vd.ch. Un communiqué est publié après
+					les faits, quelques heures ou quelques jours plus tard&nbsp;: <strong>rien n’y est en direct</strong>, et la police ne
+					communique pas sur tout ce qu’elle fait. Les polices municipales (Lausanne, Riviera…) n’y sont pas.
+				</p>
+				<p>
+					Un communiqué est rattaché aux communes que son titre nomme, et sa marque est posée sur leur hôtel de
+					ville&nbsp;: le site ne connaît pas le lieu exact des faits. Un titre qui ne nomme qu’un hameau
+					(«&nbsp;Les Plans-sur-Bex&nbsp;»), une route ou une région («&nbsp;La Côte&nbsp;») ne rattache aucune
+					commune&nbsp;: le communiqué va alors à la liste «&nbsp;Sans commune nommée&nbsp;». Le flux ne donne que ses
+					30&nbsp;derniers communiqués&nbsp;; le site montre ceux des 90&nbsp;derniers jours.
+				</p>
+				<p>
+					Les avis de disparition, de recherche de personne et de fugue ne sont pas repris&nbsp;: ils nomment une
+					personne, et l’historique des données de Vigie Vaud est public et permanent. Le site les reconnaît à leur
+					lien sur vd.ch et à leurs tournures connues («&nbsp;disparition&nbsp;», «&nbsp;a quitté son
+					domicile&nbsp;», «&nbsp;adolescent recherché&nbsp;»…)&nbsp;; un avis qui ne nomme personne et qui est écrit
+					autrement peut passer. Ils restent sur vd.ch, où la police les retire quand la personne est retrouvée. Un
+					communiqué dont le titre a un mot à majuscule que le site ne connaît pas, nom ou lieu, n’est pas repris non
+					plus, même quand ce n’est pas un nom (un lieu-dit, une salle, une marque)&nbsp;: la règle préfère perdre un
+					communiqué que publier un nom. Sur des titres anciens qu’elle n’avait jamais lus, elle en retient entre un
+					sur douze (2026) et un sur quatre (2020 et 2021). Elle ne voit pas un nom écrit sans majuscule, ni un nom de famille
+					qui est aussi celui d’une commune ou d’un lieu, hors des places où il sert de nom («&nbsp;Forel
+					interpellé&nbsp;», «&nbsp;le gendarme Forclaz&nbsp;» sont retenus).
+					La liste des Incidents dit combien de communiqués récents ne sont pas repris.
+				</p>
 			</section>
 
 			<section class="partie" aria-labelledby="robot">

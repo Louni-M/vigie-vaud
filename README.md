@@ -18,6 +18,8 @@ une seule carte du canton. On tape le nom de sa commune ou son adresse, et on vo
 - **Conseils communaux** : les textes déposés et les séances de près de 70 communes à ce jour, dont Lausanne et
   Yverdon-les-Bains.
 - **Trains** : les gares de toutes les compagnies et, au clic, leurs prochains départs avec les retards en direct.
+- **Incidents** : les communiqués de la police cantonale des 90 derniers jours, commune par commune, publiés après
+  coup.
 - **Grand Conseil** : les textes déposés au parlement cantonal, rattachés aux communes qu'ils nomment.
 
 Chacune des 300 communes vaudoises a sa fiche, qui regroupe tout ce qui la concerne.
@@ -47,7 +49,7 @@ Le vocabulaire (couche, rubrique, sommaire, fiche commune, Objet, Séance, sonde
 ## Le site
 
 Une carte du canton et, posé dessus, un **panneau** qui montre à l'arrivée le **sommaire** : une ligne par
-**rubrique** (Permis de construire, Routes, Conseils communaux, Trains, Grand Conseil), avec son nombre d'éléments dans la zone
+**rubrique** (Permis de construire, Routes, Conseils communaux, Trains, Incidents, Grand Conseil), avec son nombre d'éléments dans la zone
 affichée. Une ligne ouvre la liste de sa rubrique, ou la fiche du Grand Conseil ; la carte ne dessine que ce sujet, en
 plus des hôtels de ville et du marqueur du Grand Conseil (ADR 0018). Un clic sur l'hôtel de
 ville d'une commune ouvre sa **fiche commune**, qui a un onglet par couche (sauf Hôtels de ville) ; la carte dessine
@@ -80,6 +82,14 @@ sommaire vient du rang que chaque couche donne à ses rubriques. Chaque couche a
   comme actuel (`web/src/lib/couches/trains/tableau.ts`). Les Perturbations n'y sont pas : le flux des CFF est figé
   depuis le 17 novembre 2026. Rubrique ou onglet Trains ouvert, les Gares sont le sujet de la carte : les hôtels de
   ville s'estompent, et un clic près d'une Gare l'ouvre (`Contexte.reclamer`).
+- **Incidents** (`web/src/lib/couches/incidents/`) : les communiqués de la Police cantonale vaudoise des 90 derniers
+  jours, réduits à leur titre, leur date et leur lien, et rattachés aux communes que nomme leur titre (ADR 0021).
+  Voie d'accès Cron : `pipeline/incidents.py` lit le flux RSS de vd.ch à chaque passage, dans sa propre phase, et
+  écrit `incidents.json` ; un communiqué qui pourrait nommer une personne n'est jamais écrit, ni un avis de
+  disparition que son lien ou ses tournures font reconnaître (un avis sans nom écrit autrement peut passer). Un
+  communiqué retenu à tort se reprend par son `guid` (`docs/reprise-incident.md`). Sur la carte, une marque par commune nommée,
+  posée sur son hôtel de ville, avec le nombre de ses Incidents et une teinte selon l'âge du plus récent ; ceux qui
+  ne nomment aucune commune sont listés à part dans la rubrique.
 - **Hôtels de ville** (`web/src/lib/couches/hotels-de-ville/`) : un marqueur par commune, sur le siège de son
   administration, ou en terre ferme quand sa position est approximative. Couche permanente, dessinée au-dessus des
   autres. Voie d'accès Préparée : les positions viennent de `pipeline/hotels-de-ville.csv` par

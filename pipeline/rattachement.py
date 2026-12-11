@@ -304,7 +304,7 @@ def lire_corrections(depot: Path) -> dict[str, Correction]:
         if avant is not None:
             c = c.model_copy(
                 update={"retirer": avant.retirer + c.retirer, "ajouter": avant.ajouter + c.ajouter,
-                        "note": f"{avant.note} ; {c.note}"}
+                        "reprendre": avant.reprendre or c.reprendre, "note": f"{avant.note} ; {c.note}"}
             )
         par_objet[c.objet] = c
     return par_objet
