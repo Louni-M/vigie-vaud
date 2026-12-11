@@ -769,6 +769,35 @@ class IndexConseils(Enveloppe):
     )
 
 
+# --- Incidents (incidents.json, ADR 0021) ----------------------------------------------------------------------
+
+IdIncident = TypeAliasType("IdIncident", Annotated[str, StringConstraints(pattern=r"^[A-Za-z0-9_-]{1,64}$")])
+
+
+class Incident(Modele):
+    """Un Incident : un communiqué de la police cantonale vaudoise, réduit à son titre, sa date, son lien et les
+    communes que nomme son titre (ADR 0006, ADR 0016). Jamais son texte."""
+
+    id: IdIncident = Field(description="Le `guid` du flux (« news-26822 »), stable d'un passage à l'autre.")
+    titre: Annotated[str, StringConstraints(min_length=1, max_length=300)] = Field(
+        description="Titre du communiqué, masqué (ADR 0007), espaces réduits."
+    )
+    date: Horodatage = Field(description="Date de publication du communiqué (`pubDate`), en UTC.")
+    lien: Lien = Field(description="Le communiqué sur vd.ch.")
+    communes: list[NumeroOfs] = Field(
+        description="Les communes que nomme le titre, dans leur ordre (ADR 0016) ; vide : l'Incident ne va qu'au "
+        "fil du canton."
+    )
+
+
+class FichierIncidents(Enveloppe):
+    """`incidents.json` : les Incidents des 90 derniers jours, du plus récent au plus ancien. L'historique git du
+    dépôt de données garde les plus anciens. Réécrit seulement quand la liste change."""
+
+    version: Literal[1] = Field(description="Version 1.")
+    incidents: list[Incident]
+
+
 # --- Génération du JSON Schema ---------------------------------------------------------------------------------
 
 # Un JSON Schema par document : `schema/<nom>.schema.json`.
@@ -786,6 +815,7 @@ DOCUMENTS: dict[str, type[BaseModel]] = {
     "rattachements-commune": RattachementsCommune,
     "corrections": Corrections,
     "retraits": Retraits,
+    "incidents": FichierIncidents,
 }
 
 

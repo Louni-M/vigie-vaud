@@ -64,6 +64,8 @@ import httpx
 from pydantic import ValidationError
 
 from conseils import OpenParlData, importer_conseils, lire_imports, lire_premiers_imports
+from incidents import ID_SOURCE as ID_INCIDENTS
+from incidents import importer_les_incidents
 from retraits import FICHIER_RETRAITS, ConstatRetraits, cible_affichee, cle_des_retraits, constat_des_retraits
 from robot_communal import Alternance, CrawlDelayTropLong, Robot, alterner, erreur_tls, robot_des_sources
 from schema import (
@@ -514,8 +516,9 @@ def passage(
     alternance: Alternance = alterner,
     fin_de_phase: Callable[[str], None] = lambda message: None,
 ) -> EtatSources:
-    """Sonde chaque source qui a un bloc `sonde` et le site de chaque commune due (`sonder_les_sites`), puis écrit
-    `etat-sources.json` et copie `schema/` dans `depot`, un clone du dépôt de données. L'état précédent est relu
+    """Sonde chaque source qui a un bloc `sonde` et le site de chaque commune due (`sonder_les_sites`), lit le flux
+    des Incidents si `sources.json` le déclare (`importer_les_incidents`, ADR 0021 : son état est celui de sa lecture,
+    sans sonde à part), puis écrit `etat-sources.json` et copie `schema/` dans `depot`, un clone du dépôt de données. L'état précédent est relu
     dans ce clone ; absent, illisible ou d'une autre version, le passage repart de zéro. Les issues sont ensuite
     accordées à l'état écrit ; une erreur de leur API est affichée sans faire échouer le passage. Vient ensuite
     l'import des conseils dus (`importer_les_conseils`), sauf ceux dont la sonde du site a échoué ou dont le
@@ -528,7 +531,7 @@ def passage(
     5 s ; leurs résultats sont appliqués dans l'ordre de `sources.json`.
 
     Le passage appelle `fin_de_phase` avec un message de commit (« Passage du cron du 2026-11-13 06:17Z : sondes »)
-    à la fin de chaque phase : les sondes (l'état écrit et le schéma copié), puis l'import des conseils
+    à la fin de chaque phase : les sondes (l'état écrit, les Incidents et le schéma copié), puis l'import des conseils
     d'OpenParlData, puis celui des sites des communes, puis, s'il y a lieu, l'écriture des réseaux bloqués pendant
     l'import. `main` y committe et pousse ce que la phase a écrit (`publier`), pour qu'un dépassement du délai du job
     ne perde que la phase en cours ; par défaut, rien n'est committé.
@@ -565,6 +568,22 @@ def passage(
     )
     sondes, sautes = sonder_les_sites(robot, sources, precedent, lire_imports(depot), horloge, rattrapes)
     etats |= sondes
+    incidents = next((s for s in sources.sources if s.id == ID_INCIDENTS), None)
+    if incidents is not None:
+        if rattrapage_cible is not None:
+            if incidents.id in precedent:
+                etats[incidents.id] = precedent[incidents.id]
+        else:
+            heure = _a_la_seconde(horloge())
+            bilan = importer_les_incidents(depot, client, heure)
+            etats[incidents.id] = _suivant(precedent.get(incidents.id), heure, bilan.motif)
+            print(
+                f"Incidents : {bilan.motif}"
+                if bilan.motif
+                else f"Incidents : {bilan.incidents} dans la fenêtre, {bilan.rattaches} rattachés"
+                + (f", {bilan.illisibles} élément(s) illisible(s)" if bilan.illisibles else "")
+                + ("" if bilan.ecrit else ", inchangés")
+            )
     etat = EtatSources(version=1, genere=genere, sources=etats, reseaux=robot.reseaux_bloques())
     (depot / FICHIER_ETAT).write_text(etat.model_dump_json(indent=2) + "\n", encoding="utf-8")
     shutil.rmtree(depot / "schema", ignore_errors=True)
@@ -576,7 +595,7 @@ def passage(
     fin_de_phase(message("sondes"))
 
     try:
-        sondees = [s for s in sources.sources if s.sonde is not None and s.id in etats]
+        sondees = [s for s in sources.sources if (s.sonde is not None or s.id == ID_INCIDENTS) and s.id in etats]
         _accorder_issues(issues, sondees, precedent, etats)
         _accorder_pannes_plateformes(issues, sources, precedent, etats)
     except httpx.HTTPError as e:

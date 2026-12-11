@@ -1,0 +1,88 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$defs": {
+    "Horodatage": {
+      "format": "date-time",
+      "type": "string"
+    },
+    "IdIncident": {
+      "pattern": "^[A-Za-z0-9_-]{1,64}$",
+      "type": "string"
+    },
+    "Incident": {
+      "additionalProperties": false,
+      "description": "Un Incident : un communiqué de la police cantonale vaudoise, réduit à son titre, sa date, son lien et les\ncommunes que nomme son titre (ADR 0006, ADR 0016). Jamais son texte.",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/IdIncident",
+          "description": "Le `guid` du flux (« news-26822 »), stable d'un passage à l'autre."
+        },
+        "titre": {
+          "description": "Titre du communiqué, masqué (ADR 0007), espaces réduits.",
+          "maxLength": 300,
+          "minLength": 1,
+          "type": "string"
+        },
+        "date": {
+          "$ref": "#/$defs/Horodatage",
+          "description": "Date de publication du communiqué (`pubDate`), en UTC."
+        },
+        "lien": {
+          "$ref": "#/$defs/Lien",
+          "description": "Le communiqué sur vd.ch."
+        },
+        "communes": {
+          "description": "Les communes que nomme le titre, dans leur ordre (ADR 0016) ; vide : l'Incident ne va qu'au fil du canton.",
+          "items": {
+            "$ref": "#/$defs/NumeroOfs"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "titre",
+        "date",
+        "lien",
+        "communes"
+      ],
+      "title": "Incident",
+      "type": "object"
+    },
+    "Lien": {
+      "pattern": "^https?://\\S+$",
+      "type": "string"
+    },
+    "NumeroOfs": {
+      "maximum": 9999,
+      "minimum": 1,
+      "type": "integer"
+    }
+  },
+  "additionalProperties": false,
+  "description": "`incidents.json` : les Incidents des 90 derniers jours, du plus récent au plus ancien. L'historique git du\ndépôt de données garde les plus anciens. Réécrit seulement quand la liste change.",
+  "properties": {
+    "version": {
+      "const": 1,
+      "description": "Version 1.",
+      "type": "integer"
+    },
+    "genere": {
+      "$ref": "#/$defs/Horodatage",
+      "description": "Heure du passage du cron qui a écrit le fichier (ISO 8601, UTC en Z)."
+    },
+    "incidents": {
+      "items": {
+        "$ref": "#/$defs/Incident"
+      },
+      "type": "array"
+    }
+  },
+  "required": [
+    "version",
+    "genere",
+    "incidents"
+  ],
+  "title": "FichierIncidents",
+  "type": "object"
+}

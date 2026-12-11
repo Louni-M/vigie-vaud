@@ -6,6 +6,7 @@ export type DocumentCommun =
 	| Enveloppe
 	| EtatSources
 	| ImportConseils
+	| FichierIncidents
 	| IndexConseils
 	| ListeObjets
 	| ListeSeances
@@ -174,6 +175,47 @@ export interface ImportConseils {
 	rattrapages?: {
 		[k: string]: Horodatage;
 	};
+}
+/**
+ * `incidents.json` : les Incidents des 90 derniers jours, du plus récent au plus ancien. L'historique git du
+ * dépôt de données garde les plus anciens. Réécrit seulement quand la liste change.
+ */
+export interface FichierIncidents {
+	/**
+	 * Version 1.
+	 */
+	version: 1;
+	/**
+	 * Heure du passage du cron qui a écrit le fichier (ISO 8601, UTC en Z).
+	 */
+	genere: string;
+	incidents: Incident[];
+}
+/**
+ * Un Incident : un communiqué de la police cantonale vaudoise, réduit à son titre, sa date, son lien et les
+ * communes que nomme son titre (ADR 0006, ADR 0016). Jamais son texte.
+ */
+export interface Incident {
+	/**
+	 * Le `guid` du flux (« news-26822 »), stable d'un passage à l'autre.
+	 */
+	id: string;
+	/**
+	 * Titre du communiqué, masqué (ADR 0007), espaces réduits.
+	 */
+	titre: string;
+	/**
+	 * Date de publication du communiqué (`pubDate`), en UTC.
+	 */
+	date: string;
+	/**
+	 * Le communiqué sur vd.ch.
+	 */
+	lien: string;
+	/**
+	 * Les communes que nomme le titre, dans leur ordre (ADR 0016) ; vide : l'Incident ne va qu'au fil du canton.
+	 */
+	communes: NumeroOfs[];
 }
 /**
  * `conseils/index.json` : chaque conseil importé, dans l'ordre de `sources.json`, et le nombre d'Objets du
