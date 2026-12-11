@@ -1,71 +1,46 @@
 # made by 100x verify mutate
 # command: cd web && pnpm -s exec vitest run --project serveur src/lib/couches/incidents/incidents.test.ts
-# defect: web/src/lib/couches/incidents/incidents.ts:9 number: 90 becomes 91
+# defect: web/src/lib/couches/incidents/incidents.ts:16 word: 'semaine' becomes 'fr-CH'
 # exit: 1
-# digest: 745bf06be28f049c
-FAIL  incidents-age. a planted defect made the check fail at web/src/lib/couches/incidents/incidents.ts:9: number: 90 becomes 91 (exit 1)
+# digest: b40cdf8a26311880
+FAIL  incidents-age. a planted defect made the check fail at web/src/lib/couches/incidents/incidents.ts:16: word: 'semaine' becomes 'fr-CH' (exit 1)
 RUN  v5.1.2 <project>/web
 
- ❯ |serveur| src/lib/couches/incidents/incidents.test.ts (13 tests | 2 failed) 16ms
-   ❯ dansLaFenetre (3)
-     × garde 90 jours, du plus récent au plus ancien, même si le cron s’est arrêté 6ms
+ ❯ |serveur| src/lib/couches/incidents/incidents.test.ts (14 tests | 1 failed) 12ms
    ❯ légende (1)
-     × nomme les trois âges dans l’ordre de la carte, la fenêtre comprise 2ms
+     × nomme les trois âges dans l’ordre de la carte, la fenêtre comprise 5ms
 
-⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
-
- FAIL  |serveur| src/lib/couches/incidents/incidents.test.ts > dansLaFenetre > garde 90 jours, du plus récent au plus ancien, même si le cron s’est arrêté
-AssertionError: expected [ 'a', 'b', 'limite', 'vieux' ] to deeply equal [ 'a', 'b', 'limite' ]
-
-- Expected
-+ Received
-
-  [
-    "a",
-    "b",
-    "limite",
-+   "vieux",
-  ]
-
- ❯ src/lib/couches/incidents/incidents.test.ts:34:59
-     32|  it('garde 90 jours, du plus récent au plus ancien, même si le cron s’…
-     33|   const lus = [incident('vieux', 91), incident('b', 3), incident('limi…
-     34|   expect(dansLaFenetre(lus, MAINTENANT).map((i) => i.id)).toEqual(['a'…
-       |                                                           ^
-     35|  });
-     36|  it('départage deux Incidents de la même heure par identifiant, du plu…
-
-⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
 
  FAIL  |serveur| src/lib/couches/incidents/incidents.test.ts > légende > nomme les trois âges dans l’ordre de la carte, la fenêtre comprise
-AssertionError: expected [ { age: 'semaine', …(1) }, …(2) ] to deeply equal [ { age: 'semaine', …(1) }, …(2) ]
+AssertionError: expected [ { age: 'fr-CH', …(1) }, …(2) ] to deeply equal [ { age: 'semaine', …(1) }, …(2) ]
 
 - Expected
 + Received
 
-@@ -7,8 +7,8 @@
-      "age": "mois",
-      "libelle": "30 derniers jours",
+@@ -1,8 +1,8 @@
+  [
+    {
+-     "age": "semaine",
++     "age": "fr-CH",
+      "libelle": "7 derniers jours",
     },
     {
-      "age": "ancien",
--     "libelle": "jusqu’à 90 jours",
-+     "libelle": "jusqu’à 91 jours",
-    },
-  ]
+      "age": "mois",
+      "libelle": "30 derniers jours",
 
- ❯ src/lib/couches/incidents/incidents.test.ts:102:16
-    100| describe('légende', () => {
-    101|  it('nomme les trois âges dans l’ordre de la carte, la fenêtre compris…
-    102|   expect(AGES).toEqual([
+ ❯ src/lib/couches/incidents/incidents.test.ts:115:16
+    113| describe('légende', () => {
+    114|  it('nomme les trois âges dans l’ordre de la carte, la fenêtre compris…
+    115|   expect(AGES).toEqual([
        |                ^
-    103|    { age: 'semaine', libelle: '7 derniers jours' },
-    104|    { age: 'mois', libelle: '30 derniers jours' },
+    116|    { age: 'semaine', libelle: '7 derniers jours' },
+    117|    { age: 'mois', libelle: '30 derniers jours' },
 
-⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
 
 
  Test Files  1 failed (1)
-      Tests  2 failed | 11 passed (13)
-   Start at  10:51:46
-   Duration  290ms (transform 41%, import 34%, tests 18%, worker 7%)
+      Tests  1 failed | 13 passed (14)
+   Start at  11:40:08
+   Duration  299ms (import 39%, transform 39%, tests 14%, worker 8%)

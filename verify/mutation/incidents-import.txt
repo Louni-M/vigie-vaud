@@ -1,11 +1,16 @@
-$ cd pipeline && uv run pytest -q -x tests/test_incidents.py tests/test_incidents_proprietes.py tests/test_retraits.py
+$ cd pipeline && uv run pytest -q -x tests/test_incidents.py tests/test_incidents_proprietes.py tests/test_retraits.py tests/test_cron.py
 mutate incidents-import
-files pipeline/incidents.py, pipeline/retraits.py
-planted 19 edits from the list you wrote.
-killed    19. The check failed on a planted defect.
-survived  0. The check passed with the defect in place.
+files pipeline/incidents.py, pipeline/retraits.py, pipeline/cron.py
+planted 34 edits from the list you wrote.
+killed    33. The check failed on a planted defect.
+survived  1. The check passed with the defect in place.
 invalid   0. The edit left code that does not parse, so it was not run.
-score     19 of 19 caught of the defects that ran, 100%.
+score     33 of 34 caught of the defects that ran, 97.1%.
+
+survivors. Each is a defect the check did not notice.
+  pipeline/retraits.py:193  edit: un retrait d'Incident est cherché dans conseils/ et signalé sans effet
+
+next. Read each survivor: is it a gap in the check, or an edit that changes nothing? For a gap, add a case that fails with that defect in, then run this again. --min <percent> makes a lower score exit 1.
 
 What this cannot show. A survivor is a defect the check did not notice, or an edit that changes nothing a person could see (an equivalent defect). Only a reader can tell which.
 A count is about the defects planted and says nothing about the ones that were not.
@@ -13,22 +18,37 @@ Edits are single and come from a fixed list, so a defect that needs two is not m
 The automatic edits read JavaScript and TypeScript. --edits takes a list of edits for any other language.
 
 every defect
-  killed    pipeline/incidents.py:128  edit: règle du lien retirée : un avis reconnu par son seul lien entre. exit 1
-  killed    pipeline/incidents.py:128  edit: règle du titre retirée. exit 1
-  killed    pipeline/incidents.py:196  edit: l'archive n'est plus purgée des avis. exit 1
-  killed    pipeline/incidents.py:135  edit: masquage du titre oublié. exit 1
-  killed    pipeline/incidents.py:201  edit: fenêtre ignorée pour le flux. exit 1
-  killed    pipeline/incidents.py:196  edit: comparaison de la fenêtre inversée pour l'archive. exit 1
-  killed    pipeline/incidents.py:202  edit: le flux ne remplace plus le même guid. exit 1
-  killed    pipeline/incidents.py:200  edit: un avis du flux ne retire plus l'Incident archivé du même guid. exit 1
-  killed    pipeline/incidents.py:163  edit: texte du retrait non masqué. exit 1
-  killed    pipeline/incidents.py:162  edit: retrait de titre ignoré. exit 1
-  killed    pipeline/incidents.py:172  edit: correction : ajouts ignorés. exit 1
-  killed    pipeline/incidents.py:171  edit: correction : retraits de communes ignorés. exit 1
-  killed    pipeline/incidents.py:207  edit: ordre inversé. exit 1
-  killed    pipeline/incidents.py:169  edit: communes plus recalculées depuis le titre gardé. exit 1
-  killed    pipeline/incidents.py:234  edit: fichier réécrit à chaque passage. exit 1
-  killed    pipeline/incidents.py:261  edit: retraits.json invalide ignoré : un nom retiré reviendrait. exit 1
-  killed    pipeline/incidents.py:277  edit: un flux vide efface le fichier. exit 1
-  killed    pipeline/retraits.py:193  edit: un retrait d'Incident est cherché dans conseils/ et passe inaperçu. exit 1
-  killed    pipeline/retraits.py:193  edit: un retrait d'Incident d'une autre cible n'est plus signalé. exit 1
+  killed    pipeline/incidents.py:152  edit: règle du lien retirée : un avis reconnu par son seul lien entre. exit 1
+  killed    pipeline/incidents.py:152  edit: règle du titre retirée. exit 1
+  killed    pipeline/incidents.py:71  edit: une fugue n'est plus un avis. exit 1
+  killed    pipeline/incidents.py:219  edit: un titre que le masquage changerait est écrit. exit 1
+  killed    pipeline/incidents.py:219  edit: un nom sans civilité passe. exit 1
+  killed    pipeline/incidents.py:221  edit: un lien qui garde un ancien titre est écrit. exit 1
+  killed    pipeline/incidents.py:211  edit: la fin du lien n'est plus comparée au titre. exit 1
+  killed    pipeline/incidents.py:193  edit: l'exemption de commune vaut pour le second mot : « Jean Lausanne ». exit 1
+  killed    pipeline/incidents.py:195  edit: deux mots à majuscule ne sont plus un nom. exit 1
+  killed    pipeline/incidents.py:197  edit: un nom à particule passe. exit 1
+  killed    pipeline/incidents.py:163  edit: une commune avec précision passe pour un nom (faux positif). exit 1
+  killed    pipeline/incidents.py:286  edit: un communiqué retiré du flux reste 90 jours. exit 1
+  killed    pipeline/incidents.py:286  edit: un élément illisible du flux fait sortir son Incident. exit 1
+  killed    pipeline/incidents.py:286  edit: ce qui sort du flux par le bas est perdu. exit 1
+  killed    pipeline/incidents.py:287  edit: un Incident archivé daté dans le futur ne sort jamais. exit 1
+  killed    pipeline/incidents.py:287  edit: l'archive n'est plus purgée de ce que les règles refusent. exit 1
+  killed    pipeline/incidents.py:290  edit: une date dans le futur est lue. exit 1
+  killed    pipeline/incidents.py:294  edit: fenêtre ignorée pour le flux. exit 1
+  killed    pipeline/incidents.py:292  edit: un communiqué écarté ne retire plus l'Incident archivé du même guid. exit 1
+  killed    pipeline/incidents.py:300  edit: retraits ignorés. exit 1
+  killed    pipeline/incidents.py:246  edit: correction : retraits de communes ignorés. exit 1
+  killed    pipeline/incidents.py:248  edit: une commune inconnue est ajoutée. exit 1
+  killed    pipeline/incidents.py:304  edit: ordre inversé. exit 1
+  killed    pipeline/incidents.py:355  edit: fichier réécrit à chaque passage. exit 1
+  killed    pipeline/incidents.py:334  edit: une archive illisible est écrasée. exit 1
+  killed    pipeline/incidents.py:384  edit: retraits.json invalide ignoré : un Incident retiré reviendrait. exit 1
+  killed    pipeline/incidents.py:400  edit: un flux vide efface le fichier. exit 1
+  killed    pipeline/incidents.py:371  edit: la réponse n'est plus coupée. exit 1
+  killed    pipeline/incidents.py:141  edit: les guid illisibles ne comptent plus comme vus. exit 1
+  survived  pipeline/retraits.py:193  edit: un retrait d'Incident est cherché dans conseils/ et signalé sans effet
+  killed    pipeline/cron.py:622  edit: une erreur des Incidents arrête le passage. exit 1
+  killed    pipeline/cron.py:624  edit: le motif publié cite le message, qui peut citer un titre. exit 1
+  killed    pipeline/cron.py:593  edit: l'état des Incidents n'est pas réécrit après leur phase. exit 1
+  killed    pipeline/cron.py:576  edit: le commit des sondes perd l'état précédent des Incidents. exit 1

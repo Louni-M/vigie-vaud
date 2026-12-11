@@ -1,46 +1,33 @@
 # made by 100x verify mutate
 # command: cd web && pnpm -s exec vitest run --project serveur src/lib/couches/incidents/donnees.test.ts
-# defect: web/src/lib/couches/incidents/donnees.svelte.ts:15 number: 1 becomes 0
+# defect: web/src/lib/couches/incidents/donnees.svelte.ts:27 condition: typeof i !== 'object' || i === null becomes false
 # exit: 1
-# digest: b712a42a3f1ebce5
-FAIL  incidents-donnees. a planted defect made the check fail at web/src/lib/couches/incidents/donnees.svelte.ts:15: number: 1 becomes 0 (exit 1)
+# digest: 122809e07a688cc2
+FAIL  incidents-donnees. a planted defect made the check fail at web/src/lib/couches/incidents/donnees.svelte.ts:27: condition: typeof i !== 'object' || i === null becomes false (exit 1)
 RUN  v5.1.2 <project>/web
 
- ❯ |serveur| src/lib/couches/incidents/donnees.test.ts (3 tests | 2 failed) 33ms
-   ❯ données de la couche Incidents (3)
-     × lit incidents.json une fois, et ne garde que les Incidents des 90 derniers jours 28ms
-     × dit « échec » sur une panne ou une autre version, puis relit au prochain appel 3ms
+ ❯ |serveur| src/lib/couches/incidents/donnees.test.ts (5 tests | 1 failed) 42ms
+   ❯ données de la couche Incidents (5)
+     × saute un Incident mal formé ou au lien hors de vd.ch, et retire une commune inconnue 4ms
 
-⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
 
- FAIL  |serveur| src/lib/couches/incidents/donnees.test.ts > données de la couche Incidents > lit incidents.json une fois, et ne garde que les Incidents des 90 derniers jours
-Error: https://donnees.test/incidents.json : version inconnue (1)
- ❯ lireJsonVersionne src/lib/chargement.ts:43:9
-     41|  const lu = contenuVersionne<T>(contenu, version);
-     42|  if (lu === null)
-     43|   throw new Error(`${adresse} : version inconnue (${String((contenu as…
-       |         ^
-     44|  return lu;
-     45| }
- ❯ src/lib/couches/incidents/donnees.test.ts:40:15
+ FAIL  |serveur| src/lib/couches/incidents/donnees.test.ts > données de la couche Incidents > saute un Incident mal formé ou au lien hors de vd.ch, et retire une commune inconnue
+TypeError: Cannot destructure property 'id' of 'i' as it is null.
+ ❯ lisible src/lib/couches/incidents/donnees.svelte.ts:28:10
+     26| export function lisible(i: unknown): i is Incident {
+     27|  if (false) return false;
+     28|  const { id, titre, date, lien, communes } = i as Record<string, unkno…
+       |          ^
+     29|  return (
+     30|   typeof id === 'string' &&
+ ❯ src/lib/couches/incidents/donnees.svelte.ts:93:7
+ ❯ src/lib/couches/incidents/donnees.test.ts:72:15
 
-⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
-
- FAIL  |serveur| src/lib/couches/incidents/donnees.test.ts > données de la couche Incidents > dit « échec » sur une panne ou une autre version, puis relit au prochain appel
-Error: https://donnees.test/incidents.json : version inconnue (1)
- ❯ lireJsonVersionne src/lib/chargement.ts:43:9
-     41|  const lu = contenuVersionne<T>(contenu, version);
-     42|  if (lu === null)
-     43|   throw new Error(`${adresse} : version inconnue (${String((contenu as…
-       |         ^
-     44|  return lu;
-     45| }
- ❯ src/lib/couches/incidents/donnees.test.ts:72:11
-
-⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
 
 
  Test Files  1 failed (1)
-      Tests  2 failed | 1 passed (3)
-   Start at  10:35:20
-   Duration  935ms (transform 56%, import 38%, tests 5%, worker 1%)
+      Tests  1 failed | 4 passed (5)
+   Start at  11:41:08
+   Duration  1.04s (transform 58%, import 35%, tests 6%, worker 1%)

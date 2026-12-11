@@ -1,50 +1,76 @@
 # made by 100x verify mutate
 # command: cd web && pnpm -s exec vitest run --project serveur src/lib/couches/incidents/couche.test.ts
-# defect: web/src/lib/couches/incidents/index.ts:15 compare: < becomes <=
+# defect: web/src/lib/couches/incidents/index.ts:16 word: 'incidents' becomes 'i'
 # exit: 1
-# digest: cf4d46d5160f6243
-FAIL  incidents-localiser. a planted defect made the check fail at web/src/lib/couches/incidents/index.ts:15: compare: < becomes <= (exit 1)
+# digest: c027d188f3a26f79
+FAIL  incidents-localiser. a planted defect made the check fail at web/src/lib/couches/incidents/index.ts:16: word: 'incidents' becomes 'i' (exit 1)
 RUN  v5.1.2 <project>/web
 
- ❯ |serveur| src/lib/couches/incidents/couche.test.ts (0 test)
+ ❯ |serveur| src/lib/couches/incidents/couche.test.ts (6 tests | 2 failed) 22ms
+   ❯ couche Incidents au registre (4)
+     × porte son identifiant, sa source, sa clé d’élément, et n’est pas permanente 11ms
+     × ouvre un Incident par le registre, et ne reconnaît que les siens comme ouverts 3ms
 
-⎯⎯⎯⎯⎯⎯ Failed Suites 1 ⎯⎯⎯⎯⎯⎯⎯
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
 
- FAIL  |serveur| src/lib/couches/incidents/couche.test.ts [ src/lib/couches/incidents/couche.test.ts ]
-Error: Transform failed with 2 errors:
+ FAIL  |serveur| src/lib/couches/incidents/couche.test.ts > couche Incidents au registre > porte son identifiant, sa source, sa clé d’élément, et n’est pas permanente
+AssertionError: expected { id: 'i', nom: 'Incidents', …(11) } to match object { id: 'incidents', …(4) }
+(13 matching properties omitted from actual)
 
-[PARSE_ERROR] Missing initializer in const declaration
-    ╭─[ src/lib/couches/incidents/index.ts:15:14 ]
-    │
- 15 │ export const coucheIncidents: Couche<=undefined> = {
-    │              ───────┬───────  
-    │                     ╰───────── 
-    │ 
-    │ Help: Add an initializer (e.g. ` = undefined`) here
-────╯
+- Expected
++ Received
 
-[PARSE_ERROR] Expected a semicolon or an implicit semicolon after a statement, but found none
-    ╭─[ src/lib/couches/incidents/index.ts:15:37 ]
-    │
- 15 │ export const coucheIncidents: Couche<=undefined> = {
-    │                                     │ 
-    │                                     ╰─ 
-    │ 
-    │ Help: Try inserting a semicolon here
-────╯
+@@ -1,8 +1,8 @@
+  {
+    "cleElement": "i",
+-   "id": "incidents",
++   "id": "i",
+    "nom": "Incidents",
+    "permanente": false,
+    "sources": [
+      "polcant-incidents",
+    ],
 
-  Plugin: vite:oxc
-  File: <project>/web/src/lib/couches/incidents/index.ts
- ❯ transformWithOxc node_modules/.pnpm/vite@8.4.0_@types+node@26.6.11/node_modules/vite/dist/node/chunks/node.js:7249:19
- ❯ TransformPluginContext.transform node_modules/.pnpm/vite@8.4.0_@types+node@26.6.11/node_modules/vite/dist/node/chunks/node.js:7323:26
- ❯ TransformPluginContext.<anonymous> node_modules/.pnpm/vite@8.4.0_@types+node@26.6.11/node_modules/vite/dist/node/chunks/node.js:34813:27
- ❯ EnvironmentPluginContainer.transform node_modules/.pnpm/vite@8.4.0_@types+node@26.6.11/node_modules/vite/dist/node/chunks/node.js:8764:51
- ❯ loadAndTransform node_modules/.pnpm/vite@8.4.0_@types+node@26.6.11/node_modules/vite/dist/node/chunks/node.js:19302:26
+ ❯ src/lib/couches/incidents/couche.test.ts:45:27
+     43| describe('couche Incidents au registre', () => {
+     44|  it('porte son identifiant, sa source, sa clé d’élément, et n’est pas …
+     45|   expect(coucheIncidents).toMatchObject({
+       |                           ^
+     46|    id: 'incidents',
+     47|    nom: 'Incidents',
 
-⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  |serveur| src/lib/couches/incidents/couche.test.ts > couche Incidents au registre > ouvre un Incident par le registre, et ne reconnaît que les siens comme ouverts
+AssertionError: expected "vi.fn()" to be called with arguments: [ { couche: 'incidents', …(1) } ]
+
+Received:
+
+  1st vi.fn() call:
+
+  [
+    {
+-     "couche": "incidents",
++     "couche": "i",
+      "element": "news-1",
+    },
+  ]
+
+
+Number of calls: 1
+
+ ❯ src/lib/couches/incidents/couche.test.ts:81:18
+     79|   const ouvrir = vi.fn();
+     80|   ouvrirIncident({ ouvrir }, 'news-1');
+     81|   expect(ouvrir).toHaveBeenCalledWith({ couche: 'incidents', element: …
+       |                  ^
+     82|   expect(incidentOuvert({ couche: 'incidents', element: 'news-1' })).t…
+     83|   expect(incidentOuvert({ couche: 'incidents', element: '../x' })).toB…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
 
 
  Test Files  1 failed (1)
-      Tests  no tests
-   Start at  10:47:28
-   Duration  396ms (worker 94%, environment 6%)
+      Tests  2 failed | 4 passed (6)
+   Start at  11:42:17
+   Duration  394ms (transform 47%, import 24%, tests 20%, worker 9%)

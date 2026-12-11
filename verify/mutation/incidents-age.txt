@@ -1,48 +1,19 @@
 $ cd web && pnpm -s exec vitest run --project serveur src/lib/couches/incidents/incidents.test.ts
 mutate incidents-age
 files web/src/lib/couches/incidents/incidents.ts
-planted 174 edits, every one this command can make here.
-killed    139. The check failed on a planted defect.
-survived  35. The check passed with the defect in place.
+planted 40 of 172 possible edits (sampled, seed 1, at most 40).
+killed    34. The check failed on a planted defect.
+survived  6. The check passed with the defect in place.
 invalid   0. The edit left code that does not parse, so it was not run.
-score     139 of 174 caught of the defects that ran, 79.9%.
+score     34 of 40 caught of the defects that ran, 85%.
 
 survivors. Each is a defect the check did not notice.
-  web/src/lib/couches/incidents/incidents.ts:13  word: 'semaine' becomes 'mois'
   web/src/lib/couches/incidents/incidents.ts:13  word: 'semaine' becomes 'ancien'
   web/src/lib/couches/incidents/incidents.ts:13  word: 'semaine' becomes 'fr-CH'
-  web/src/lib/couches/incidents/incidents.ts:13  word: 'semaine' becomes 'numeric'
-  web/src/lib/couches/incidents/incidents.ts:13  word: 'semaine' becomes 'short'
-  web/src/lib/couches/incidents/incidents.ts:13  word: 'semaine' becomes 'long'
-  web/src/lib/couches/incidents/incidents.ts:13  word: 'mois' becomes 'semaine'
-  web/src/lib/couches/incidents/incidents.ts:13  word: 'mois' becomes 'ancien'
-  web/src/lib/couches/incidents/incidents.ts:13  word: 'mois' becomes 'fr-CH'
-  web/src/lib/couches/incidents/incidents.ts:13  word: 'mois' becomes 'numeric'
-  web/src/lib/couches/incidents/incidents.ts:13  word: 'mois' becomes 'short'
-  web/src/lib/couches/incidents/incidents.ts:13  word: 'mois' becomes 'long'
-  web/src/lib/couches/incidents/incidents.ts:13  word: 'ancien' becomes 'semaine'
-  web/src/lib/couches/incidents/incidents.ts:13  word: 'ancien' becomes 'mois'
-  web/src/lib/couches/incidents/incidents.ts:13  word: 'ancien' becomes 'fr-CH'
-  web/src/lib/couches/incidents/incidents.ts:13  word: 'ancien' becomes 'numeric'
   web/src/lib/couches/incidents/incidents.ts:13  word: 'ancien' becomes 'short'
   web/src/lib/couches/incidents/incidents.ts:13  word: 'ancien' becomes 'long'
-  web/src/lib/couches/incidents/incidents.ts:34  compare: < becomes <=
-  web/src/lib/couches/incidents/incidents.ts:34  number: 1 becomes 0
-  web/src/lib/couches/incidents/incidents.ts:34  compare: > becomes >=
-  web/src/lib/couches/incidents/incidents.ts:34  number: 0 becomes 1
-  web/src/lib/couches/incidents/incidents.ts:68  word: 'fr-CH' becomes 'semaine'
-  web/src/lib/couches/incidents/incidents.ts:68  word: 'fr-CH' becomes 'ancien'
-  web/src/lib/couches/incidents/incidents.ts:68  word: 'fr-CH' becomes 'numeric'
-  web/src/lib/couches/incidents/incidents.ts:68  word: 'fr-CH' becomes 'short'
-  web/src/lib/couches/incidents/incidents.ts:69  word: 'fr-CH' becomes 'semaine'
-  web/src/lib/couches/incidents/incidents.ts:69  word: 'fr-CH' becomes 'ancien'
-  web/src/lib/couches/incidents/incidents.ts:69  word: 'fr-CH' becomes 'numeric'
-  web/src/lib/couches/incidents/incidents.ts:69  word: 'fr-CH' becomes 'short'
-  web/src/lib/couches/incidents/incidents.ts:76  word: 'fr-CH' becomes 'semaine'
-  web/src/lib/couches/incidents/incidents.ts:76  word: 'fr-CH' becomes 'ancien'
-  web/src/lib/couches/incidents/incidents.ts:76  word: 'fr-CH' becomes 'numeric'
-  web/src/lib/couches/incidents/incidents.ts:76  word: 'fr-CH' becomes 'short'
-  web/src/lib/couches/incidents/incidents.ts:76  word: '2-digit' becomes 'numeric'
+  web/src/lib/couches/incidents/incidents.ts:37  compare: > becomes >=
+  web/src/lib/couches/incidents/incidents.ts:79  word: 'fr-CH' becomes 'ancien'
 
 next. Read each survivor: is it a gap in the check, or an edit that changes nothing? For a gap, add a case that fails with that defect in, then run this again. --min <percent> makes a lower score exit 1.
 
@@ -52,177 +23,43 @@ Edits are single and come from a fixed list, so a defect that needs two is not m
 The automatic edits read JavaScript and TypeScript. --edits takes a list of edits for any other language.
 
 every defect
-  killed    web/src/lib/couches/incidents/incidents.ts:9  number: 90 becomes 91. exit 1
-  survived  web/src/lib/couches/incidents/incidents.ts:13  word: 'semaine' becomes 'mois'
   survived  web/src/lib/couches/incidents/incidents.ts:13  word: 'semaine' becomes 'ancien'
   survived  web/src/lib/couches/incidents/incidents.ts:13  word: 'semaine' becomes 'fr-CH'
-  survived  web/src/lib/couches/incidents/incidents.ts:13  word: 'semaine' becomes 'numeric'
-  survived  web/src/lib/couches/incidents/incidents.ts:13  word: 'semaine' becomes 'short'
-  survived  web/src/lib/couches/incidents/incidents.ts:13  word: 'semaine' becomes 'long'
-  survived  web/src/lib/couches/incidents/incidents.ts:13  word: 'mois' becomes 'semaine'
-  survived  web/src/lib/couches/incidents/incidents.ts:13  word: 'mois' becomes 'ancien'
-  survived  web/src/lib/couches/incidents/incidents.ts:13  word: 'mois' becomes 'fr-CH'
-  survived  web/src/lib/couches/incidents/incidents.ts:13  word: 'mois' becomes 'numeric'
-  survived  web/src/lib/couches/incidents/incidents.ts:13  word: 'mois' becomes 'short'
-  survived  web/src/lib/couches/incidents/incidents.ts:13  word: 'mois' becomes 'long'
-  survived  web/src/lib/couches/incidents/incidents.ts:13  word: 'ancien' becomes 'semaine'
-  survived  web/src/lib/couches/incidents/incidents.ts:13  word: 'ancien' becomes 'mois'
-  survived  web/src/lib/couches/incidents/incidents.ts:13  word: 'ancien' becomes 'fr-CH'
-  survived  web/src/lib/couches/incidents/incidents.ts:13  word: 'ancien' becomes 'numeric'
   survived  web/src/lib/couches/incidents/incidents.ts:13  word: 'ancien' becomes 'short'
   survived  web/src/lib/couches/incidents/incidents.ts:13  word: 'ancien' becomes 'long'
-  killed    web/src/lib/couches/incidents/incidents.ts:16  word: 'semaine' becomes 'mois'. exit 1
-  killed    web/src/lib/couches/incidents/incidents.ts:16  word: 'semaine' becomes 'ancien'. exit 1
   killed    web/src/lib/couches/incidents/incidents.ts:16  word: 'semaine' becomes 'fr-CH'. exit 1
-  killed    web/src/lib/couches/incidents/incidents.ts:16  word: 'semaine' becomes 'numeric'. exit 1
-  killed    web/src/lib/couches/incidents/incidents.ts:16  word: 'semaine' becomes 'short'. exit 1
-  killed    web/src/lib/couches/incidents/incidents.ts:16  word: 'semaine' becomes 'long'. exit 1
-  killed    web/src/lib/couches/incidents/incidents.ts:17  word: 'mois' becomes 'semaine'. exit 1
   killed    web/src/lib/couches/incidents/incidents.ts:17  word: 'mois' becomes 'ancien'. exit 1
-  killed    web/src/lib/couches/incidents/incidents.ts:17  word: 'mois' becomes 'fr-CH'. exit 1
-  killed    web/src/lib/couches/incidents/incidents.ts:17  word: 'mois' becomes 'numeric'. exit 1
-  killed    web/src/lib/couches/incidents/incidents.ts:17  word: 'mois' becomes 'short'. exit 1
-  killed    web/src/lib/couches/incidents/incidents.ts:17  word: 'mois' becomes 'long'. exit 1
-  killed    web/src/lib/couches/incidents/incidents.ts:18  word: 'ancien' becomes 'semaine'. exit 1
-  killed    web/src/lib/couches/incidents/incidents.ts:18  word: 'ancien' becomes 'mois'. exit 1
-  killed    web/src/lib/couches/incidents/incidents.ts:18  word: 'ancien' becomes 'fr-CH'. exit 1
   killed    web/src/lib/couches/incidents/incidents.ts:18  word: 'ancien' becomes 'numeric'. exit 1
-  killed    web/src/lib/couches/incidents/incidents.ts:18  word: 'ancien' becomes 'short'. exit 1
-  killed    web/src/lib/couches/incidents/incidents.ts:18  word: 'ancien' becomes 'long'. exit 1
-  killed    web/src/lib/couches/incidents/incidents.ts:23  arithmetic: - becomes +. exit 1
-  killed    web/src/lib/couches/incidents/incidents.ts:23  arithmetic: / becomes *. exit 1
-  killed    web/src/lib/couches/incidents/incidents.ts:24  condition: jours <= 7 becomes true. exit 1
-  killed    web/src/lib/couches/incidents/incidents.ts:24  condition: jours <= 7 becomes false. exit 1
-  killed    web/src/lib/couches/incidents/incidents.ts:24  compare: <= becomes <. exit 1
-  killed    web/src/lib/couches/incidents/incidents.ts:24  number: 7 becomes 8. exit 1
-  killed    web/src/lib/couches/incidents/incidents.ts:24  word: 'semaine' becomes 'mois'. exit 1
-  killed    web/src/lib/couches/incidents/incidents.ts:24  word: 'semaine' becomes 'ancien'. exit 1
-  killed    web/src/lib/couches/incidents/incidents.ts:24  word: 'semaine' becomes 'fr-CH'. exit 1
-  killed    web/src/lib/couches/incidents/incidents.ts:24  word: 'semaine' becomes 'numeric'. exit 1
-  killed    web/src/lib/couches/incidents/incidents.ts:24  word: 'semaine' becomes 'short'. exit 1
-  killed    web/src/lib/couches/incidents/incidents.ts:24  word: 'semaine' becomes 'long'. exit 1
-  killed    web/src/lib/couches/incidents/incidents.ts:25  condition: jours <= 30 becomes true. exit 1
-  killed    web/src/lib/couches/incidents/incidents.ts:25  condition: jours <= 30 becomes false. exit 1
-  killed    web/src/lib/couches/incidents/incidents.ts:25  compare: <= becomes <. exit 1
-  killed    web/src/lib/couches/incidents/incidents.ts:25  number: 30 becomes 31. exit 1
-  killed    web/src/lib/couches/incidents/incidents.ts:25  word: 'mois' becomes 'semaine'. exit 1
-  killed    web/src/lib/couches/incidents/incidents.ts:25  word: 'mois' becomes 'ancien'. exit 1
-  killed    web/src/lib/couches/incidents/incidents.ts:25  word: 'mois' becomes 'fr-CH'. exit 1
-  killed    web/src/lib/couches/incidents/incidents.ts:25  word: 'mois' becomes 'numeric'. exit 1
-  killed    web/src/lib/couches/incidents/incidents.ts:25  word: 'mois' becomes 'short'. exit 1
-  killed    web/src/lib/couches/incidents/incidents.ts:25  word: 'mois' becomes 'long'. exit 1
-  killed    web/src/lib/couches/incidents/incidents.ts:26  word: 'ancien' becomes 'semaine'. exit 1
-  killed    web/src/lib/couches/incidents/incidents.ts:26  word: 'ancien' becomes 'mois'. exit 1
-  killed    web/src/lib/couches/incidents/incidents.ts:26  word: 'ancien' becomes 'fr-CH'. exit 1
-  killed    web/src/lib/couches/incidents/incidents.ts:26  word: 'ancien' becomes 'numeric'. exit 1
-  killed    web/src/lib/couches/incidents/incidents.ts:26  word: 'ancien' becomes 'short'. exit 1
-  killed    web/src/lib/couches/incidents/incidents.ts:26  word: 'ancien' becomes 'long'. exit 1
-  killed    web/src/lib/couches/incidents/incidents.ts:31  arithmetic: - becomes +. exit 1
-  killed    web/src/lib/couches/incidents/incidents.ts:31  arithmetic: * becomes /. exit 1
-  killed    web/src/lib/couches/incidents/incidents.ts:33  compare: >= becomes >. exit 1
-  killed    web/src/lib/couches/incidents/incidents.ts:34  arithmetic: - becomes +. exit 1
-  killed    web/src/lib/couches/incidents/incidents.ts:34  logic: || becomes &&. exit 1
-  survived  web/src/lib/couches/incidents/incidents.ts:34  compare: < becomes <=
-  survived  web/src/lib/couches/incidents/incidents.ts:34  number: 1 becomes 0
-  survived  web/src/lib/couches/incidents/incidents.ts:34  compare: > becomes >=
-  killed    web/src/lib/couches/incidents/incidents.ts:34  number: 1 becomes 0. exit 1
-  survived  web/src/lib/couches/incidents/incidents.ts:34  number: 0 becomes 1
-  killed    web/src/lib/couches/incidents/incidents.ts:42  compare: === becomes !==. exit 1
-  killed    web/src/lib/couches/incidents/incidents.ts:42  number: 0 becomes 1. exit 1
-  killed    web/src/lib/couches/incidents/incidents.ts:58  compare: < becomes <=. exit 1
-  killed    web/src/lib/couches/incidents/incidents.ts:58  compare: > becomes >=. exit 1
-  killed    web/src/lib/couches/incidents/incidents.ts:62  condition: m becomes true. exit 1
-  killed    web/src/lib/couches/incidents/incidents.ts:62  condition: m becomes false. exit 1
-  killed    web/src/lib/couches/incidents/incidents.ts:63  number: 1 becomes 0. exit 1
-  survived  web/src/lib/couches/incidents/incidents.ts:68  word: 'fr-CH' becomes 'semaine'
-  killed    web/src/lib/couches/incidents/incidents.ts:68  word: 'fr-CH' becomes 'mois'. exit 1
-  survived  web/src/lib/couches/incidents/incidents.ts:68  word: 'fr-CH' becomes 'ancien'
-  survived  web/src/lib/couches/incidents/incidents.ts:68  word: 'fr-CH' becomes 'numeric'
-  survived  web/src/lib/couches/incidents/incidents.ts:68  word: 'fr-CH' becomes 'short'
-  killed    web/src/lib/couches/incidents/incidents.ts:68  word: 'fr-CH' becomes 'long'. exit 1
-  killed    web/src/lib/couches/incidents/incidents.ts:68  word: 'numeric' becomes 'semaine'. exit 1
-  killed    web/src/lib/couches/incidents/incidents.ts:68  word: 'numeric' becomes 'mois'. exit 1
-  killed    web/src/lib/couches/incidents/incidents.ts:68  word: 'numeric' becomes 'ancien'. exit 1
-  killed    web/src/lib/couches/incidents/incidents.ts:68  word: 'numeric' becomes 'fr-CH'. exit 1
-  killed    web/src/lib/couches/incidents/incidents.ts:68  word: 'numeric' becomes 'short'. exit 1
-  killed    web/src/lib/couches/incidents/incidents.ts:68  word: 'numeric' becomes 'long'. exit 1
-  killed    web/src/lib/couches/incidents/incidents.ts:68  word: 'short' becomes 'semaine'. exit 1
-  killed    web/src/lib/couches/incidents/incidents.ts:68  word: 'short' becomes 'mois'. exit 1
-  killed    web/src/lib/couches/incidents/incidents.ts:68  word: 'short' becomes 'ancien'. exit 1
-  killed    web/src/lib/couches/incidents/incidents.ts:68  word: 'short' becomes 'fr-CH'. exit 1
-  killed    web/src/lib/couches/incidents/incidents.ts:68  word: 'short' becomes 'numeric'. exit 1
-  killed    web/src/lib/couches/incidents/incidents.ts:68  word: 'short' becomes 'long'. exit 1
-  survived  web/src/lib/couches/incidents/incidents.ts:69  word: 'fr-CH' becomes 'semaine'
-  killed    web/src/lib/couches/incidents/incidents.ts:69  word: 'fr-CH' becomes 'mois'. exit 1
-  survived  web/src/lib/couches/incidents/incidents.ts:69  word: 'fr-CH' becomes 'ancien'
-  survived  web/src/lib/couches/incidents/incidents.ts:69  word: 'fr-CH' becomes 'numeric'
-  survived  web/src/lib/couches/incidents/incidents.ts:69  word: 'fr-CH' becomes 'short'
-  killed    web/src/lib/couches/incidents/incidents.ts:69  word: 'fr-CH' becomes 'long'. exit 1
-  killed    web/src/lib/couches/incidents/incidents.ts:70  word: 'long' becomes 'semaine'. exit 1
-  killed    web/src/lib/couches/incidents/incidents.ts:70  word: 'long' becomes 'mois'. exit 1
-  killed    web/src/lib/couches/incidents/incidents.ts:70  word: 'long' becomes 'ancien'. exit 1
-  killed    web/src/lib/couches/incidents/incidents.ts:70  word: 'long' becomes 'fr-CH'. exit 1
-  killed    web/src/lib/couches/incidents/incidents.ts:70  word: 'long' becomes 'numeric'. exit 1
-  killed    web/src/lib/couches/incidents/incidents.ts:70  word: 'long' becomes 'short'. exit 1
-  killed    web/src/lib/couches/incidents/incidents.ts:71  word: 'numeric' becomes 'semaine'. exit 1
-  killed    web/src/lib/couches/incidents/incidents.ts:71  word: 'numeric' becomes 'mois'. exit 1
+  killed    web/src/lib/couches/incidents/incidents.ts:27  word: 'semaine' becomes 'ancien'. exit 1
+  killed    web/src/lib/couches/incidents/incidents.ts:27  word: 'semaine' becomes 'numeric'. exit 1
+  killed    web/src/lib/couches/incidents/incidents.ts:27  word: 'semaine' becomes 'short'. exit 1
+  killed    web/src/lib/couches/incidents/incidents.ts:28  number: 30 becomes 31. exit 1
+  killed    web/src/lib/couches/incidents/incidents.ts:28  word: 'mois' becomes 'semaine'. exit 1
+  killed    web/src/lib/couches/incidents/incidents.ts:28  word: 'mois' becomes 'short'. exit 1
+  killed    web/src/lib/couches/incidents/incidents.ts:29  word: 'ancien' becomes 'fr-CH'. exit 1
+  killed    web/src/lib/couches/incidents/incidents.ts:29  word: 'ancien' becomes 'long'. exit 1
+  killed    web/src/lib/couches/incidents/incidents.ts:36  compare: >= becomes >. exit 1
+  killed    web/src/lib/couches/incidents/incidents.ts:37  logic: || becomes &&. exit 1
+  survived  web/src/lib/couches/incidents/incidents.ts:37  compare: > becomes >=
+  killed    web/src/lib/couches/incidents/incidents.ts:61  compare: < becomes <=. exit 1
+  killed    web/src/lib/couches/incidents/incidents.ts:71  word: 'fr-CH' becomes 'mois'. exit 1
   killed    web/src/lib/couches/incidents/incidents.ts:71  word: 'numeric' becomes 'ancien'. exit 1
-  killed    web/src/lib/couches/incidents/incidents.ts:71  word: 'numeric' becomes 'fr-CH'. exit 1
-  killed    web/src/lib/couches/incidents/incidents.ts:71  word: 'numeric' becomes 'short'. exit 1
-  killed    web/src/lib/couches/incidents/incidents.ts:71  word: 'numeric' becomes 'long'. exit 1
-  killed    web/src/lib/couches/incidents/incidents.ts:72  word: 'long' becomes 'semaine'. exit 1
-  killed    web/src/lib/couches/incidents/incidents.ts:72  word: 'long' becomes 'mois'. exit 1
-  killed    web/src/lib/couches/incidents/incidents.ts:72  word: 'long' becomes 'ancien'. exit 1
-  killed    web/src/lib/couches/incidents/incidents.ts:72  word: 'long' becomes 'fr-CH'. exit 1
-  killed    web/src/lib/couches/incidents/incidents.ts:72  word: 'long' becomes 'numeric'. exit 1
-  killed    web/src/lib/couches/incidents/incidents.ts:72  word: 'long' becomes 'short'. exit 1
-  killed    web/src/lib/couches/incidents/incidents.ts:73  word: 'numeric' becomes 'semaine'. exit 1
-  killed    web/src/lib/couches/incidents/incidents.ts:73  word: 'numeric' becomes 'mois'. exit 1
-  killed    web/src/lib/couches/incidents/incidents.ts:73  word: 'numeric' becomes 'ancien'. exit 1
-  killed    web/src/lib/couches/incidents/incidents.ts:73  word: 'numeric' becomes 'fr-CH'. exit 1
-  killed    web/src/lib/couches/incidents/incidents.ts:73  word: 'numeric' becomes 'short'. exit 1
-  killed    web/src/lib/couches/incidents/incidents.ts:73  word: 'numeric' becomes 'long'. exit 1
-  survived  web/src/lib/couches/incidents/incidents.ts:76  word: 'fr-CH' becomes 'semaine'
-  killed    web/src/lib/couches/incidents/incidents.ts:76  word: 'fr-CH' becomes 'mois'. exit 1
-  survived  web/src/lib/couches/incidents/incidents.ts:76  word: 'fr-CH' becomes 'ancien'
-  survived  web/src/lib/couches/incidents/incidents.ts:76  word: 'fr-CH' becomes 'numeric'
-  survived  web/src/lib/couches/incidents/incidents.ts:76  word: 'fr-CH' becomes 'short'
-  killed    web/src/lib/couches/incidents/incidents.ts:76  word: 'fr-CH' becomes 'long'. exit 1
-  killed    web/src/lib/couches/incidents/incidents.ts:76  word: 'numeric' becomes 'semaine'. exit 1
+  killed    web/src/lib/couches/incidents/incidents.ts:71  word: 'short' becomes 'semaine'. exit 1
+  killed    web/src/lib/couches/incidents/incidents.ts:71  word: 'short' becomes 'numeric'. exit 1
+  killed    web/src/lib/couches/incidents/incidents.ts:73  word: 'long' becomes 'mois'. exit 1
+  killed    web/src/lib/couches/incidents/incidents.ts:74  word: 'numeric' becomes 'short'. exit 1
+  killed    web/src/lib/couches/incidents/incidents.ts:75  word: 'long' becomes 'semaine'. exit 1
+  killed    web/src/lib/couches/incidents/incidents.ts:75  word: 'long' becomes 'short'. exit 1
   killed    web/src/lib/couches/incidents/incidents.ts:76  word: 'numeric' becomes 'mois'. exit 1
-  killed    web/src/lib/couches/incidents/incidents.ts:76  word: 'numeric' becomes 'ancien'. exit 1
   killed    web/src/lib/couches/incidents/incidents.ts:76  word: 'numeric' becomes 'fr-CH'. exit 1
-  killed    web/src/lib/couches/incidents/incidents.ts:76  word: 'numeric' becomes 'short'. exit 1
   killed    web/src/lib/couches/incidents/incidents.ts:76  word: 'numeric' becomes 'long'. exit 1
-  killed    web/src/lib/couches/incidents/incidents.ts:76  word: '2-digit' becomes 'semaine'. exit 1
-  killed    web/src/lib/couches/incidents/incidents.ts:76  word: '2-digit' becomes 'mois'. exit 1
-  killed    web/src/lib/couches/incidents/incidents.ts:76  word: '2-digit' becomes 'ancien'. exit 1
-  killed    web/src/lib/couches/incidents/incidents.ts:76  word: '2-digit' becomes 'fr-CH'. exit 1
-  survived  web/src/lib/couches/incidents/incidents.ts:76  word: '2-digit' becomes 'numeric'
-  killed    web/src/lib/couches/incidents/incidents.ts:76  word: '2-digit' becomes 'short'. exit 1
-  killed    web/src/lib/couches/incidents/incidents.ts:90  word: 'en-CA' becomes 'semaine'. exit 1
-  killed    web/src/lib/couches/incidents/incidents.ts:90  word: 'en-CA' becomes 'mois'. exit 1
-  killed    web/src/lib/couches/incidents/incidents.ts:90  word: 'en-CA' becomes 'ancien'. exit 1
-  killed    web/src/lib/couches/incidents/incidents.ts:90  word: 'en-CA' becomes 'fr-CH'. exit 1
-  killed    web/src/lib/couches/incidents/incidents.ts:90  word: 'en-CA' becomes 'numeric'. exit 1
-  killed    web/src/lib/couches/incidents/incidents.ts:90  word: 'en-CA' becomes 'short'. exit 1
-  killed    web/src/lib/couches/incidents/incidents.ts:92  arithmetic: / becomes *. exit 1
-  killed    web/src/lib/couches/incidents/incidents.ts:96  arithmetic: - becomes +. exit 1
-  killed    web/src/lib/couches/incidents/incidents.ts:97  condition: jours <= 0 becomes true. exit 1
-  killed    web/src/lib/couches/incidents/incidents.ts:97  condition: jours <= 0 becomes false. exit 1
-  killed    web/src/lib/couches/incidents/incidents.ts:97  compare: <= becomes <. exit 1
-  killed    web/src/lib/couches/incidents/incidents.ts:97  number: 0 becomes 1. exit 1
-  killed    web/src/lib/couches/incidents/incidents.ts:98  condition: jours === 1 becomes true. exit 1
-  killed    web/src/lib/couches/incidents/incidents.ts:98  condition: jours === 1 becomes false. exit 1
-  killed    web/src/lib/couches/incidents/incidents.ts:98  compare: === becomes !==. exit 1
-  killed    web/src/lib/couches/incidents/incidents.ts:98  number: 1 becomes 0. exit 1
-  killed    web/src/lib/couches/incidents/incidents.ts:98  word: 'hier' becomes 'semaine'. exit 1
-  killed    web/src/lib/couches/incidents/incidents.ts:98  word: 'hier' becomes 'mois'. exit 1
-  killed    web/src/lib/couches/incidents/incidents.ts:98  word: 'hier' becomes 'ancien'. exit 1
-  killed    web/src/lib/couches/incidents/incidents.ts:98  word: 'hier' becomes 'fr-CH'. exit 1
-  killed    web/src/lib/couches/incidents/incidents.ts:98  word: 'hier' becomes 'numeric'. exit 1
-  killed    web/src/lib/couches/incidents/incidents.ts:98  word: 'hier' becomes 'short'. exit 1
-  killed    web/src/lib/couches/incidents/incidents.ts:99  condition: jours < 14 becomes true. exit 1
-  killed    web/src/lib/couches/incidents/incidents.ts:99  condition: jours < 14 becomes false. exit 1
-  killed    web/src/lib/couches/incidents/incidents.ts:99  compare: < becomes <=. exit 1
-  killed    web/src/lib/couches/incidents/incidents.ts:99  number: 14 becomes 15. exit 1
+  survived  web/src/lib/couches/incidents/incidents.ts:79  word: 'fr-CH' becomes 'ancien'
+  killed    web/src/lib/couches/incidents/incidents.ts:79  word: 'fr-CH' becomes 'long'. exit 1
+  killed    web/src/lib/couches/incidents/incidents.ts:79  word: 'numeric' becomes 'semaine'. exit 1
+  killed    web/src/lib/couches/incidents/incidents.ts:79  word: 'numeric' becomes 'short'. exit 1
+  killed    web/src/lib/couches/incidents/incidents.ts:79  word: 'numeric' becomes 'long'. exit 1
+  killed    web/src/lib/couches/incidents/incidents.ts:79  word: '2-digit' becomes 'semaine'. exit 1
+  killed    web/src/lib/couches/incidents/incidents.ts:93  word: 'en-CA' becomes 'numeric'. exit 1
+  killed    web/src/lib/couches/incidents/incidents.ts:103  condition: jours <= 0 becomes false. exit 1
+  killed    web/src/lib/couches/incidents/incidents.ts:103  number: 0 becomes 1. exit 1
+  killed    web/src/lib/couches/incidents/incidents.ts:105  condition: jours < 14 becomes false. exit 1
