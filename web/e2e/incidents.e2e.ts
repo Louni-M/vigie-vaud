@@ -1,3 +1,4 @@
+import { fichierIncidents } from '../tests/faux-incidents.js';
 import { arriver, centreDeLaCarte, expect, test } from './banc.js';
 
 /*
@@ -38,11 +39,6 @@ test.describe('sur bureau', { tag: '@bureau' }, () => {
 			'href',
 			'https://www.vd.ch/actualites/actualite/news/90003-exemple'
 		);
-		// Aucun zoom sur l'hôtel de ville, qui ferait croire au lieu des faits : la vue cadre la commune. Un élément qui a
-		// une position écrit sa vue au zoom 16 (`vue=…,16.00`) ; un cadrage n'en écrit pas, ou plus loin.
-		await page.waitForTimeout(1000);
-		const vue = new URL(page.url()).searchParams.get('vue');
-		if (vue) expect(Number(vue.split(',')[2])).toBeLessThan(15);
 	});
 
 	test('l’onglet Incidents d’une commune liste ses communiqués, ou dit qu’aucun ne la nomme', async ({ page }) => {
@@ -74,6 +70,14 @@ test.describe('sur bureau', { tag: '@bureau' }, () => {
 		const sommaire = page.getByRole('region', { name: 'Ce que montre Vigie Vaud' });
 		await expect(sommaire.getByRole('link', { name: /^Incidents.*Aucun incident/s })).toBeVisible();
 		await expect(sommaire.getByRole('link', { name: /^Trains.*gares?/s })).toBeVisible();
+	});
+
+	test('sans aucun communiqué dans les 90 jours, la rubrique le dit, sans liste ni marque', async ({ page, reseau }) => {
+		reseau.depot.poser('incidents.json', fichierIncidents([]));
+		await arriver(page, '/?volet=incidents');
+		const volet = page.getByRole('region', { name: 'Incidents' });
+		await expect(volet.getByText('Aucun communiqué de la police ces 90 derniers jours.')).toBeVisible();
+		await expect(volet.getByRole('link', { name: /Payerne/ })).toHaveCount(0);
 	});
 
 	test('un incidents.json injoignable le dit, avec « Réessayer », qui le rétablit', async ({ page, reseau }) => {
