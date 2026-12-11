@@ -73,7 +73,7 @@ _DISPARITION_TITRE = re.compile(
     r"|fugues?|fugueu(?:r|se)s?|manquante?s?|portee?s? manquante?s?|avez-vous vu|qui a vu|sans nouvelles"
     r"|(?:plus )?donne de (?:ses )?nouvelles|pas rentree?s?|introuvables?|pas regagne|inquietude pour"
     r"|quitte (?:son|sa|le|la) (?:domicile|foyer|etablissement|ems|institution|famille|maison)"
-    r"|vue?s? pour la derniere fois|est rentree? (?:chez|a son|au)"
+    r"|vue?s? pour la derniere fois|est rentree? (?:chez|a son|au)|pas ete revue?s?|regagne (?:son|sa) (?:domicile|foyer)"
     r")\b"
 )
 # Une personne retrouvée ou recherchée (« Un adolescent recherché », « L'enfant a été retrouvé ») : un avis, ou sa
@@ -95,6 +95,9 @@ def _personne_trouvee(e: str) -> re.Pattern[str]:
 
 
 _PERSONNE_TROUVEE = _personne_trouvee("é")
+# Un corps retrouvé (« Homme sans vie retrouvé dans la Thièle », « la personne a été retrouvée, décédée ») est un
+# communiqué ordinaire, où que soient ces mots : seul un avis par ses mots ou par son lien l'écarte alors.
+_SANS_VIE = re.compile(r"\b(?:sans vie|decedee?s?|morte?s?)\b")
 _PERSONNE_TROUVEE_PLIEE = _personne_trouvee("e")
 
 # Les mots à majuscule qu'un titre de la police peut avoir sans nommer personne (pliés, en minuscules, sans
@@ -161,6 +164,9 @@ VOCABULAIRE = frozenset(
     orage orages tempete tempetes neige verglas grele vent vents canicule secheresse foudre seisme
     ukraine israel europe depart attouchement attouchements deploiement apprehension diablement safe ride club clubs
     gymnase gymnases ii iii iv vi vii viii ix xi xii usage ouverture
+    vision amendes coup sequestre sequestres sequestration decouverte decouvertes receleur receleurs zadiste zadistes
+    ancien ancienne battoir penitencier ivresse tir tirs glissement rodeo rodeos enlevement ensemble chalet chalets
+    liberez degivrez covid casino affaire troubles durant restaurant aviation civile fait microsoft
         """.split()  # noqa: SIM905 (une liste de mots se relit mieux en texte)
 )
 # Les localités vaudoises qui ne sont pas des communes, et les lieux voisins (pliés, en minuscules, sans apostrophe,
@@ -181,6 +187,7 @@ LIEUX = frozenset(
     saint-maurice st-maurice yvonand-plage annemasse thonon evian pontarlier vallorbe-gare
     pays pays-denhaut pays-d-enhaut lacs ormonts ormont-dessous dormonts-dessous
     swisscom servette romandie palezieux-village burier oex bois-mermet ormonts-dessous saint-legier st-legier
+    croisee bochuz chauderon joux terre-sainte montagny-sur-yverdon france italie pays-bas afghanistan
     """.split()  # noqa: SIM905 (une liste de mots se relit mieux en texte)
 )
 # Les noms de plusieurs mots qui ne nomment personne (« Fête des Vignerons », « Vallée de Joux ») : masqués avant la
@@ -292,12 +299,15 @@ def est_avis_de_disparition(titre: str, lien: str) -> bool:
     (`_PERSONNE_TROUVEE`)."""
     if _DISPARITION_LIEN.search(lien.lower()) or _DISPARITION_TITRE.search(plier(titre).lower()):
         return True
+    m = _LIEN.match(lien)
+    fin = m.group(1).replace("-", " ") if m else ""
+    if _SANS_VIE.search(plier(titre).lower()) or _SANS_VIE.search(fin):
+        return False
     if titre.isupper() and _PERSONNE_TROUVEE_PLIEE.search(plier(titre).lower()):
         return True
     if not titre.isupper() and _PERSONNE_TROUVEE.search(titre.lower()):
         return True
-    m = _LIEN.match(lien)
-    return m is not None and _PERSONNE_TROUVEE_PLIEE.search(m.group(1).replace("-", " ")) is not None
+    return _PERSONNE_TROUVEE_PLIEE.search(fin) is not None
 
 
 def _variantes(nom: str) -> set[str]:
@@ -412,33 +422,65 @@ def nom_probable(titre: str) -> bool:
     un prénom, un nom de famille, une initiale (« J. »), un nom en capitales (« DUPONT »), mais aussi un lieu ou une
     marque que la liste n'a pas. La règle est fermée : dans le doute, le communiqué est retenu, compté comme non
     repris, et la propriétaire le reprend par son `guid` (`corrections.json`, `reprendre`) après l'avoir lu. Vrai
-    aussi pour une commune qui sert de nom (`_commune_pour_un_nom`). Passent : un nom qui est aussi une commune ou un
+    aussi pour un mot connu qui sert de nom (`_sert_de_nom`, un âge après un nom). Passent : un nom qui est aussi une commune ou un
     mot de la liste, ailleurs qu'à ces places (« Hommage à Petit »), et un nom écrit sans majuscule."""
     communes = _communes_pliees()
     texte = sans_entites(_INVISIBLES.sub("", titre))
     jetons = list(_MOT.finditer(texte))
     if not all(_mot_connu(j.group(), communes) for j in jetons):
         return True
+    if any(_nom(j.group()) and _lieu(j.group(), communes) and _AGE.match(texte, j.end()) for j in jetons):
+        return True
     # Deux mots séparés par une espace seule : « Villeneuve – Roche » ou « Essert-Pittet/Vallorbe » sont un trajet.
     return any(
-        not texte[a.end() : b.start()].strip() and _commune_pour_un_nom(a.group(), b.group(), communes)
+        not texte[a.end() : b.start()].strip()
+        and _sert_de_nom(a.group(), b.group(), communes, premier=_ouvre_une_phrase(texte, a.start()))
         for a, b in itertools.pairwise(jetons)
     )
+
+
+def _ouvre_une_phrase(texte: str, debut: int) -> bool:
+    """Vrai pour un mot qui ouvre le titre ou une phrase (« … à Yverdon. Suspect appréhendé ») : sa majuscule n'en
+    fait pas un nom."""
+    avant = texte[:debut].rstrip()
+    return not avant or avant[-1] in ".!?:–—-«\""
 
 
 # Ce qu'on dit d'une personne, juste après son nom (« Forel interpellé à Bex »), plié.
 _SUR_UNE_PERSONNE = re.compile(
     r"^(?:interpellee?s?|arretee?s?|blessee?s?|retrouvee?s?|condamnee?s?|decedee?s?|tuee?s?|agressee?s?"
-    r"|apprehendee?s?|inculpee?s?|accusee?s?|prevenue?s?|recherchee?s?|disparue?s?|mort|morte)$"
+    r"|apprehendee?s?|inculpee?s?|accusee?s?|prevenue?s?|recherchee?s?|disparue?s?|mort|morte"
+    r"|honoree?s?|decoree?s?|recue?s?|nommee?s?|promue?s?|elue?s?)$"
 )
+# Un grade ou une fonction, juste avant un nom (« le gendarme Forclaz », « l'adjudant Bellerive »), plié.
+_GRADE = re.compile(
+    r"^(?:gendarmes?|agente?s?|appointee?s?|caporale?s?|sergente?s?|adjudante?s?|brigadiere?s?|lieutenante?s?"
+    r"|capitaines?|majors?|colonels?|commandante?s?|inspecteur|inspectrice|commissaires?|procureure?s?|juges?"
+    r"|presidente?s?|syndique?s?|municipale?s?|docteure?s?|directeur|directrice|chef|cheffe|madame|monsieur)$"
+)
+# Un âge mis après un nom, entre virgules ou en fin de titre : « Glion Chailly, 82 ans, … » (pas « Morges, 10 ans de
+# prévention »).
+_AGE = re.compile(r"\s*,\s*\d{1,3}\s*ans\s*(?:,|$)")
 
 
-def _commune_pour_un_nom(a: str, b: str, communes: frozenset[str]) -> bool:
-    """Vrai quand une commune à majuscule sert de nom de personne : deux communes côte à côte (« Constantine
-    Roche ») ou une commune juste avant ce qu'on dit d'une personne (« Forel interpellé »)."""
-    if not _nom(a) or _plie(a) not in communes:
+def _lieu(mot: str, communes: frozenset[str]) -> bool:
+    """Une commune ou un lieu de `LIEUX`, souvent aussi un nom de famille du canton (« Forel », « Auberson »)."""
+    return _plie(mot) in communes or _plie(mot) in LIEUX
+
+
+def _sert_de_nom(a: str, b: str, communes: frozenset[str], *, premier: bool) -> bool:
+    """Vrai quand un mot connu sert de nom de personne : deux communes ou lieux côte à côte (« Constantine
+    Roche »), une commune, un lieu, ou un mot des listes qui n'ouvre pas le titre, juste avant ce qu'on dit d'une
+    personne (« Forel interpellé », « Auberson interpellé », « Morat condamné ») ; un mot à majuscule juste après un
+    grade (« le gendarme Forclaz »)."""
+    if _nom(b) and _GRADE.match(_plie(_ELISION.sub("", a))):
+        return True
+    if not _nom(a):
         return False
-    return (_nom(b) and _plie(b) in communes) or _SUR_UNE_PERSONNE.match(_plie(b)) is not None
+    lieu = _lieu(a, communes)
+    if lieu and _nom(b) and _lieu(b, communes):
+        return True
+    return (lieu or not premier) and _SUR_UNE_PERSONNE.match(_plie(b)) is not None
 
 
 def _mots(texte: str) -> set[str]:

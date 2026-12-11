@@ -303,8 +303,10 @@
 					autrement peut passer. Ils restent sur vd.ch, où la police les retire quand la personne est retrouvée. Un
 					communiqué dont le titre a un mot à majuscule que le site ne connaît pas, nom ou lieu, n’est pas repris non
 					plus, même quand ce n’est pas un nom (un lieu-dit, une salle, une marque)&nbsp;: la règle préfère perdre un
-					communiqué que publier un nom. Elle ne voit pas un nom écrit sans majuscule, ni un nom de famille qui est
-					aussi celui d’une commune, hors des places où il sert de nom («&nbsp;Forel interpellé&nbsp;» est retenu).
+					communiqué que publier un nom. Sur des titres anciens qu’elle n’avait jamais lus, elle en retient entre un
+					sur douze (2026) et un sur quatre (2020 et 2021). Elle ne voit pas un nom écrit sans majuscule, ni un nom de famille
+					qui est aussi celui d’une commune ou d’un lieu, hors des places où il sert de nom («&nbsp;Forel
+					interpellé&nbsp;», «&nbsp;le gendarme Forclaz&nbsp;» sont retenus).
 					La liste des Incidents dit combien de communiqués récents ne sont pas repris.
 				</p>
 			</section>

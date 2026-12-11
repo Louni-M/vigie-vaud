@@ -24,17 +24,20 @@ Incidents ; la rubrique liste à part ceux qui ne nomment aucune commune.
   Diablerets », « L'Etivaz », « Savatan »), une entité de `ENTITES` (« Fête des Vignerons »), un mot ou un sigle de
   `VOCABULAIRE` (mots outils, mots du métier, sigles connus comme « CFF »), en capitales ou non, après son élision,
   ou un mot à tirets dont chaque partie est connue. Les listes sont écrites à la main, sans aucun prénom, et
-  nourries de l'archive publique de vd.ch (600 titres, décembre 2022 à décembre 2026). Une initiale n'est jamais
+  nourries de l'archive publique de vd.ch (840 titres, juillet 2021 à décembre 2026). Une initiale n'est jamais
   connue. Tout le reste retient le communiqué : un prénom, un nom, en capitales ou non, après un grade ou seul, mais
-  aussi un lieu ou une marque que les listes n'ont pas. Une commune qui sert de nom est aussi retenue : deux
-  communes séparées par une espace seule (« Constantine Roche »), ou une commune juste avant ce qu'on dit d'une
-  personne (« Forel interpellé »). Cette règle remplace une règle par motifs (deux mots à majuscule de suite, grades,
+  aussi un lieu ou une marque que les listes n'ont pas. Un mot connu qui sert de nom est aussi retenu : deux
+  communes ou lieux séparés par une espace seule (« Constantine Roche »), une commune ou un lieu juste avant ce qu'on
+  dit d'une personne ou un âge (« Forel interpellé », « Chailly, 82 ans, »), un mot des listes à cette place hors
+  d'un début de phrase (« Morat condamné »), un mot à majuscule après un grade (« le gendarme Forclaz »). Cette règle remplace une règle par motifs (deux mots à majuscule de suite, grades,
   âges), qui laissait passer chaque nouvelle tournure : l'erreur coûte désormais un communiqué, jamais un nom
   publié. Passent : un nom qui est aussi une commune ou un mot des listes, à une autre place (« Hommage à Petit »),
-  et un nom écrit sans majuscule. Mesure sur des titres que les listes n'avaient pas lus : écrites depuis l'archive
-  d'avant mars 2026, elles retenaient 18 communiqués ordinaires sur 106 de mars à décembre ; complétées jusqu'à
-  juillet, 4 sur 49 d'août à décembre. Un test garde la cible : au plus un communiqué ordinaire sur dix retenu, sur
-  les 570 titres ordinaires de l'archive (`pipeline/tests/echantillon-polcant/archive-titres.tsv`, ni avis ni nom).
+  et un nom écrit sans majuscule. Mesures sur des titres que les listes n'avaient pas lus, communiqués ordinaires
+  retenus : 4 sur 49 d'août à décembre 2026 ; 19 sur 114 d'avril à décembre 2022 (relevé du juge, tour 7) ; 28 sur
+  120 de novembre 2020 à juillet 2021, après les ajouts du tour 7. Plus le titre est ancien, plus il en retient : la
+  police change ses mots. Un test de non-régression tient les titres déjà lus : au plus un sur dix retenu, sur les
+  793 titres ordinaires de l'archive (`pipeline/tests/echantillon-polcant/archive-titres.tsv`, ni avis ni nom) ; il
+  ne mesure pas un titre jamais lu.
   Sur les 30 communiqués du 11 décembre 2026, la règle n'en retient aucun en plus de l'avis de disparition. Un test
   tire 400 titres de mots connus avec un mot inconnu placé n'importe où : aucun n'est écrit.
 - **La propriétaire reprend un communiqué retenu, par son `guid`.** Une entrée de `corrections.json` à la clé
@@ -57,9 +60,12 @@ Incidents ; la rubrique liste à part ceux qui ne nomment aucune commune.
   ou le titre lu plié (disparition, disparu·e·s, avis de recherche, personne recherchée, recherche de personne,
   fugue, fugueur·se, manquant·e, porté·e manquant·e, avez-vous vu, qui a vu, sans nouvelles, (plus) donné de
   nouvelles, pas rentré·e, introuvable) et les tournures d'un départ ou d'un retour (a quitté son domicile, son
-  foyer ou son établissement, n'a pas regagné, vu·e pour la dernière fois, inquiétude pour, est rentré·e chez…) ;
+  foyer ou son établissement, n'a pas regagné, a regagné son domicile, n'a pas été revu·e, vu·e pour la dernière
+  fois, inquiétude pour, est rentré·e chez…) ;
   une personne (adolescent·e, enfant, homme, femme, septuagénaire…) « retrouvée » ou « recherchée », au participe
-  (« La police recherche des témoins » n'en est pas un), sauf retrouvée sans vie. Un avis qui nomme quelqu'un est
+  (« La police recherche des témoins » n'en est pas un), sauf quand le titre ou son lien dit un corps (sans vie,
+  décédé·e, mort·e, où que soient ces mots : « Homme sans vie retrouvé dans la Thièle ») : c'est un communiqué
+  ordinaire, que la règle des noms lit ensuite. Un avis qui nomme quelqu'un est
   aussi retenu par la règle des noms. Le flux du 11 décembre 2026 en avait un, titré « APPEL A TEMOIN » et reconnu par son lien. Un avis
   déjà présent dans le fichier en sort au passage suivant. Un appel à témoins d'accident reste un Incident. Limite
   connue, acceptée par la propriétaire le 11 décembre 2026 : un avis qui ne nomme personne et que ni son lien ni ses

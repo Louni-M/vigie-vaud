@@ -321,6 +321,17 @@ def test_un_mot_a_majuscule_inconnu_retient_le_communique(titre):
         "Police Riviera et Police cantonale : contrôle commun à Vevey",
         "Suisse Romande : coup de filet contre des cambrioleurs",
         "ACCIDENT DE LA CIRCULATION A PAYERNE",
+        # Tour 7 du juge, des corps retrouvés de l'archive de vd.ch : gardés, où que soient les mots.
+        "Homme sans vie retrouvé dans la Thièle à Yverdon-les-Bains",
+        "Une femme décédée retrouvée dans un incendie à Vevey",
+        "Corps sans vie d’un homme retrouvé à Roche",
+        "Accident de baignade à Montreux – la personne a été retrouvée, décédée",
+        # Une phrase qui s'ouvre, un mot en fin de phrase : pas des noms.
+        "Homme agressé par arme blanche à Yverdon-les-Bains. Suspect appréhendé",
+        "Vallorbe : quatrième suspect interpellé en France.",
+        "Décès d’une personne détenue au Pénitencier de Bochuz",
+        "Décès d’une personne détenue à la Prison de la Croisée",
+        "Prévention routière contre l’alcool au volant : « Vision troublée ? Amendes salées ! »",
     ],
 )
 def test_un_participe_seul_ou_une_personne_retrouvee_sans_vie_ne_sont_pas_des_avis(titre):
@@ -347,6 +358,19 @@ def test_un_participe_seul_ou_une_personne_retrouvee_sans_vie_ne_sont_pas_des_av
         "Forel interpellé à Bex",
         "Constantine Roche retrouvée à Rolle",
         "Accident à Bex : Constantine Roche à l'hôpital",  # deux communes côte à côte, sans rien d'autre
+        # Tour 7 du juge : un mot des listes qui sert de nom, après un grade, avant un âge.
+        "Auberson interpellé à Sainte-Croix",
+        "Le gendarme Forclaz honoré à Aigle",
+        "Décès de l'adjudant Bellerive",
+        "Morat condamné pour escroquerie à Nyon",
+        "Le président Morat reçu à Lausanne",
+        "Brent Sion arrêté à Lausanne",
+        "Mai Dole condamnée pour escroquerie",
+        "France interpellée à Bex",
+        "Accident à Bex : Glion Chailly, 82 ans, blessé",
+        "Accident à Bex : Chailly, 82 ans, blessé",
+        "Forclaz honoré à Aigle",
+        "Incendie à Bex, Durant blessé",  # un mot de la liste, pas en tête de phrase
         # Les limites des règles d'avant (tour 4) : fermées.
         "Villeneuve Jacques interpellé à Aigle",
         "Blonay Marie interpellée",
@@ -399,6 +423,11 @@ def test_la_proprietaire_reprend_un_communique_retenu_par_son_guid_jamais_un_avi
     [
         ("ADOLESCENTE RECHERCHEE A NYON", "https://www.vd.ch/actualites/actualite/news/1-appel"),
         ("APPEL A TEMOIN", "https://www.vd.ch/actualites/actualite/news/1-un-adolescent-recherche"),
+        # Un corps retrouvé reste un avis quand son lien ou ses mots le disent.
+        ("Homme retrouvé sans vie à Nyon", "https://www.vd.ch/actualites/actualite/news/1-disparition-inquietante"),
+        ("Disparition à Bex : la personne retrouvée sans vie", "https://www.vd.ch/actualites/actualite/news/1-appel"),
+        ("Avril, 14 ans, n'a pas été revue depuis lundi à Nyon", "https://www.vd.ch/actualites/actualite/news/1-appel"),
+        ("Glion Chailly, 82 ans, a regagné son domicile", "https://www.vd.ch/actualites/actualite/news/1-appel"),
     ],
 )
 def test_un_avis_sans_accents_titre_en_capitales_ou_lien_seul_est_reconnu(titre, lien):
@@ -731,10 +760,11 @@ ARCHIVE = Path(__file__).parent / "echantillon-polcant" / "archive-titres.tsv"
 
 
 def test_sur_l_archive_la_regle_des_noms_retient_au_plus_un_communique_ordinaire_sur_dix():
-    """Les titres ordinaires (ni avis, ni nom) de 60 pages de l'archive de vd.ch, décembre 2022 à décembre 2026, lus
-    le 11 décembre 2026. La liste a été écrite depuis les titres d'avant mars 2026, puis d'avant août ; mesurée sur
-    ceux qu'elle n'avait pas lus : 18 retenus sur 106 (mars à décembre), puis 4 sur 49 (août à décembre). Ce test
-    garde la cible du juge : au plus un communiqué ordinaire sur dix retenu."""
+    """Les titres ordinaires (ni avis, ni nom) de 84 pages de l'archive de vd.ch, juillet 2021 à décembre 2026, lus
+    le 11 décembre 2026. Les listes en ont été écrites : ce test garde ce qu'elles savent (au plus un communiqué
+    ordinaire sur dix retenu), il ne mesure pas un titre jamais lu. Mesuré sur des titres que les listes n'avaient pas
+    lus : 4 retenus sur 49 (août à décembre 2026), 19 sur 114 (avril à décembre 2022, tour 7 du juge), 28 sur 120
+    (novembre 2020 à juillet 2021, pages 85 à 96, jamais lues ni ajoutées ici)."""
     titres = [ligne.split("\t", 1)[1] for ligne in ARCHIVE.read_text(encoding="utf-8").splitlines() if ligne]
     assert len(titres) >= 500
     retenus = [t for t in titres if motif_d_ecart(t, lien_de("news-1", t)) is not None]
@@ -761,3 +791,14 @@ def test_sur_l_archive_la_regle_des_noms_retient_au_plus_un_communique_ordinaire
 )
 def test_une_commune_ecrite_comme_la_police_une_localite_ou_un_trajet_sont_connus(titre):
     assert not nom_probable(titre)
+
+
+@pytest.mark.parametrize(
+    "titre",
+    [
+        "Homme sans vie retrouvé dans la Thièle à Yverdon-les-Bains",
+        "Accident de baignade à Montreux – la personne a été retrouvée, décédée",
+    ],
+)
+def test_un_corps_retrouve_n_est_pas_un_avis_meme_quand_le_lien_n_a_plus_ses_mots(titre):
+    assert not est_avis_de_disparition(titre, "https://www.vd.ch/actualites/actualite/news/1-appel-a-temoins")

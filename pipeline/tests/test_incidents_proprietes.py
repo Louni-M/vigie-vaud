@@ -229,13 +229,15 @@ def _titres_connus_et_inconnu(n: int) -> list[tuple[str, str]]:
     paires = []
     while len(paires) < n:
         titre = []
+        # Chaque mot suivi d'une virgule : deux mots connus collés peuvent faire un nom (« Forel interpellé »,
+        # « gendarme Forclaz »), que la règle retient, et ce test ne parle que du mot inconnu.
         for _ in range(h.randrange(1, 8)):
             if h.random() < 0.25:
-                titre.append(f"à {h.choice(communes)},")  # jamais une commune collée au mot suivant, qui en ferait un nom
+                titre.append(f"à {h.choice(communes)},")
             else:
                 mot = h.choice(mots)
                 forme = h.random()
-                titre.append(mot.upper() if forme < 0.1 else mot.capitalize() if forme < 0.5 else mot)
+                titre.append(f"{mot.upper() if forme < 0.1 else mot.capitalize() if forme < 0.5 else mot},")
         inconnu = "".join(h.choice(_LETTRES) for _ in range(h.randrange(3, 10)))
         if plier(inconnu) in connus_plies:
             continue

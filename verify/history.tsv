@@ -476,3 +476,31 @@ ts	id	event	commit	hash	note	result
 2026-12-11T14:05:47Z	incidents-localiser	run	c2d0e74	a64581e424aa7bd6	exit 0, 2.2 s	holds
 2026-12-11T14:05:49Z	marques-au-dessus	run	c2d0e74	4c2650cec333649e	exit 0, 2.1 s	holds
 2026-12-11T14:05:51Z	badge-en-panne	run	c2d0e74	81eb51d63994414a	exit 0, 2.3 s	holds
+2026-12-11T14:34:04Z	incidents-import	mutate	65558b5	1890485ca97958c2	killed 9, survived 7, invalid 0. 16 planted. Report in verify/mutation/incidents-import.txt	killed 9 of 16
+2026-12-11T14:35:22Z	incidents-import	mutate	65558b5	3ede0f6c757f7103	killed 15, survived 0, invalid 0. 15 planted. Report in verify/mutation/incidents-import.txt	killed 15 of 15
+2026-12-11T14:36:31Z	incidents-import	amend	65558b5	3ede0f6c757f7103	was {"property":"Après chaque passage du cron, incidents.json (titre et lien compris) ne garde aucun avis de disparition, de recherche ou de fugue reconnu (par le lien, par ses mots, ou une personne retrouvée ou recherchée au participe, sauf retrouvée sans vie), aucun communiqué dont le titre changerait au masquage ou dont le lien ne vient pas du titre, aucun titre qui a un mot à majuscule inconnu (ni commune comme la police l'écrit, ni localité de LIEUX, ni entité, ni mot ou sigle de VOCABULAIRE ; jamais une initiale) ni une commune qui sert de nom (deux communes séparées par une espace, une commune juste avant « interpellé »…), sauf si la propriétaire l'a repris par son guid (corrections.json, reprendre), ce qui ne reprend jamais un avis ni un titre masqué ; un titre de mots connus et d'un mot inconnu tiré au hasard, à n'importe quelle place, n'est jamais écrit ; sur les 570 titres ordinaires de l'archive vd.ch, au plus un sur dix est retenu ; aucun Incident retiré, rien hors de 90 jours ni à plus d'un jour dans le futur ; il dit combien de communiqués lisibles le passage a lus et combien il n'a pas repris.","covers":"pipeline/incidents.py,pipeline/retraits.py,pipeline/cron.py","command":"cd pipeline && uv run pytest -q -x tests/test_incidents.py tests/test_incidents_proprietes.py tests/test_retraits.py tests/test_cron.py","level":"sampled"} evidence: tour 7 du juge : corps retrouvés gardés, un mot connu qui sert de nom retenu (lieu, grade, âge, mot des listes avant un participe), listes nourries de 840 titres de vd.ch ; non lus : 28 retenus sur 120 (2020-2021) ; mutations 15 sur 15	unchecked
+2026-12-11T14:36:32Z	decoupage-complet	run	65558b5	bb01382d05fe6603	exit 0, 2.4 s	holds
+2026-12-11T14:36:34Z	decoupage-termine	run	65558b5	bb01382d05fe6603	exit 0, 2.4 s	holds
+2026-12-11T14:36:36Z	lecture-wms	run	65558b5	bb01382d05fe6603	exit 0, 2.3 s	holds
+2026-12-11T14:36:39Z	pixel-couvre-emprise	run	65558b5	bb01382d05fe6603	exit 0, 2.1 s	holds
+2026-12-11T14:36:41Z	dates-dgmr	run	65558b5	ffe4d1a82c6b4547	exit 0, 2.1 s	holds
+2026-12-11T14:36:43Z	actifs-jamais-vides	run	65558b5	a839c661db765db9	exit 0, 2.6 s	holds
+2026-12-11T14:36:45Z	sonde-au-moins	run	65558b5	051b83dac5518771	exit 0, 1.6 s	holds
+2026-12-11T14:36:47Z	trains-retard-frais	run	65558b5	b85134d9db938723	exit 0, 1.8 s	holds
+2026-12-11T14:36:49Z	trains-train-attendu	run	65558b5	b85134d9db938723	exit 0, 1.9 s	holds
+2026-12-11T14:36:51Z	trains-une-lecture	run	65558b5	b85134d9db938723	exit 0, 2 s	holds
+2026-12-11T14:36:53Z	trains-relecture	run	65558b5	b85134d9db938723	exit 0, 1.9 s	holds
+2026-12-11T14:36:55Z	trains-lecture-departs	run	65558b5	bf1dca0745e411c2	exit 0, 2.2 s	holds
+2026-12-11T14:36:57Z	trains-gares-zone	run	65558b5	cf1eab6d3120b436	exit 0, 2.2 s	holds
+2026-12-11T14:36:59Z	trains-ordre-liste	run	65558b5	ad10c394d48b2bb8	exit 0, 2.1 s	holds
+2026-12-11T14:37:01Z	trains-recherche	run	65558b5	dd8f7e0f3ae0e405	exit 0, 2.2 s	holds
+2026-12-11T14:37:03Z	trains-donnees	run	65558b5	da92954d1cb74a13	exit 0, 4.5 s	holds
+2026-12-11T14:37:08Z	gares-preparees	run	65558b5	e8ea330bdd89f230	exit 0, 1 s	holds
+2026-12-11T14:37:09Z	adresse-relue	run	65558b5	12dda90f8377c237	exit 0, 2.2 s	holds
+2026-12-11T14:37:11Z	clic-reclame	run	65558b5	c5b3b25233899f02	exit 0, 15.4 s	holds
+2026-12-11T14:37:26Z	incidents-import	run	65558b5	3ede0f6c757f7103	exit 0, 13 s	holds
+2026-12-11T14:37:39Z	incidents-age	run	65558b5	e099532a9f2ecd44	exit 0, 2.1 s	holds
+2026-12-11T14:37:41Z	incidents-donnees	run	65558b5	ca6863b2394d140f	exit 0, 2.5 s	holds
+2026-12-11T14:37:44Z	incidents-localiser	run	65558b5	a64581e424aa7bd6	exit 0, 2.1 s	holds
+2026-12-11T14:37:46Z	marques-au-dessus	run	65558b5	4c2650cec333649e	exit 0, 2.1 s	holds
+2026-12-11T14:37:48Z	badge-en-panne	run	65558b5	81eb51d63994414a	exit 0, 2.1 s	holds

@@ -25,6 +25,15 @@ test.describe('sur bureau', { tag: '@bureau' }, () => {
 			for (const lien of [volet.getByRole('link', { name: /sans commune/ }), volet.getByRole('link', { name: /non repris/ })])
 				expect((await lien.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(44);
 		}
+		// Aucun « · » ne finit une ligne : chacun est en tête de l'élément qu'il annonce, qui ne se coupe pas.
+		const separateurs = await volet.locator('p.repartition').evaluate((p) =>
+			[...p.querySelectorAll('.suite')].map((e) => [(e.textContent ?? '').trim().startsWith('·'), getComputedStyle(e).whiteSpace])
+		);
+		expect(separateurs).toEqual([
+			[true, 'nowrap'],
+			[true, 'nowrap']
+		]);
+		expect(await volet.locator('p.repartition').evaluate((p) => [...p.childNodes].some((n) => n.nodeType === 3 && n.textContent?.includes('·')))).toBe(false);
 		await expect(volet.getByRole('link', { name: /Accident de la circulation à Payerne/ })).toBeVisible();
 		await expect(volet.getByRole('heading', { name: /Sans commune nommée/ })).toBeVisible();
 		const canton = volet.getByRole('link', { name: /Escroqueries : plusieurs interpellations/ });

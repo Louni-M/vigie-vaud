@@ -1,11 +1,11 @@
 $ cd pipeline && uv run pytest -q -x tests/test_incidents.py tests/test_incidents_proprietes.py tests/test_retraits.py tests/test_cron.py
 mutate incidents-import
 files pipeline/incidents.py
-planted 12 edits from the list you wrote.
-killed    12. The check failed on a planted defect.
+planted 15 edits from the list you wrote.
+killed    15. The check failed on a planted defect.
 survived  0. The check passed with the defect in place.
 invalid   0. The edit left code that does not parse, so it was not run.
-score     12 of 12 caught of the defects that ran, 100%.
+score     15 of 15 caught of the defects that ran, 100%.
 
 What this cannot show. A survivor is a defect the check did not notice, or an edit that changes nothing a person could see (an equivalent defect). Only a reader can tell which.
 A count is about the defects planted and says nothing about the ones that were not.
@@ -13,15 +13,18 @@ Edits are single and come from a fixed list, so a defect that needs two is not m
 The automatic edits read JavaScript and TypeScript. --edits takes a list of edits for any other language.
 
 every defect
-  killed    pipeline/incidents.py:307  edit: une commune sans son article n'est plus connue. exit 1
-  killed    pipeline/incidents.py:308  edit: « St- » et « Ste- » ne sont plus lus. exit 1
-  killed    pipeline/incidents.py:306  edit: les espaces d'une commune ne deviennent plus des tirets. exit 1
-  killed    pipeline/incidents.py:404  edit: les localités ne sont plus connues. exit 1
-  killed    pipeline/incidents.py:218  edit: la troisième apostrophe n'est plus lue. exit 1
-  killed    pipeline/incidents.py:385  edit: les caractères invisibles restent. exit 1
-  killed    pipeline/incidents.py:424  edit: un trajet « Villeneuve – Roche » devient un nom. exit 1
-  killed    pipeline/incidents.py:441  edit: deux communes côte à côte passent. exit 1
-  killed    pipeline/incidents.py:441  edit: une commune avant « interpellé » passe. exit 1
-  killed    pipeline/incidents.py:439  edit: tout mot à majuscule avant « interpellé » retient. exit 1
-  killed    pipeline/incidents.py:198  edit: « Super League » n'est plus une entité. exit 1
-  killed    pipeline/incidents.py:163  edit: un prénom dans le vocabulaire. exit 1
+  killed    pipeline/incidents.py:304  edit: un corps retrouvé redevient un avis. exit 1
+  killed    pipeline/incidents.py:304  edit: « sans vie » dans le titre n'est plus lu. exit 1
+  killed    pipeline/incidents.py:100  edit: « décédée » n'est plus un corps retrouvé. exit 1
+  killed    pipeline/incidents.py:76  edit: « n'a pas été revue » n'est plus un avis. exit 1
+  killed    pipeline/incidents.py:76  edit: « a regagné son domicile » n'est plus un avis. exit 1
+  killed    pipeline/incidents.py:432  edit: un lieu avant un âge passe. exit 1
+  killed    pipeline/incidents.py:476  edit: un nom après un grade passe. exit 1
+  killed    pipeline/incidents.py:476  edit: l'élision avant un grade n'est plus lue. exit 1
+  killed    pipeline/incidents.py:483  edit: un mot des listes avant « condamné » passe. exit 1
+  killed    pipeline/incidents.py:483  edit: un mot qui ouvre une phrase avant un participe retient. exit 1
+  killed    pipeline/incidents.py:468  edit: un lieu de LIEUX ne sert plus de nom. exit 1
+  killed    pipeline/incidents.py:446  edit: seul le premier mot du titre ouvre une phrase. exit 1
+  killed    pipeline/incidents.py:453  edit: « honoré » n'est plus dit d'une personne. exit 1
+  killed    pipeline/incidents.py:167  edit: « Vision » n'est plus connu. exit 1
+  killed    pipeline/incidents.py:190  edit: la Croisée n'est plus connue. exit 1
