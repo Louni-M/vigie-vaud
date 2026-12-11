@@ -18,6 +18,8 @@ test.describe('sur bureau', { tag: '@bureau' }, () => {
 		await expect(volet.getByText(/communiqués, pour tout le canton, ces 90\s*derniers jours/)).toBeVisible();
 		// Ce qui n'est pas repris est compté, jamais tu.
 		await expect(volet.getByText(/Sur les 6\s*derniers communiqués du flux, 1\s*n’est pas repris/)).toBeVisible();
+		// Et dès la ligne sous le nombre, avec un lien vers ce qui l'explique.
+		await expect(volet.getByRole('link', { name: /1\s*non repris/ })).toHaveAttribute('href', /a-propos#incidents/);
 		await expect(volet.getByRole('link', { name: /Accident de la circulation à Payerne/ })).toBeVisible();
 		await expect(volet.getByRole('heading', { name: /Sans commune nommée/ })).toBeVisible();
 		const canton = volet.getByRole('link', { name: /Escroqueries : plusieurs interpellations/ });

@@ -780,7 +780,7 @@ class Incident(Modele):
 
     id: IdIncident = Field(description="Le `guid` du flux (« news-26822 »), stable d'un passage à l'autre.")
     titre: Annotated[str, StringConstraints(min_length=1, max_length=300)] = Field(
-        description="Titre du communiqué, masqué (ADR 0007), espaces réduits."
+        description="Titre du communiqué, espaces réduits ; un titre que le masquage changerait n'est jamais écrit (ADR 0007, ADR 0021)."
     )
     date: Horodatage = Field(description="Date de publication du communiqué (`pubDate`), en UTC.")
     lien: Lien = Field(description="Le communiqué sur vd.ch.")
@@ -792,7 +792,8 @@ class Incident(Modele):
 
 class FichierIncidents(Enveloppe):
     """`incidents.json` : les Incidents des 90 derniers jours, du plus récent au plus ancien. L'historique git du
-    dépôt de données garde les plus anciens. Réécrit seulement quand la liste change."""
+    dépôt de données garde les plus anciens. Réécrit seulement quand la liste ou les nombres de communiqués lus et
+    non repris changent."""
 
     version: Literal[1] = Field(description="Version 1.")
     incidents: list[Incident]

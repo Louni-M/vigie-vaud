@@ -46,9 +46,11 @@
 				{@const c = phraseCompte(rubrique, tous.length)}
 				<p class="compte">{#if c.nombre}<strong>{c.nombre}</strong>{/if}{c.texte}, ces {FENETRE_JOURS}&nbsp;derniers jours.</p>
 				<!-- Le fil du canton vient après toute la liste : la ligne dit d'emblée qu'il existe, et y mène. -->
+				<!-- Ce qui n'est pas repris y est aussi, avec un lien vers ce qui l'explique : une omission n'est pas muette. -->
 				<p class="repartition muted">
 					{rattaches.length}&nbsp;nomment une commune{#if canton.length}&nbsp;·
-						<a href="#incidents-canton">{canton.length}&nbsp;sans commune&nbsp;<span aria-hidden="true">↓</span></a>{/if}
+						<a href="#incidents-canton">{canton.length}&nbsp;sans commune&nbsp;<span aria-hidden="true">↓</span></a>{/if}{#if incidents.etat.etat === 'lu' && incidents.etat.nonRepris > 0}&nbsp;·
+						<a href="{resolve('/a-propos')}#incidents">{incidents.etat.nonRepris}&nbsp;non repris</a>{/if}
 				</p>
 			{/if}
 			{#if rattaches.length}

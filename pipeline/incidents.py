@@ -68,16 +68,26 @@ _DISPARITION_LIEN = re.compile(
 )
 _DISPARITION_TITRE = re.compile(
     r"\b(?:disparitions?|disparue?s?|avis de recherche|personnes? recherchees?|recherche de personnes?"
-    r"|fugues?|fugueu(?:r|se)s?|manquante?s?|portee?s? manquante?s?|avez-vous vu|qui a vu|sans nouvelles"
-    r"|(?:plus )?donne de (?:ses )?nouvelles|pas rentree?s?|introuvables?|recherchee?s?)\b"
+    r"|fugues?|fugueu(?:r|se)s?|manquante?s?|portee?s? manquante?s?|avez-vous vu|qui a vu|connaissez-vous"
+    r"|sans nouvelles|(?:plus )?donne de (?:ses )?nouvelles|pas rentree?s?|introuvables?"
+    # Les tournures d'un départ ou d'un retour (tour 4 du juge) : « a quitté son domicile », « n'a pas regagné »,
+    # « vu pour la dernière fois », « égarée », « localisation », « inquiétude pour », « est rentrée chez elle ».
+    r"|quitte (?:son|sa|le|la) (?:domicile|foyer|etablissement|ems|institution|famille|maison)|pas regagne"
+    r"|vue?s? pour la derniere fois|egaree?s?|localisation|inquietude pour|est rentree? (?:chez|a son|au)"
+    r")\b"
 )
-# « Retrouvé » dit un avis (« Léa retrouvée »), sauf quand ce qui est retrouvé est une chose ou un animal, nommé juste
-# avant (« Voiture volée retrouvée », « Un Grand Tétras retrouvé blessé ») : la règle reste du côté de l'écart.
-_RETROUVE = re.compile(r"\bretrouvee?s?\b")
-_CHOSES = re.compile(
+# « Retrouvé » et « recherché » disent un avis (« Léa retrouvée », « Un adolescent recherché »), sauf dans les
+# tournures de cette liste : une chose ou un animal retrouvé (« Voiture volée retrouvée »), un corps ou une personne
+# retrouvée sans vie sans mot à majuscule avant elle (« Un homme retrouvé sans vie »), l'auteur d'un délit recherché
+# (« deux auteurs recherchés »). Dans le doute, la règle reste du côté de l'écart.
+_RETROUVE = re.compile(r"\b(?:retrouvee?s?|recherchee?s?)\b")
+_EXCEPTIONS_RETROUVE = re.compile(
     r"\b(?:voitures?|vehicules?|velos?|motos?|scooters?|camions?|bateaux?|butins?|objets?|bijoux|montres?|argent"
     r"|drogues?|armes?|animal|animaux|chiens?|chats?|chevaux|cheval|oiseaux?|tetras|faons?|cerfs?|chevreuils?"
-    r"|vaches?|moutons?)\b(?:\s+[a-z-]+){0,2}\s+retrouvee?s?\b"
+    r"|vaches?|moutons?|corps)\b(?:\s+[a-z-]+){0,2}\s+retrouvee?s?\b"
+    r"|\bretrouvee?s? (?:sans vie|morte?s?|decedee?s?)\b"
+    r"|\b(?:auteurs?|suspects?|automobilistes?|conducteurs?|conductrices?|chauffards?|vehicules?|voleurs?"
+    r"|cambrioleurs?|braqueurs?|malfrats?|individus?)\b(?:\s+[a-z-]+){0,2}\s+recherchee?s?\b"
 )
 # Un nom qui suit un grade ou une civilité écrits en toutes lettres (« Hommage au sergent Dupont »), ou un mot à
 # majuscule suivi d'un âge (« Léa, 14 ans ») : un nom de famille ou un prénom seul.
@@ -86,7 +96,8 @@ _GRADES = re.compile(
     r"|capitaine|brigadier|major|monsieur|madame|mademoiselle|docteur|maitre|abbe|pere|soeur|frere)"
     r"\s+(?:de\s+|d'|du\s+)?$"
 )
-_AGE = re.compile(r"^\s*,?\s*\d{1,3}\s*ans\b")
+# Un âge après un mot, sous toute forme : « , 14 ans », « (16 ans) », « âgé de 82 ans », lu plié.
+_AGE = re.compile(r"^\s*[,(]?\s*(?:agee?s? de\s+)?\d{1,3}\s*ans\b")
 
 # Deux mots à majuscule de suite, qui ne sont pas un nom de personne : un article suivi d'un nom (« La Côte »,
 # « Les Plans-sur-Bex »), une commune suivie d'un nom (« Lausanne Marathon »), ou une entité de cette liste.
@@ -105,8 +116,19 @@ ENTITES = frozenset(
         "marche de noel",
         "giron des jeunesses",
         "grand tetras",
+        "vallee de joux",
+        "nouvel an",
+        "comptoir suisse",
+        "nez rouge",
+        "coupe du monde",
+        "route cantonale",
+        "portes ouvertes",
+        "centre hospitalier universitaire vaudois",
+        "pere noel",
     }
 )
+# Un mot à majuscule après ces mots est le nom d'une chose (« Tempête Ciara », « Opération Nez Rouge »).
+_AVANT_UN_NOM_DE_CHOSE = frozenset({"tempete", "operation", "journee", "centre", "festival"})
 # Un mot du titre ; la ponctuation (« – Appel », « : Deux ») sépare deux groupes de mots qui ne font pas un nom.
 _MOT = re.compile(r"[^\s,;:!?«»()\"“”/–—]+")
 _COUPURE = re.compile(r"[,;:!?«»()\"“”/–—]|\s-\s")
@@ -179,15 +201,31 @@ def lire_flux(contenu: bytes) -> Lecture:
     return Lecture(communiques, illisibles, frozenset(vus))
 
 
+def _sans_vie_apres_un_nom(titre: str) -> bool:
+    """Vrai quand « retrouvé sans vie » (ou mort, décédé) suit un mot à majuscule qui n'est ni un article ni une
+    commune : « Léa retrouvée sans vie » est un avis, « Un homme retrouvé sans vie à Orbe » ne l'est pas."""
+    m = re.search(r"\bretrouvee?s? (?:sans vie|morte?s?|decedee?s?)\b", plier(titre).lower())
+    if m is None:
+        return False
+    communes = _communes_pliees()
+    return any(
+        _nom(w) and _plie(w) not in _ARTICLES and _plie(w) not in communes for w in _MOT.findall(titre[: m.start()])
+    )
+
+
 def est_avis_de_disparition(titre: str, lien: str) -> bool:
     """Vrai pour un avis de disparition, de recherche de personne ou de fugue, qui n'est jamais écrit. « Retrouvé »
-    en est un, sauf quand une chose ou un animal le précède (« Voiture volée retrouvée »)."""
+    et « recherché » en sont un, sauf dans les tournures de `_EXCEPTIONS_RETROUVE` (« Voiture volée retrouvée »,
+    « Un homme retrouvé sans vie », « deux auteurs recherchés ») ; un mot à majuscule juste avant « retrouvé » (un
+    prénom) en refait un avis."""
     plie = plier(titre).lower()
     if _DISPARITION_LIEN.search(lien.lower()) or _DISPARITION_TITRE.search(plie):
         return True
     m = _LIEN.match(lien)
     textes = [plie, m.group(1).replace("-", " ") if m else lien.lower()]
-    return any(len(_RETROUVE.findall(t)) > len(_CHOSES.findall(t)) for t in textes)
+    if any(len(_RETROUVE.findall(t)) > len(_EXCEPTIONS_RETROUVE.findall(t)) for t in textes):
+        return True
+    return _sans_vie_apres_un_nom(titre)
 
 
 @functools.cache
@@ -221,21 +259,54 @@ def _nom(mot: str) -> bool:
     return _majuscule(mot) and not any(ch.isdigit() for ch in mot)
 
 
+_ENTITES_MOTS = frozenset(tuple(e.split()) for e in ENTITES)
+_LONGUEURS = sorted({len(e) for e in _ENTITES_MOTS}, reverse=True)
+
+
+def sans_entites(titre: str) -> str:
+    """Le titre où chaque entité de `ENTITES` (« Fête des Vignerons »), et chaque mot à majuscule qui suit un mot de
+    `_AVANT_UN_NOM_DE_CHOSE` (« Tempête Ciara »), est remplacé par « entité » en minuscules : ni un prénom, ni un nom
+    pour les règles qui suivent."""
+    jetons = list(_MOT.finditer(titre))
+    plies = [_plie(j.group()) for j in jetons]
+    remplaces: list[tuple[int, int]] = []
+    k = 0
+    while k < len(jetons):
+        n = next((n for n in _LONGUEURS if k + n <= len(plies) and tuple(plies[k : k + n]) in _ENTITES_MOTS), 0)
+        if n:
+            remplaces.append((jetons[k].start(), jetons[k + n - 1].end()))
+            k += n
+            continue
+        if plies[k] in _AVANT_UN_NOM_DE_CHOSE:
+            fin = k + 1
+            while fin < len(jetons) and _nom(jetons[fin].group()):
+                fin += 1
+            if fin > k + 1:
+                remplaces.append((jetons[k].start(), jetons[fin - 1].end()))
+                k = fin
+                continue
+        k += 1
+    for debut, fin in reversed(remplaces):
+        titre = f"{titre[:debut]}entité{titre[fin:]}"
+    return titre
+
+
+def _sigle(mot: str) -> bool:
+    """Un sigle de deux ou trois lettres capitales (« FC », « HC », « CFF ») : pas un nom."""
+    return 2 <= len(mot) <= 3 and mot.isalpha() and mot.isupper()
+
+
 def _paire_de_noms(mots: list[str], communes: frozenset[str]) -> bool:
-    entite: set[int] = set()  # les mots d'une entité déjà lue (« Paléo Festival » dans « Paléo Festival Nyon »)
     for k, a in enumerate(mots[:-1]):
-        if not _nom(a) or k in entite:
+        if not _nom(a) or _sigle(a):
             continue
         b = mots[k + 1]
-        if _nom(b):
-            if f"{_plie(a)} {_plie(b)}" in ENTITES:
-                entite.add(k + 1)
-                continue
+        if _nom(b) and not _sigle(b):
             if _plie(a) in _ARTICLES or _plie(a) in communes:
                 continue
             return True
         if b.lower() in _PARTICULES and k + 2 < len(mots) and _nom(c := mots[k + 2]):
-            if _plie(c) in communes or _plie(a) in _ARTICLES or f"{_plie(a)} {b.lower()} {_plie(c)}" in ENTITES:
+            if _plie(c) in communes or _plie(a) in _ARTICLES:
                 continue
             return True
     return False
@@ -248,8 +319,10 @@ def nom_probable(titre: str) -> bool:
     Y qui est une commune (« Ville de Lausanne »). Une initiale compte comme un mot à majuscule (« J. Dupont »), pas un
     mot à chiffre (« A9 »). Vrai aussi pour un mot à majuscule après un grade ou une civilité (« sergent Dupont »), ou
     suivi d'un âge (« Léa, 14 ans »), qui n'est pas une commune. Un nom de famille seul sans grade ni âge (« Décès de
-    Dupont ») échappe à la règle."""
+    Dupont ») échappe à la règle, comme un nom de famille qui est aussi une commune placé avant le prénom (« Villeneuve
+    Jacques ») : la règle ne peut l'en distinguer sans laisser passer « Lausanne Marathon »."""
     communes = _communes_pliees()
+    titre = sans_entites(titre)
     if any(_paire_de_noms(_MOT.findall(groupe), communes) for groupe in _COUPURE.split(titre)):
         return True
     for m in _MOT.finditer(titre):
@@ -258,7 +331,7 @@ def nom_probable(titre: str) -> bool:
             continue
         if _GRADES.search(plier(titre[: m.start()]).lower()):
             return True
-        if _AGE.match(titre[m.end() :]):
+        if _AGE.match(plier(titre[m.end() :]).lower()):
             return True
     return False
 

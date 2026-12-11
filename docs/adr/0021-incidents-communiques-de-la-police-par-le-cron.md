@@ -20,16 +20,19 @@ Incidents ; la rubrique liste à part ceux qui ne nomment aucune commune.
   majuscule de suite, dans un même groupe de mots (la ponctuation coupe : « – Appel à témoins », « : Deux
   blessés »), qui ne sont ni une commune (actuelle ou ancienne, avec ou sans précision entre parenthèses), ni un
   article suivi d'un nom (« La Côte », « Un Grand Tétras »), ni une entité de `ENTITES` (« Via Sicura », « Lac
-  Léman », « Fête des Vignerons »), ni un mot à chiffre (« A9 ») — « Jean Dupont », « DUPONT Jean », « J. Dupont »,
-  « Marie von Arx », « Pierre Moudon », entre guillemets ou non ; un mot à majuscule après un grade ou une
-  civilité écrits en toutes lettres (« sergent Dupont ») ou suivi d'un âge (« Dupont, 82 ans ») ; un lien dont la
+  Léman », « Fête des Vignerons », « Vallée de Joux », et un nom de chose après « Tempête » ou « Opération »,
+  masqués avant la règle), ni un sigle (« FC »), ni un mot à chiffre (« A9 ») — « Jean Dupont », « DUPONT Jean »,
+  « J. Dupont », « Marie von Arx », « Pierre Moudon », entre guillemets ou non ; un mot à majuscule après un grade
+  ou une civilité écrits en toutes lettres (« sergent Dupont ») ou suivi d'un âge sous toute forme (« Dupont, 82
+  ans », « Lucas (16 ans) », « âgé de 82 ans ») ; un lien dont la
   fin a un mot que le titre n'a pas (la fin d'un ancien titre ; l'apostrophe retirée ou devenue tiret, « œ » en
   deux lettres ou en une, comptent comme le titre). Sur les 30 communiqués du 11 décembre 2026, ces règles n'en
   écartent aucun en plus de l'avis de disparition ; sur 49 titres plantés dans le style de la police (tour 3 du
-  juge), les 20 qu'elles écartaient à tort sont gardés, sauf « Un homme retrouvé sans vie à Orbe » (voir les avis).
+  juge), les 20 qu'elles écartaient à tort sont gardés ; au tour 4, les 17 tournures ordinaires plantées aussi.
   Une entité qui n'est pas dans la liste est écartée : l'erreur coûte un communiqué, jamais un nom publié. Limite
-  connue : un nom de famille seul sans grade ni âge (« Décès de Dupont ») passe ; la police ne titre pas ainsi dans
-  le flux relevé, et un retrait le corrige. Le cron affiche les `guid` écartés et leur motif, jamais leur titre ;
+  connue : un nom de famille seul sans grade ni âge (« Décès de Dupont »), ou un nom de famille qui est aussi une
+  commune placé avant le prénom (« Villeneuve Jacques »), passe : la règle ne l'en distingue pas sans laisser passer
+  « Lausanne Marathon ». La police ne titre pas ainsi dans le flux relevé, et un retrait le corrige. Le cron affiche les `guid` écartés et leur motif, jamais leur titre ;
   `incidents.json` dit combien de communiqués lisibles le dernier passage a lus (`lus`) et combien il n'a pas repris
   pour ces raisons (`non_repris`), et le volet le dit (« Sur les 30 derniers communiqués du flux, 1 n'est pas
   repris ») : une omission n'est jamais muette.
@@ -44,9 +47,12 @@ Incidents ; la rubrique liste à part ceux qui ne nomment aucune commune.
   `recherche-de-personne`, `fugue`, `manquant`, `avez-vous-vu`, `sans-nouvelles`, `donne-de-nouvelles`)
   ou le titre lu plié (disparition, disparu·e·s, avis de recherche, personne recherchée, recherche de personne,
   fugue, fugueur·se, manquant·e, porté·e manquant·e, avez-vous vu, qui a vu, sans nouvelles, (plus) donné de
-  nouvelles, pas rentré·e, introuvable, recherché·e) ; « retrouvé·e », dans le titre ou le lien, sauf après une
-  chose ou un animal (« Voiture volée retrouvée », « Un Grand Tétras retrouvé ») : « Un homme retrouvé sans vie »
-  reste écarté, la fin d'un avis l'est souvent. Le flux du 11 décembre 2026 en avait un, titré « APPEL A TEMOIN » et reconnu par son lien. Un avis
+  nouvelles, pas rentré·e, introuvable, connaissez-vous) et les tournures d'un départ ou d'un retour (a quitté son
+  domicile, son foyer ou son établissement, n'a pas regagné, vu·e pour la dernière fois, égaré·e, localisation,
+  inquiétude pour, est rentré·e chez…) ; « retrouvé·e » et « recherché·e », dans le titre ou le lien, sauf après une
+  chose, un animal ou un corps (« Voiture volée retrouvée »), pour une personne retrouvée sans vie sans mot à
+  majuscule avant elle (« Un homme retrouvé sans vie à Orbe », mais pas « Léa retrouvée sans vie »), et pour l'auteur
+  d'un délit (« deux auteurs recherchés »). Le flux du 11 décembre 2026 en avait un, titré « APPEL A TEMOIN » et reconnu par son lien. Un avis
   déjà présent dans le fichier en sort au passage suivant. Un appel à témoins d'accident reste un Incident.
 - **Retraits et corrections, comme pour les Objets (élargit l'ADR-0007, écrit « pour tous les conseils »).** Un
   Incident a la clé `polcant/<guid>` dans `retraits.json` et `corrections.json`. Un retrait, quelle que soit sa

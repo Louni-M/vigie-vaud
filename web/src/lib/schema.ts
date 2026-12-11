@@ -178,7 +178,8 @@ export interface ImportConseils {
 }
 /**
  * `incidents.json` : les Incidents des 90 derniers jours, du plus récent au plus ancien. L'historique git du
- * dépôt de données garde les plus anciens. Réécrit seulement quand la liste change.
+ * dépôt de données garde les plus anciens. Réécrit seulement quand la liste ou les nombres de communiqués lus et
+ * non repris changent.
  */
 export interface FichierIncidents {
 	/**
@@ -209,7 +210,7 @@ export interface Incident {
 	 */
 	id: string;
 	/**
-	 * Titre du communiqué, masqué (ADR 0007), espaces réduits.
+	 * Titre du communiqué, espaces réduits ; un titre que le masquage changerait n'est jamais écrit (ADR 0007, ADR 0021).
 	 */
 	titre: string;
 	/**

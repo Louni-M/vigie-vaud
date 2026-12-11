@@ -1,11 +1,11 @@
 $ cd pipeline && uv run pytest -q -x tests/test_incidents.py tests/test_incidents_proprietes.py tests/test_retraits.py tests/test_cron.py
 mutate incidents-import
 files pipeline/incidents.py
-planted 18 edits from the list you wrote.
-killed    18. The check failed on a planted defect.
+planted 15 edits from the list you wrote.
+killed    15. The check failed on a planted defect.
 survived  0. The check passed with the defect in place.
 invalid   0. The edit left code that does not parse, so it was not run.
-score     18 of 18 caught of the defects that ran, 100%.
+score     15 of 15 caught of the defects that ran, 100%.
 
 What this cannot show. A survivor is a defect the check did not notice, or an edit that changes nothing a person could see (an equivalent defect). Only a reader can tell which.
 A count is about the defects planted and says nothing about the ones that were not.
@@ -13,21 +13,18 @@ Edits are single and come from a fixed list, so a defect that needs two is not m
 The automatic edits read JavaScript and TypeScript. --edits takes a list of edits for any other language.
 
 every defect
-  killed    pipeline/incidents.py:253  edit: la ponctuation ne coupe plus les groupes de mots. exit 1
-  killed    pipeline/incidents.py:221  edit: un mot à chiffre (A9) compte comme un nom. exit 1
-  killed    pipeline/incidents.py:93  edit: les articles indéfinis ne comptent plus. exit 1
-  killed    pipeline/incidents.py:98  edit: entité Lac Léman retirée. exit 1
-  killed    pipeline/incidents.py:232  edit: une entité ne consomme plus son second mot. exit 1
-  killed    pipeline/incidents.py:259  edit: règle des grades retirée. exit 1
-  killed    pipeline/incidents.py:261  edit: règle de l'âge retirée. exit 1
-  killed    pipeline/incidents.py:71  edit: « qui a vu » retiré. exit 1
-  killed    pipeline/incidents.py:72  edit: « pas rentré », « introuvable » retirés. exit 1
-  killed    pipeline/incidents.py:190  edit: « retrouvé » ne dit plus un avis. exit 1
-  killed    pipeline/incidents.py:190  edit: une chose retrouvée devient un avis. exit 1
-  killed    pipeline/incidents.py:271  edit: l'apostrophe devenue tiret n'est plus lue. exit 1
-  killed    pipeline/incidents.py:273  edit: « œ » en une lettre n'est plus lu. exit 1
-  killed    pipeline/incidents.py:273  edit: « œ » retiré n'est plus lu. exit 1
-  killed    pipeline/incidents.py:429  edit: un retrait compte comme non repris. exit 1
-  killed    pipeline/incidents.py:438  edit: un changement des seuls nombres ne réécrit pas le fichier. exit 1
-  killed    pipeline/incidents.py:490  edit: le nombre lu n'est pas écrit. exit 1
-  killed    pipeline/incidents.py:257  edit: une commune suivie d'un âge passe pour un nom. exit 1
+  killed    pipeline/incidents.py:75  edit: « a quitté son domicile » retiré. exit 1
+  killed    pipeline/incidents.py:76  edit: « vu pour la dernière fois » retiré. exit 1
+  killed    pipeline/incidents.py:76  edit: « égaré » retiré. exit 1
+  killed    pipeline/incidents.py:71  edit: « connaissez-vous » retiré. exit 1
+  killed    pipeline/incidents.py:100  edit: âge entre parenthèses ou « âgé de » non lu. exit 1
+  killed    pipeline/incidents.py:87  edit: « corps retrouvé » redevient un avis. exit 1
+  killed    pipeline/incidents.py:88  edit: « retrouvé sans vie » redevient un avis. exit 1
+  killed    pipeline/incidents.py:228  edit: « Léa retrouvée sans vie » passe. exit 1
+  killed    pipeline/incidents.py:212  edit: un article avant « retrouvé sans vie » compte comme un prénom. exit 1
+  killed    pipeline/incidents.py:90  edit: « auteurs recherchés » redevient un avis. exit 1
+  killed    pipeline/incidents.py:325  edit: les entités ne sont plus masquées. exit 1
+  killed    pipeline/incidents.py:131  edit: « Tempête Ciara » redevient un nom. exit 1
+  killed    pipeline/incidents.py:301  edit: un sigle redevient un nom. exit 1
+  killed    pipeline/incidents.py:275  edit: fenêtre d'entité non bornée. exit 1
+  killed    pipeline/incidents.py:278  edit: une entité ne consomme plus ses mots. exit 1

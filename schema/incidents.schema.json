@@ -18,7 +18,7 @@
           "description": "Le `guid` du flux (« news-26822 »), stable d'un passage à l'autre."
         },
         "titre": {
-          "description": "Titre du communiqué, masqué (ADR 0007), espaces réduits.",
+          "description": "Titre du communiqué, espaces réduits ; un titre que le masquage changerait n'est jamais écrit (ADR 0007, ADR 0021).",
           "maxLength": 300,
           "minLength": 1,
           "type": "string"
@@ -60,7 +60,7 @@
     }
   },
   "additionalProperties": false,
-  "description": "`incidents.json` : les Incidents des 90 derniers jours, du plus récent au plus ancien. L'historique git du\ndépôt de données garde les plus anciens. Réécrit seulement quand la liste change.",
+  "description": "`incidents.json` : les Incidents des 90 derniers jours, du plus récent au plus ancien. L'historique git du\ndépôt de données garde les plus anciens. Réécrit seulement quand la liste ou les nombres de communiqués lus et\nnon repris changent.",
   "properties": {
     "version": {
       "const": 1,

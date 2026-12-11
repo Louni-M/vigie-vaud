@@ -24,6 +24,7 @@ from incidents import (
     lire_flux,
     motif_d_ecart,
     non_repris,
+    sans_entites,
     trier,
 )
 from rattachement import plier
@@ -210,6 +211,8 @@ def test_un_avis_de_disparition_n_entre_jamais_et_sort_de_l_archive():
         "Hommage au sergent Dupont",  # un nom seul après un grade
         "Appel à témoins : Dupont, 82 ans, introuvable",  # un nom seul suivi d'un âge
         "Accident à Bex : Dupont, 82 ans, blessé",  # l'âge seul, sans autre mot d'avis
+        "Accident à Bex : Lucas (16 ans) blessé",  # l'âge entre parenthèses
+        "Accident à Bex : Dupont, âgé de 82 ans, blessé",
         "Pierre Moudon blessé à Bex",  # un nom de famille qui est aussi une commune
         "Une Marie Dupont blessée à Aigle",  # après un article indéfini
     ],
@@ -253,6 +256,24 @@ def test_un_titre_qui_nomme_une_personne_n_est_jamais_ecrit_ni_son_lien(tmp_path
         "Incendie à Château-d'Œx",
         # Une commune suivie d'un nombre d'années n'est pas un nom suivi d'un âge.
         "Morges, 10 ans de prévention routière",
+        # Tour 4 du juge : des tournures ordinaires de la police.
+        "Un homme retrouvé sans vie à Orbe",
+        "Corps retrouvé dans le lac à Lutry",
+        "Braquage d'une bijouterie à Vevey : deux auteurs recherchés",
+        "Un automobiliste recherché après un délit de fuite à Pully",
+        "Vallée de Joux : un skieur blessé",
+        "Collision à la Vallée de Joux",
+        "Nouvel An : nuit calme dans le canton",
+        "Tempête Ciara : nombreuses interventions dans le canton",
+        "Comptoir Suisse : dispositif de circulation",
+        "Opération Nez Rouge : bilan des fêtes",
+        "Coupe du Monde de ski aux Diablerets : dispositif",
+        "Accident sur la Route Cantonale entre Bière et Gimel",
+        "Le Père Noël escorté par la police à Morges",
+        "Incendie au Centre Hospitalier Universitaire Vaudois",
+        "Journée Portes Ouvertes de la Gendarmerie à Lausanne",
+        "Football : débordements après le match Lausanne-Sport – Servette FC",
+        "Hockey : dispositif pour le match du HC Ajoie",  # un sigle avant un nom
     ],
 )
 def test_une_commune_un_lieu_ou_une_entite_ne_passent_pas_pour_un_nom(titre):
@@ -273,7 +294,19 @@ def test_une_commune_un_lieu_ou_une_entite_ne_passent_pas_pour_un_nom(titre):
         "Qui a vu Léa ?",
         "Un adolescent introuvable depuis lundi",
         "Léa retrouvée",
-        "Un homme retrouvé sans vie à Orbe",  # la fin d'un avis, souvent : écarté
+        "Léa retrouvée sans vie",  # un prénom avant « retrouvée sans vie »
+        "Un adolescent recherché",
+        # Tour 4 du juge : un départ ou un retour, sans les mots de la liste d'avant.
+        "Lucas (16 ans) a quitté son domicile de Renens",
+        "Jean-Pierre a été vu pour la dernière fois à Bex",
+        "Un octogénaire de Pully a quitté son domicile – Appel à témoins",
+        "Appel à témoins : une adolescente de 15 ans a quitté son foyer à Lausanne",
+        "Une résidente d'un EMS de Morges n'a pas regagné son établissement",
+        "Personne vulnérable égarée à Nyon : appel à la population",
+        "Inquiétude pour un homme de 82 ans à Vevey",
+        "Aide à la localisation d'un septuagénaire à Montreux",
+        "L'adolescente de Gland est rentrée chez elle",
+        "Photo : connaissez-vous cet homme ?",
     ],
 )
 def test_un_avis_formule_autrement_est_reconnu_par_son_titre_seul(titre):
@@ -557,3 +590,16 @@ def test_un_fichier_de_retraits_ou_de_corrections_invalide_ne_touche_a_rien(tmp_
     )
     assert bilan.motif == f"{nom} invalide" and not bilan.ecrit
     assert (tmp_path / FICHIER_INCIDENTS).read_text(encoding="utf-8") == "existant"
+
+
+@pytest.mark.parametrize(
+    ("titre", "attendu"),
+    [
+        ("Paléo Festival Nyon : bilan", "entité Nyon : bilan"),  # l'entité lue n'est pas relue par « Festival »
+        ("Accident à la Vallée de Joux", "Accident à la entité"),
+        ("Tempête Ciara : dégâts à Bex", "entité : dégâts à Bex"),
+        ("Jean Dupont blessé", "Jean Dupont blessé"),
+    ],
+)
+def test_les_entites_sont_masquees_une_seule_fois(titre: str, attendu: str) -> None:
+    assert sans_entites(titre) == attendu

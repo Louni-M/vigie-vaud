@@ -1,54 +1,52 @@
 # made by 100x verify mutate
 # command: cd pipeline && uv run pytest -q -x tests/test_incidents.py tests/test_incidents_proprietes.py tests/test_retraits.py tests/test_cron.py
-# defect: pipeline/incidents.py:253 edit: la ponctuation ne coupe plus les groupes de mots
+# defect: pipeline/incidents.py:75 edit: « a quitté son domicile » retiré
 # exit: 1
-# digest: 3b1ca30a6967d481
-FAIL  incidents-import. a planted defect made the check fail at pipeline/incidents.py:253: edit: la ponctuation ne coupe plus les groupes de mots (exit 1)
-........................................F
+# digest: e3b0b9938ac59a95
+FAIL  incidents-import. a planted defect made the check fail at pipeline/incidents.py:75: edit: « a quitté son domicile » retiré (exit 1)
+........................................................................ [ 13%]
+...............F
 ================================== FAILURES ===================================
-_ test_une_commune_un_lieu_ou_une_entite_ne_passent_pas_pour_un_nom[Accident \xe0 Villars-sur-Ollon \u2013 Appel \xe0 t\xe9moins] _
+_ test_un_avis_formule_autrement_est_reconnu_par_son_titre_seul[Lucas (16 ans) a quitt\xe9 son domicile de Renens] _
 
-titre = 'Accident � Villars-sur-Ollon � Appel � t�moins'
+titre = 'Lucas (16 ans) a quitt� son domicile de Renens'
 
     @pytest.mark.parametrize(
         "titre",
         [
-            "Ville de Lausanne : manifestation",
-            "Lausanne Marathon 2026",
-            "Cambriolages sur La C�te",
-            "� Via Sicura � : d�lit � Savigny",
-            "Les Plans-sur-Bex : chute en montagne",
-            "Accident mortel � Saint-Saphorin (Lavaux)",
-            # La ponctuation s�pare deux groupes de mots (tour 3 du juge).
-            "Accident � Villars-sur-Ollon � Appel � t�moins",
-            "Accident sur la A9 : Deux bless�s",
-            "Autoroute A1 : accident entre Morges et Aubonne",
-            # Des entit�s connues, et un mot � chiffre (une route) qui n'est pas un nom.
-            "Noyade dans le Lac L�man � Vevey",
-            "Montreux Jazz Festival : bilan s�curitaire",
-            "Pal�o Festival Nyon : bilan",
-            "Tour de Romandie : restrictions de circulation",
-            "F�te des Vignerons : dispositif de s�curit�",
-            "Giron des Jeunesses � Savigny : bilan",
-            "Black Friday : attention aux arnaques",
-            "March�s de No�l : dispositif de s�curit�",
-            # � Retrouv� � apr�s une chose ou un animal n'est pas un avis.
-            "Voiture vol�e retrouv�e � Nyon",
-            "Un Grand T�tras retrouv� bless� � Bassins",
-            # Le lien que vd.ch tire d'un titre � � � � ou � apostrophe.
-            "Incendie � Ch�teau-d'�x",
-            # Une commune suivie d'un nombre d'ann�es n'est pas un nom suivi d'un �ge.
-            "Morges, 10 ans de pr�vention routi�re",
+            "Fugue d'une adolescente � Payerne",
+            "Un adolescent fugueur recherch�",
+            "Personne retrouv�e saine et sauve � Bex",
+            "Une femme port�e manquante � Aigle",
+            "Avez-vous vu cet homme ?",
+            "Sans nouvelles d'un randonneur",
+            "Il n'a plus donn� de nouvelles depuis lundi",
+            "L�a, 14 ans, n'est pas rentr�e � son domicile de Nyon",
+            "Qui a vu L�a ?",
+            "Un adolescent introuvable depuis lundi",
+            "L�a retrouv�e",
+            "L�a retrouv�e sans vie",  # un pr�nom avant � retrouv�e sans vie �
+            "Un adolescent recherch�",
+            # Tour 4 du juge : un d�part ou un retour, sans les mots de la liste d'avant.
+            "Lucas (16 ans) a quitt� son domicile de Renens",
+            "Jean-Pierre a �t� vu pour la derni�re fois � Bex",
+            "Un octog�naire de Pully a quitt� son domicile � Appel � t�moins",
+            "Appel � t�moins : une adolescente de 15 ans a quitt� son foyer � Lausanne",
+            "Une r�sidente d'un EMS de Morges n'a pas regagn� son �tablissement",
+            "Personne vuln�rable �gar�e � Nyon : appel � la population",
+            "Inqui�tude pour un homme de 82 ans � Vevey",
+            "Aide � la localisation d'un septuag�naire � Montreux",
+            "L'adolescente de Gland est rentr�e chez elle",
+            "Photo : connaissez-vous cet homme ?",
         ],
     )
-    def test_une_commune_un_lieu_ou_une_entite_ne_passent_pas_pour_un_nom(titre):
->       assert motif_d_ecart(titre, lien_de("news-1", titre)) is None
-E       AssertionError: assert 'nom' is None
-E        +  where 'nom' = motif_d_ecart('Accident � Villars-sur-Ollon � Appel � t�moins', 'https://www.vd.ch/actualites/actualite/news/1-accident-a-villars-sur-ollon-appel-a-temoins')
-E        +    where 'https://www.vd.ch/actualites/actualite/news/1-accident-a-villars-sur-ollon-appel-a-temoins' = lien_de('news-1', 'Accident � Villars-sur-Ollon � Appel � t�moins')
+    def test_un_avis_formule_autrement_est_reconnu_par_son_titre_seul(titre):
+>       assert est_avis_de_disparition(titre, "https://www.vd.ch/actualites/actualite/news/1-x")
+E       AssertionError: assert False
+E        +  where False = est_avis_de_disparition('Lucas (16 ans) a quitt� son domicile de Renens', 'https://www.vd.ch/actualites/actualite/news/1-x')
 
-tests\test_incidents.py:259: AssertionError
+tests\test_incidents.py:313: AssertionError
 =========================== short test summary info ===========================
-FAILED tests/test_incidents.py::test_une_commune_un_lieu_ou_une_entite_ne_passent_pas_pour_un_nom[Accident \xe0 Villars-sur-Ollon \u2013 Appel \xe0 t\xe9moins]
+FAILED tests/test_incidents.py::test_un_avis_formule_autrement_est_reconnu_par_son_titre_seul[Lucas (16 ans) a quitt\xe9 son domicile de Renens]
 !!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!
-1 failed, 40 passed in 1.50s
+1 failed, 87 passed in 1.06s
