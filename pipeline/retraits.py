@@ -34,6 +34,9 @@ from masquage import elus_connus, masquer
 from schema import MembresConseil, Objet, Retrait, Retraits, Seance
 
 FICHIER_RETRAITS = "retraits.json"
+# Le préfixe des clés des Incidents (`polcant/news-26822`, ADR 0021) : seul leur `titre` se retire, par
+# `incidents.reviser`, et ils ne sont pas dans les dossiers des conseils.
+PREFIXE_INCIDENTS = "polcant"
 # La clé des empreintes : un secret du dépôt de données, passé au cron par l'environnement (ADR 0007).
 VARIABLE_CLE = "RETRAITS_CLE"
 # Au moins 32 caractères : une clé courte se retrouverait par essais, et avec elle les noms.
@@ -186,6 +189,9 @@ def constat_des_retraits(depot: Path, cle: bytes | None) -> ConstatRetraits:
     sans_effet: list[Retrait] = []
     non_verifies: list[Retrait] = []
     for cle_element, liste in lire_retraits(depot).items():
+        if cle_element.startswith(f"{PREFIXE_INCIDENTS}/"):
+            sans_effet += [r for r in liste if r.cible != "titre"]
+            continue
         element = _lire_element(depot, cle_element)
         for retrait in liste:
             if _non_verifie(retrait, cle):

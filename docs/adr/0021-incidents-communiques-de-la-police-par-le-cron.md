@@ -24,6 +24,14 @@ Incidents ; la rubrique liste à part ceux qui ne nomment aucune commune.
   recherche de personne). Le flux du 11 décembre 2026 en avait un, titré « APPEL A TEMOIN » et reconnu par son
   lien. Un avis déjà présent dans le fichier en sort au passage suivant. Un appel à témoins d'accident reste un
   Incident.
+- **Retraits et corrections, comme pour les Objets (élargit l'ADR-0007, écrit « pour tous les conseils »).** Un
+  Incident a la clé `polcant/<guid>` dans `retraits.json` et `corrections.json`. Un retrait de `titre` remplace le
+  titre (masqué à son tour) ; une correction retire ou ajoute des communes. Les deux sont réappliqués à chaque
+  passage, après la lecture du flux, qui redonne le titre d'origine tant que le communiqué y est : un nom retiré ne
+  revient pas. Les communes sont recalculées à chaque passage depuis le titre gardé, puis corrigées : une correction
+  retirée du fichier se défait au passage suivant. Un `retraits.json` ou un `corrections.json` invalide arrête
+  l'import des Incidents sans toucher au fichier, comme celui des conseils. Un retrait d'Incident d'une autre cible
+  que `titre` est sans effet, et l'issue `retrait-sans-effet` le liste.
 - **Conservation : 90 jours (complète l'ADR-0008, muet sur les incidents).** `incidents.json` garde les Incidents
   publiés depuis 90 jours, du plus récent au plus ancien ; l'historique git du dépôt de données garde les autres.
   Le flux ne donne que ses 30 derniers communiqués (environ dix semaines), sans pagination : un Incident sorti du
@@ -42,8 +50,8 @@ Incidents ; la rubrique liste à part ceux qui ne nomment aucune commune.
   un point.
 - Rien ne s'affiche en production avant le premier passage du cron qui suit la fusion : sans `incidents.json`
   (404), la couche dit que les communiqués n'ont pas encore été importés, et les autres couches ne changent pas.
-- Un communiqué qui ne nomme qu'un hameau reste sans commune. Le fichier de corrections de l'ADR-0016 ne s'applique
-  pas encore aux Incidents.
+- Un communiqué qui ne nomme qu'un hameau reste sans commune, sauf correction écrite à la main dans
+  `corrections.json` (« Les Plans-sur-Bex » → Bex).
 
 ## Considered Options
 

@@ -20,7 +20,7 @@ from incidents import (
     lire_archive,
     lire_flux,
 )
-from schema import FichierIncidents
+from schema import Correction, FichierIncidents, Retrait
 
 ECHANTILLON = Path(__file__).parent / "echantillon-polcant" / "flux.xml"
 MAINTENANT = datetime(2026, 12, 11, 9, 0, tzinfo=UTC)
@@ -327,3 +327,133 @@ def test_une_archive_illisible_repart_de_zero(tmp_path):
         json.dumps({"version": 2, "incidents": []}), encoding="utf-8"
     )
     assert lire_archive(tmp_path) == {}
+
+
+# --- Retraits et corrections (ADR 0007, ADR 0016) : sous la clé `polcant/<guid>` ---------------------------------
+
+
+def ecrire_json(depot: Path, nom: str, contenu: object) -> None:
+    (depot / nom).write_text(json.dumps(contenu, ensure_ascii=False), encoding="utf-8")
+
+
+RETRAIT_PAYERNE = {
+    "element": "polcant/news-26822",
+    "cible": "titre",
+    "texte": "Accident de la circulation dans la Broye",
+    "date": "2026-12-11",
+}
+
+
+def test_un_retrait_remplace_le_titre_et_tient_quand_le_flux_redonne_l_original(
+    tmp_path,
+):
+    ecrire_json(tmp_path, "retraits.json", [RETRAIT_PAYERNE])
+    client = client_qui_rend(httpx.Response(200, content=ECHANTILLON.read_bytes()))
+    for heure in (
+        0,
+        3,
+    ):  # le communiqué reste dans le flux : chaque passage relit son titre d'origine
+        bilan = importer_les_incidents(
+            tmp_path, client, MAINTENANT + timedelta(hours=heure)
+        )
+        assert bilan.motif is None
+        texte = (tmp_path / FICHIER_INCIDENTS).read_text(encoding="utf-8")
+        assert "Accident de la circulation à Payerne" not in texte
+        incidents = {
+            i.id: i for i in FichierIncidents.model_validate_json(texte).incidents
+        }
+        assert (
+            incidents["news-26822"].titre == "Accident de la circulation dans la Broye"
+        )
+        # Rattaché d'après le titre corrigé, qui ne nomme plus Payerne.
+        assert incidents["news-26822"].communes == []
+
+
+def test_un_retrait_vaut_aussi_pour_un_incident_sorti_du_flux():
+    [ancien] = importer({}, [communique("news-1", "Bagarre à Aigle")], MAINTENANT)
+    retraits = {
+        "polcant/news-1": [
+            Retrait.model_validate(
+                {
+                    **RETRAIT_PAYERNE,
+                    "element": "polcant/news-1",
+                    "texte": "Bagarre à Aigle (titre corrigé)",
+                }
+            )
+        ]
+    }
+    [i] = importer({"news-1": ancien}, [], MAINTENANT, retraits=retraits)
+    assert i.titre == "Bagarre à Aigle (titre corrigé)" and i.communes == [5401]
+
+
+def test_le_texte_d_un_retrait_est_masque_comme_un_titre():
+    retrait = Retrait.model_validate(
+        {
+            **RETRAIT_PAYERNE,
+            "element": "polcant/x",
+            "texte": "Bagarre : M. Jean Dupont interpellé",
+        }
+    )
+    [i] = importer(
+        {}, [communique("x", "Bagarre")], MAINTENANT, retraits={"polcant/x": [retrait]}
+    )
+    assert "Dupont" not in i.titre
+
+
+def test_un_retrait_d_une_autre_cible_est_sans_effet_et_signale(capsys):
+    retrait = Retrait.model_validate(
+        {**RETRAIT_PAYERNE, "element": "polcant/x", "cible": "nom"}
+    )
+    [i] = importer(
+        {},
+        [communique("x", "Accident à Aigle")],
+        MAINTENANT,
+        retraits={"polcant/x": [retrait]},
+    )
+    assert i.titre == "Accident à Aigle"
+    assert "Retrait sans effet : polcant/x" in capsys.readouterr().err
+
+
+def test_une_correction_retire_et_ajoute_des_communes_puis_se_defait():
+    plans = communique(
+        "news-26701", "Accident de la circulation aux Plans-sur-Bex et à Aigle"
+    )
+    correction = Correction(
+        objet="polcant/news-26701",
+        ajouter=[5402, 5402],
+        retirer=[5401],
+        note="hameau de Bex",
+    )
+    [i] = importer(
+        {}, [plans], MAINTENANT, corrections={"polcant/news-26701": correction}
+    )
+    assert i.communes == [5402]
+    # La correction retirée du fichier : l'Incident déjà gardé reprend les communes de son titre.
+    [j] = importer({i.id: i}, [], MAINTENANT)
+    assert j.communes == [5401]
+
+
+def test_une_cle_d_un_autre_incident_ne_change_rien():
+    correction = Correction(objet="polcant/autre", ajouter=[5402], note="n")
+    [i] = importer(
+        {},
+        [communique("x", "Accident à Aigle")],
+        MAINTENANT,
+        corrections={"polcant/autre": correction},
+    )
+    assert i.communes == [5401]
+
+
+@pytest.mark.parametrize("nom", ["retraits.json", "corrections.json"])
+def test_un_fichier_de_retraits_ou_de_corrections_invalide_ne_touche_a_rien(
+    tmp_path, nom
+):
+    (tmp_path / FICHIER_INCIDENTS).write_text("existant", encoding="utf-8")
+    ecrire_json(tmp_path, nom, [{"element": "pas une clé"}])
+    bilan = importer_les_incidents(
+        tmp_path,
+        client_qui_rend(httpx.Response(200, content=ECHANTILLON.read_bytes())),
+        MAINTENANT,
+    )
+    assert bilan.motif == f"{nom} invalide" and not bilan.ecrit
+    assert (tmp_path / FICHIER_INCIDENTS).read_text(encoding="utf-8") == "existant"

@@ -153,6 +153,12 @@
 					de l’import quotidien, et leurs coordonnées (adresse, téléphone, courriel) par «&nbsp;[coordonnées]&nbsp;»&nbsp;: ils
 					n’atteignent jamais le dépôt de données public. Les pétitions n’affichent pas leurs auteur·e·s.
 				</p>
+				<p>
+					Pour les incidents, le site ne reprend des communiqués de la police cantonale que leur titre, leur date et
+					leur lien&nbsp;: jamais leur texte. Un nom de personne dans un titre est remplacé par «&nbsp;[particulier]&nbsp;»
+					à l’import, comme pour les conseils. Les avis de disparition et de recherche de personne ne sont jamais
+					repris, même masqués&nbsp;: ils restent sur vd.ch, où la police les retire quand la personne est retrouvée.
+				</p>
 
 				<h3 id="origine">Quelles données, d’où</h3>
 				<p>

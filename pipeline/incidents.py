@@ -8,11 +8,17 @@ l'historique du dépôt de données est permanent.
 `incidents.json` garde les Incidents des 90 derniers jours (`FENETRE`) ; l'historique git du dépôt garde les autres.
 Le flux ne donne que ses 30 derniers communiqués, sans pagination : ce qui sort du flux reste dans le fichier
 jusqu'à la fin de sa fenêtre.
+
+Les retraits (`retraits.json`, ADR 0007) et les corrections de rattachement (`corrections.json`, ADR 0016) du dépôt
+de données valent pour les Incidents comme pour les Objets, sous la clé `polcant/<guid>` : un retrait remplace le
+titre, une correction retire ou ajoute des communes. Ils sont réappliqués à chaque passage, après la lecture du flux,
+qui redonne le titre d'origine tant que le communiqué y est.
 """
 
 from __future__ import annotations
 
 import re
+import sys
 import xml.etree.ElementTree as ET
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
@@ -25,8 +31,9 @@ from pydantic import ValidationError
 
 from conseils import USER_AGENT
 from masquage import masquer
-from rattachement import Repertoire, plier, rattacher
-from schema import FichierIncidents, Incident
+from rattachement import Repertoire, lire_corrections, plier, rattacher
+from retraits import PREFIXE_INCIDENTS, lire_retraits
+from schema import Correction, FichierIncidents, Incident, Retrait
 
 FLUX = "https://www.vd.ch/djes/polcant/flux.rss"
 ID_SOURCE = "polcant-incidents"
@@ -38,6 +45,8 @@ MAX_ELEMENTS = 200
 # Le flux pèse 88 Ko ; une réponse plus lourde n'est pas un flux de communiqués.
 MAX_OCTETS = 2_000_000
 TITRE_MAX = 300
+# Le préfixe de la clé d'un Incident dans `retraits.json` et `corrections.json` : `polcant/news-26822`.
+PREFIXE_CLE = PREFIXE_INCIDENTS
 _ID = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
 _LIEN = re.compile(r"^https?://\S+$")
 _ESPACES = re.compile(r"\s+")
@@ -134,15 +143,52 @@ def incident(communique: Communique, repertoire: Repertoire | None = None) -> In
     )
 
 
+def cle(incident_id: str) -> str:
+    """La clé d'un Incident dans `retraits.json` et `corrections.json`."""
+    return f"{PREFIXE_CLE}/{incident_id}"
+
+
+def reviser(
+    i: Incident,
+    retraits: Iterable[Retrait] = (),
+    correction: Correction | None = None,
+    repertoire: Repertoire | None = None,
+) -> Incident:
+    """`i` avec ses retraits et sa correction : le titre du dernier retrait qui vise `titre`, puis les communes que
+    nomme ce titre, moins celles que la correction retire, plus celles qu'elle ajoute (en fin de liste). Sans retrait
+    ni correction, les communes de son titre. Un retrait d'une autre cible est signalé, sans effet."""
+    titre = i.titre
+    for r in retraits:
+        if r.cible == "titre":
+            titre = masquer(r.texte)
+        else:
+            print(
+                f"Retrait sans effet : {cle(i.id)}, cible « {r.cible.split(':')[0]} » introuvable",
+                file=sys.stderr,
+            )
+    communes = [c.ofs for c in rattacher(titre, "titre", repertoire)]
+    if correction is not None:
+        communes = [o for o in communes if o not in correction.retirer]
+        communes += [o for o in dict.fromkeys(correction.ajouter) if o not in communes]
+    if titre == i.titre and communes == i.communes:
+        return i
+    return i.model_copy(update={"titre": titre, "communes": communes})
+
+
 def importer(
     archive: Mapping[str, Incident],
     communiques: Iterable[Communique],
     maintenant: datetime,
     repertoire: Repertoire | None = None,
+    retraits: Mapping[str, list[Retrait]] | None = None,
+    corrections: Mapping[str, Correction] | None = None,
 ) -> list[Incident]:
     """Les Incidents après la lecture du flux : ceux de l'archive encore dans la fenêtre, puis chaque communiqué du
-    flux dans la fenêtre, qui remplace l'Incident du même `guid`. Aucun avis de disparition, même s'il était déjà
-    dans l'archive. Du plus récent au plus ancien (à égalité, par `guid`)."""
+    flux dans la fenêtre, qui remplace l'Incident du même `guid`, puis les retraits et les corrections sur tous
+    (`reviser`). Aucun avis de disparition, même s'il était déjà dans l'archive. Du plus récent au plus ancien (à
+    égalité, par `guid`)."""
+    retraits = retraits or {}
+    corrections = corrections or {}
     limite = maintenant - FENETRE
     garde = {
         i.id: i
@@ -154,7 +200,11 @@ def importer(
             garde.pop(c.id, None)
         elif c.date >= limite:
             garde[c.id] = incident(c, repertoire)
-    return sorted(garde.values(), key=lambda i: (i.date, i.id), reverse=True)
+    revises = [
+        reviser(i, retraits.get(cle(i.id), ()), corrections.get(cle(i.id)), repertoire)
+        for i in garde.values()
+    ]
+    return sorted(revises, key=lambda i: (i.date, i.id), reverse=True)
 
 
 def lire_archive(depot: Path) -> dict[str, Incident]:
@@ -202,8 +252,17 @@ def telecharger(client: httpx.Client) -> bytes:
 def importer_les_incidents(
     depot: Path, client: httpx.Client, maintenant: datetime
 ) -> Bilan:
-    """Lit le flux et met à jour `incidents.json` dans le clone. Un flux injoignable, illisible ou sans aucun
-    communiqué lisible ne change rien : c'est un échec de la source, pas une liste vide."""
+    """Lit le flux et met à jour `incidents.json` dans le clone, retraits et corrections du dépôt appliqués. Un flux
+    injoignable, illisible ou sans aucun communiqué lisible ne change rien : c'est un échec de la source, pas une
+    liste vide. Un `retraits.json` ou un `corrections.json` invalide non plus : un nom retiré ne doit pas revenir."""
+    try:
+        retraits = lire_retraits(depot)
+    except ValidationError:
+        return Bilan("retraits.json invalide")
+    try:
+        corrections = lire_corrections(depot)
+    except ValidationError:
+        return Bilan("corrections.json invalide")
     try:
         lecture = lire_flux(telecharger(client))
     except httpx.TimeoutException:
@@ -216,7 +275,14 @@ def importer_les_incidents(
         return Bilan(str(e))
     if not lecture.communiques:
         return Bilan("flux vide", illisibles=lecture.illisibles)
-    incidents = importer(lire_archive(depot), lecture.communiques, maintenant)
+    incidents = importer(
+        lire_archive(depot),
+        lecture.communiques,
+        maintenant,
+        None,
+        retraits,
+        corrections,
+    )
     ecrit = ecrire(depot, incidents, maintenant)
     return Bilan(
         None,
