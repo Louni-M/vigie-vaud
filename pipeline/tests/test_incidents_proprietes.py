@@ -82,9 +82,7 @@ def _retraits(h: random.Random, ids: list[int]) -> dict[str, list[Retrait]]:
     retraits: dict[str, list[Retrait]] = {}
     for n in h.sample(ids, min(len(ids), h.randrange(0, 3))):
         cible = h.choice(("titre", "nom"))
-        retraits[cle(f"news-{n}")] = [
-            Retrait(element=cle(f"news-{n}"), cible=cible, texte="x", date=DEBUT.date())
-        ]
+        retraits[cle(f"news-{n}")] = [Retrait(element=cle(f"news-{n}"), cible=cible, texte="x", date=DEBUT.date())]
     return retraits
 
 
@@ -93,9 +91,7 @@ def _corrections(h: random.Random, ids: list[int]) -> dict[str, Correction]:
         cle(f"news-{n}"): Correction(
             objet=cle(f"news-{n}"),
             retirer=h.sample([5822, 5401, 5586], h.randrange(0, 2)),
-            ajouter=h.sample(
-                [5402, 5822, 5938, 9999], h.randrange(0, 3)
-            ),  # 9999 : inconnue du site
+            ajouter=h.sample([5402, 5822, 5938, 9999], h.randrange(0, 3)),  # 9999 : inconnue du site
             note="tirage",
         )
         for n in h.sample(ids, min(len(ids), h.randrange(0, 3)))
@@ -107,60 +103,33 @@ def _communes(titre: str, correction: Correction | None) -> list[int]:
     communes = [x.ofs for x in rattacher(titre, "titre")]
     if correction is not None:
         communes = [o for o in communes if o not in correction.retirer]
-        communes += [
-            o
-            for o in dict.fromkeys(correction.ajouter)
-            if o not in communes and o in numeros_ofs()
-        ]
+        communes += [o for o in dict.fromkeys(correction.ajouter) if o not in communes and o in numeros_ofs()]
     return communes
 
 
-def _verifier(
-    avant, flux, vus, maintenant, retraits, corrections, resultat, branches: Counter
-) -> None:
+def _verifier(avant, flux, vus, maintenant, retraits, corrections, resultat, branches: Counter) -> None:
     limite, futur = maintenant - FENETRE, maintenant + AVANCE_MAX
     par_id = {i.id: i for i in resultat}
     # État : un Incident par guid, du plus récent au plus ancien.
     assert len(par_id) == len(resultat), "guid en double"
-    assert resultat == sorted(resultat, key=lambda i: (i.date, i.id), reverse=True), (
-        "ordre"
-    )
+    assert resultat == sorted(resultat, key=lambda i: (i.date, i.id), reverse=True), "ordre"
     # Ce qui ne doit pas casser, sur tout le fichier tel qu'il serait écrit : ni avis, ni nom planté.
-    texte = (
-        FichierIncidents(version=1, genere=maintenant, incidents=resultat)
-        .model_dump_json()
-        .lower()
-    )
+    texte = FichierIncidents(version=1, genere=maintenant, incidents=resultat).model_dump_json().lower()
     assert not any(nom in texte for nom in NOMS), "nom planté dans le fichier"
     for i in resultat:
-        assert motif_d_ecart(i.titre, i.lien) is None, (
-            f"communiqué à écarter gardé : {i.id}"
-        )
+        assert motif_d_ecart(i.titre, i.lien) is None, f"communiqué à écarter gardé : {i.id}"
         assert limite <= i.date <= futur, f"hors fenêtre : {i.id}"
         assert cle(i.id) not in retraits, f"Incident retiré gardé : {i.id}"
-        assert i.communes == _communes(i.titre, corrections.get(cle(i.id))), (
-            f"communes : {i.id}"
-        )
+        assert i.communes == _communes(i.titre, corrections.get(cle(i.id))), f"communes : {i.id}"
     # Le flux : le dernier communiqué de chaque guid décide.
     dernier = {c.id: c for c in flux}
     for c in dernier.values():
-        if (
-            motif_d_ecart(c.titre, c.lien)
-            or c.date > futur
-            or cle(c.id) in retraits
-            or c.date < limite
-        ):
-            assert c.id not in par_id or (
-                c.date < limite and par_id[c.id].date >= limite
-            ), f"gardé : {c.id}"
+        if motif_d_ecart(c.titre, c.lien) or c.date > futur or cle(c.id) in retraits or c.date < limite:
+            assert c.id not in par_id or (c.date < limite and par_id[c.id].date >= limite), f"gardé : {c.id}"
             branches["flux écarté"] += 1
         else:
             assert c.id in par_id, f"communiqué gardable perdu : {c.id}"
-            assert (par_id[c.id].titre, par_id[c.id].date, par_id[c.id].lien) == (
-                c.titre,
-                c.date,
-                c.lien,
-            ), c.id
+            assert (par_id[c.id].titre, par_id[c.id].date, par_id[c.id].lien) == (c.titre, c.date, c.lien), c.id
             branches["flux gardé"] += 1
     # L'archive : ce qui n'est plus dans le flux.
     plus_ancien = min((c.date for c in flux), default=None)
@@ -176,11 +145,7 @@ def _verifier(
             branches["archive sortie (fenêtre ou retrait)"] += 1
         else:
             assert i.id in par_id, f"Incident sorti du flux par le bas perdu : {i.id}"
-            assert (par_id[i.id].titre, par_id[i.id].date, par_id[i.id].lien) == (
-                i.titre,
-                i.date,
-                i.lien,
-            ), i.id
+            assert (par_id[i.id].titre, par_id[i.id].date, par_id[i.id].lien) == (i.titre, i.date, i.lien), i.id
             branches["archive gardée"] += 1
     # Idempotence : relire le même flux au même instant ne change rien (aucun commit).
     encore = trier(par_id, flux, maintenant, None, retraits, corrections, vus).incidents
@@ -198,22 +163,14 @@ def _suite(tirage: int, branches: Counter) -> None:
     corrections: dict[str, Correction] = {}
     for _ in range(PASSAGES):
         maintenant += timedelta(days=h.choice((0.2, 1, 3, 7, 30, 95)))
-        for _ in range(
-            h.randrange(0, 4)
-        ):  # nouveaux communiqués, dont certains datés dans le futur
+        for _ in range(h.randrange(0, 4)):  # nouveaux communiqués, dont certains datés dans le futur
             titre = h.choice(TITRES)
             date = maintenant - timedelta(days=h.uniform(-3, 2))
-            publies[prochain] = Communique(
-                f"news-{prochain}", titre, date, _lien(prochain, titre, h)
-            )
+            publies[prochain] = Communique(f"news-{prochain}", titre, date, _lien(prochain, titre, h))
             prochain += 1
-        if (
-            publies and h.random() < 0.3
-        ):  # un titre corrigé par la police : même guid, même lien
+        if publies and h.random() < 0.3:  # un titre corrigé par la police : même guid, même lien
             n = h.choice(list(publies))
-            publies[n] = Communique(
-                publies[n].id, h.choice(TITRES), publies[n].date, publies[n].lien
-            )
+            publies[n] = Communique(publies[n].id, h.choice(TITRES), publies[n].date, publies[n].lien)
         if len(publies) > 2 and h.random() < 0.3:  # un communiqué retiré par la police
             del publies[h.choice(sorted(publies)[1:])]
         if h.random() < 0.3:  # un retrait ou une correction écrits entre deux passages
@@ -222,16 +179,10 @@ def _suite(tirage: int, branches: Counter) -> None:
         taille = h.randrange(2, 7)
         flux = sorted(publies.values(), key=lambda c: c.date, reverse=True)[:taille]
         vus = {c.id for c in flux}
-        if (
-            h.random() < 0.15 and publies
-        ):  # un élément devenu illisible : son guid reste dans le flux
+        if h.random() < 0.15 and publies:  # un élément devenu illisible : son guid reste dans le flux
             vus.add(h.choice(list(publies.values())).id)
-        resultat = trier(
-            archive, flux, maintenant, None, retraits, corrections, vus
-        ).incidents
-        _verifier(
-            archive, flux, vus, maintenant, retraits, corrections, resultat, branches
-        )
+        resultat = trier(archive, flux, maintenant, None, retraits, corrections, vus).incidents
+        _verifier(archive, flux, vus, maintenant, retraits, corrections, resultat, branches)
         archive = {i.id: i for i in resultat}
 
 

@@ -72,17 +72,11 @@ def lien_de(id_: str, titre: str) -> str:
     mots = re.findall(r"[a-z0-9]+", re.sub(r"['’]", "", plier(titre).lower()))
     numero = id_.removeprefix("news-")
     numero = numero if numero.isdigit() else "".join(str(ord(c)) for c in numero)[:9]
-    return (
-        f"https://www.vd.ch/actualites/actualite/news/{numero}-{'-'.join(mots) or 'x'}"
-    )
+    return f"https://www.vd.ch/actualites/actualite/news/{numero}-{'-'.join(mots) or 'x'}"
 
 
 def flux(*elements: str) -> bytes:
-    return (
-        "<rss version='2.0'><channel><title>t</title>"
-        + "".join(elements)
-        + "</channel></rss>"
-    ).encode()
+    return ("<rss version='2.0'><channel><title>t</title>" + "".join(elements) + "</channel></rss>").encode()
 
 
 def element(
@@ -99,15 +93,8 @@ def element(
     )
 
 
-def communique(
-    id_: str, titre: str, jours: float = 1, lien: str | None = None
-) -> Communique:
-    return Communique(
-        id=id_,
-        titre=titre,
-        date=MAINTENANT - timedelta(days=jours),
-        lien=lien or lien_de(id_, titre),
-    )
+def communique(id_: str, titre: str, jours: float = 1, lien: str | None = None) -> Communique:
+    return Communique(id=id_, titre=titre, date=MAINTENANT - timedelta(days=jours), lien=lien or lien_de(id_, titre))
 
 
 # --- Lecture du flux -------------------------------------------------------------------------------------------
@@ -122,9 +109,7 @@ def test_le_flux_releve_donne_30_communiques_lisibles():
     assert premier.lien.startswith("https://www.vd.ch/actualites/actualite/news/26881-")
 
 
-@pytest.mark.parametrize(
-    "contenu", [b"pas du xml", b"<html><body>404</body></html>", b""]
-)
+@pytest.mark.parametrize("contenu", [b"pas du xml", b"<html><body>404</body></html>", b""])
 def test_un_flux_illisible_ou_sans_canal_leve(contenu):
     with pytest.raises(FluxIllisible):
         lire_flux(contenu)
@@ -162,34 +147,24 @@ def test_le_jeu_annote_aucune_commune_fausse_aucune_manquee():
 def test_l_avis_de_disparition_du_flux_releve_n_est_pas_garde():
     lecture = lire_flux(ECHANTILLON.read_bytes())
     assert any(c.id == DISPARITION for c in lecture.communiques)
-    assert DISPARITION not in {
-        i.id for i in importer({}, lecture.communiques, MAINTENANT)
-    }
+    assert DISPARITION not in {i.id for i in importer({}, lecture.communiques, MAINTENANT)}
 
 
 @pytest.mark.parametrize(
     ("titre", "lien"),
     [
-        (
-            "APPEL A TEMOIN",
-            "https://www.vd.ch/actualites/actualite/news/26858-avis-de-disparition",
-        ),
+        ("APPEL A TEMOIN", "https://www.vd.ch/actualites/actualite/news/26858-avis-de-disparition"),
         ("Disparition de Paul Exemple, 15 ans", None),
         ("Jeune femme disparue à Payerne", None),
         ("Personne disparue depuis lundi", None),
         ("Avis de recherche : Paul Exemple", None),
         ("Personne recherchée à Moudon", None),
         ("DISPARITION INQUIÉTANTE", None),
-        (
-            "Appel à témoins",
-            "https://www.vd.ch/actualites/actualite/news/1-recherche-de-personne",
-        ),
+        ("Appel à témoins", "https://www.vd.ch/actualites/actualite/news/1-recherche-de-personne"),
     ],
 )
 def test_un_avis_de_disparition_ou_de_recherche_est_reconnu(titre, lien):
-    assert est_avis_de_disparition(
-        titre, lien or "https://www.vd.ch/actualites/actualite/news/1-x"
-    )
+    assert est_avis_de_disparition(titre, lien or "https://www.vd.ch/actualites/actualite/news/1-x")
 
 
 @pytest.mark.parametrize(
@@ -201,25 +176,16 @@ def test_un_avis_de_disparition_ou_de_recherche_est_reconnu(titre, lien):
     ],
 )
 def test_un_appel_a_temoins_d_accident_reste_un_incident(titre):
-    assert not est_avis_de_disparition(
-        titre, "https://www.vd.ch/actualites/actualite/news/1-accident"
-    )
+    assert not est_avis_de_disparition(titre, "https://www.vd.ch/actualites/actualite/news/1-accident")
 
 
 def test_un_avis_de_disparition_n_entre_jamais_et_sort_de_l_archive():
-    archive = {
-        i.id: i
-        for i in importer({}, [communique("news-9", "Accident à Payerne")], MAINTENANT)
-    }
+    archive = {i.id: i for i in importer({}, [communique("news-9", "Accident à Payerne")], MAINTENANT)}
     # Le même guid devient un avis (titre changé par la source) : il sort de l'archive.
-    apres = importer(
-        archive, [communique("news-9", "Disparition de Paul Exemple")], MAINTENANT
-    )
+    apres = importer(archive, [communique("news-9", "Disparition de Paul Exemple")], MAINTENANT)
     assert apres == []
     # Un avis déjà dans l'archive (écrit par une version antérieure) en sort aussi, même absent du flux.
-    vieil_avis = importer({}, [communique("news-8", "Accident à Payerne")], MAINTENANT)[
-        0
-    ]
+    vieil_avis = importer({}, [communique("news-8", "Accident à Payerne")], MAINTENANT)[0]
     vieil_avis = vieil_avis.model_copy(update={"titre": "Disparition de Paul Exemple"})
     assert importer({"news-8": vieil_avis}, [], MAINTENANT) == []
 
@@ -242,28 +208,14 @@ def test_un_avis_de_disparition_n_entre_jamais_et_sort_de_l_archive():
         "Décès de Paul Martin dans un accident à Bex",
     ],
 )
-def test_un_titre_qui_nomme_une_personne_n_est_jamais_ecrit_ni_son_lien(
-    tmp_path, titre
-):
+def test_un_titre_qui_nomme_une_personne_n_est_jamais_ecrit_ni_son_lien(tmp_path, titre):
     client = client_qui_rend(
-        httpx.Response(
-            200,
-            content=flux(
-                element("news-1", titre), element("news-2", "Accident à Aigle")
-            ),
-        )
+        httpx.Response(200, content=flux(element("news-1", titre), element("news-2", "Accident à Aigle")))
     )
     bilan = importer_les_incidents(tmp_path, client, MAINTENANT)
-    assert set(bilan.ecartes) == {
-        "news-1"
-    }  # « nom », ou « avis » pour « Avez-vous vu … »
+    assert set(bilan.ecartes) == {"news-1"}  # « nom », ou « avis » pour « Avez-vous vu … »
     ecrit = (tmp_path / FICHIER_INCIDENTS).read_text(encoding="utf-8").lower()
-    assert (
-        "dupont" not in ecrit
-        and "exemple" not in ecrit
-        and "arx" not in ecrit
-        and "martin" not in ecrit
-    )
+    assert "dupont" not in ecrit and "exemple" not in ecrit and "arx" not in ecrit and "martin" not in ecrit
 
 
 @pytest.mark.parametrize(
@@ -281,29 +233,53 @@ def test_une_commune_un_lieu_ou_une_entite_ne_passent_pas_pour_un_nom(titre):
     assert motif_d_ecart(titre, lien_de("news-1", titre)) is None
 
 
+@pytest.mark.parametrize(
+    "titre",
+    [
+        "Fugue d'une adolescente à Payerne",
+        "Un adolescent fugueur recherché",
+        "Personne retrouvée saine et sauve à Bex",
+        "Une femme portée manquante à Aigle",
+        "Avez-vous vu cet homme ?",
+        "Sans nouvelles d'un randonneur",
+        "Il n'a plus donné de nouvelles depuis lundi",
+    ],
+)
+def test_un_avis_formule_autrement_est_reconnu_par_son_titre_seul(titre):
+    assert est_avis_de_disparition(titre, "https://www.vd.ch/actualites/actualite/news/1-x")
+
+
+@pytest.mark.parametrize("titre", ["Témoins : appelez le 021 644 44 44", "Contact : police@vd.ch"])
+def test_un_titre_que_le_masquage_changerait_est_ecarte_meme_sans_nom(titre):
+    # Des coordonnées, que le masquage remplace, sans deux mots à majuscule de suite.
+    assert motif_d_ecart(titre, lien_de("news-1", titre)) == "nom"
+
+
+def test_un_incident_archive_date_dans_le_futur_sort():
+    [futur] = importer({}, [communique("news-1", "Accident à Nyon", -0.5)], MAINTENANT)
+    futur = futur.model_copy(update={"date": MAINTENANT + timedelta(days=3)})
+    assert importer({"news-1": futur}, [], MAINTENANT) == []
+
+
+def test_le_guid_d_un_element_illisible_compte_comme_vu():
+    lecture = lire_flux(
+        flux(element("news-7", "Accident à Aigle", date="pas une date"), element("news-8", "Vol à Bex"))
+    )
+    assert [c.id for c in lecture.communiques] == ["news-8"]
+    assert lecture.illisibles == 1 and lecture.vus == {"news-7", "news-8"}
+
+
 def test_un_lien_dont_la_fin_n_est_pas_tiree_du_titre_est_ecarte():
     # Le titre a changé depuis la première publication : la fin du lien garde l'ancien, qui peut nommer quelqu'un.
     ancien = "https://www.vd.ch/actualites/actualite/news/2-brigandage-a-renens-m-jean-dupont-interpelle"
     assert motif_d_ecart("Brigandage à Renens : un homme interpellé", ancien) == "lien"
-    assert (
-        motif_d_ecart(
-            "Brigandage à Renens", "https://example.org/news/2-brigandage-a-renens"
-        )
-        == "lien"
-    )
-    assert (
-        motif_d_ecart("Brigandage à Renens", "https://www.vd.ch/actualites/news/2")
-        == "lien"
-    )
+    assert motif_d_ecart("Brigandage à Renens", "https://example.org/news/2-brigandage-a-renens") == "lien"
+    assert motif_d_ecart("Brigandage à Renens", "https://www.vd.ch/actualites/news/2") == "lien"
 
 
 def test_le_texte_du_communique_n_est_jamais_ecrit(tmp_path):
-    contenu = flux(
-        element("news-1", "Accident à Payerne", description="SECRET-DU-COMMUNIQUE")
-    )
-    client = httpx.Client(
-        transport=httpx.MockTransport(lambda r: httpx.Response(200, content=contenu))
-    )
+    contenu = flux(element("news-1", "Accident à Payerne", description="SECRET-DU-COMMUNIQUE"))
+    client = httpx.Client(transport=httpx.MockTransport(lambda r: httpx.Response(200, content=contenu)))
     importer_les_incidents(tmp_path, client, MAINTENANT)
     ecrit = (tmp_path / FICHIER_INCIDENTS).read_text(encoding="utf-8")
     assert "SECRET" not in ecrit and "Payerne" in ecrit
@@ -313,33 +289,22 @@ def test_le_texte_du_communique_n_est_jamais_ecrit(tmp_path):
 
 
 def test_la_fenetre_garde_90_jours_et_rien_de_plus_vieux():
-    dedans, limite, dehors = (
-        communique("a", "A", 10),
-        communique("b", "B", FENETRE.days),
-        communique("c", "C", 91),
-    )
+    dedans, limite, dehors = (communique("a", "A", 10), communique("b", "B", FENETRE.days), communique("c", "C", 91))
     garde = importer({}, [dedans, limite, dehors], MAINTENANT)
     assert [i.id for i in garde] == ["a", "b"]
     # Le passage suivant, 2 jours plus tard : « b » sort, même absent du flux.
     archive = {i.id: i for i in garde}
-    assert [i.id for i in importer(archive, [], MAINTENANT + timedelta(days=2))] == [
-        "a"
-    ]
+    assert [i.id for i in importer(archive, [], MAINTENANT + timedelta(days=2))] == ["a"]
 
 
 def test_ce_qui_sort_du_flux_reste_dans_l_archive_tant_qu_il_est_dans_la_fenetre():
-    archive = {
-        i.id: i
-        for i in importer({}, [communique("vieux", "Accident à Aigle", 40)], MAINTENANT)
-    }
+    archive = {i.id: i for i in importer({}, [communique("vieux", "Accident à Aigle", 40)], MAINTENANT)}
     garde = importer(archive, [communique("neuf", "Accident à Payerne", 1)], MAINTENANT)
     assert [i.id for i in garde] == ["neuf", "vieux"]
 
 
 def test_un_communique_relu_remplace_l_incident_du_meme_guid():
-    archive = {
-        i.id: i for i in importer({}, [communique("x", "Accident à Aigle")], MAINTENANT)
-    }
+    archive = {i.id: i for i in importer({}, [communique("x", "Accident à Aigle")], MAINTENANT)}
     [i] = importer(archive, [communique("x", "Accident mortel à Aigle")], MAINTENANT)
     assert i.titre == "Accident mortel à Aigle"
 
@@ -361,19 +326,10 @@ def client_qui_rend(reponse: httpx.Response | Exception) -> httpx.Client:
 def test_le_passage_ecrit_incidents_json_puis_ne_reecrit_rien_au_meme_flux(tmp_path):
     client = client_qui_rend(httpx.Response(200, content=ECHANTILLON.read_bytes()))
     bilan = importer_les_incidents(tmp_path, client, MAINTENANT)
-    assert (
-        bilan.motif is None
-        and bilan.ecrit
-        and bilan.incidents == 29
-        and bilan.rattaches == 16
-    )
-    fichier = FichierIncidents.model_validate_json(
-        (tmp_path / FICHIER_INCIDENTS).read_bytes()
-    )
+    assert bilan.motif is None and bilan.ecrit and bilan.incidents == 29 and bilan.rattaches == 16
+    fichier = FichierIncidents.model_validate_json((tmp_path / FICHIER_INCIDENTS).read_bytes())
     assert fichier.version == 1 and fichier.genere == MAINTENANT
-    assert [i.date for i in fichier.incidents] == sorted(
-        (i.date for i in fichier.incidents), reverse=True
-    )
+    assert [i.date for i in fichier.incidents] == sorted((i.date for i in fichier.incidents), reverse=True)
     avant = (tmp_path / FICHIER_INCIDENTS).read_bytes()
     encore = importer_les_incidents(tmp_path, client, MAINTENANT + timedelta(hours=3))
     assert encore.motif is None and not encore.ecrit
@@ -398,9 +354,7 @@ def test_un_echec_ne_touche_pas_au_fichier(tmp_path, reponse, motif):
     assert (tmp_path / FICHIER_INCIDENTS).read_text(encoding="utf-8") == "existant"
 
 
-@pytest.mark.parametrize(
-    "contenu", ["existant", json.dumps({"version": 2, "incidents": []})]
-)
+@pytest.mark.parametrize("contenu", ["existant", json.dumps({"version": 2, "incidents": []})])
 def test_une_archive_illisible_n_est_pas_ecrasee(tmp_path, contenu):
     """Tronquée ou d'une autre version : l'écraser perdrait les Incidents sortis du flux."""
     (tmp_path / FICHIER_INCIDENTS).write_text(contenu, encoding="utf-8")
@@ -429,45 +383,24 @@ def test_un_communique_retire_du_flux_sort_mais_pas_ce_qui_en_sort_par_le_bas():
     tri = trier(archive, flux2, MAINTENANT)
     assert [i.id for i in tri.incidents] == ["news-6", "news-5", "news-2", "news-3"]
     # Un élément devenu illisible reste dans le flux (`vus`) : son Incident n'est pas pris pour retiré.
-    tri = trier(
-        archive, flux2, MAINTENANT, vus={"news-6", "news-5", "news-4", "news-2"}
-    )
-    assert [i.id for i in tri.incidents] == [
-        "news-6",
-        "news-5",
-        "news-4",
-        "news-2",
-        "news-3",
-    ]
+    tri = trier(archive, flux2, MAINTENANT, vus={"news-6", "news-5", "news-4", "news-2"})
+    assert [i.id for i in tri.incidents] == ["news-6", "news-5", "news-4", "news-2", "news-3"]
 
 
 def test_un_communique_date_de_plus_d_un_jour_dans_le_futur_n_est_pas_lu():
     futur = communique("news-1", "Accident à Nyon", -3)
-    demain = communique(
-        "news-2", "Accident à Bex", -0.5
-    )  # horloge du serveur un peu en avance : lu
+    demain = communique("news-2", "Accident à Bex", -0.5)  # horloge du serveur un peu en avance : lu
     tri = trier({}, [futur, demain], MAINTENANT)
-    assert [i.id for i in tri.incidents] == ["news-2"] and tri.ecartes == {
-        "news-1": "date"
-    }
+    assert [i.id for i in tri.incidents] == ["news-2"] and tri.ecartes == {"news-1": "date"}
 
 
 def test_un_titre_trop_long_une_fois_lu_ne_casse_pas_le_passage(tmp_path):
     titre = ("M. Al " * 60)[:299]  # le masquage l'allongerait au-delà de 300 caractères
     client = client_qui_rend(
-        httpx.Response(
-            200,
-            content=flux(
-                element("news-1", titre), element("news-2", "Accident à Aigle")
-            ),
-        )
+        httpx.Response(200, content=flux(element("news-1", titre), element("news-2", "Accident à Aigle")))
     )
     bilan = importer_les_incidents(tmp_path, client, MAINTENANT)
-    assert (
-        bilan.motif is None
-        and bilan.incidents == 1
-        and bilan.ecartes == {"news-1": "nom"}
-    )
+    assert bilan.motif is None and bilan.incidents == 1 and bilan.ecartes == {"news-1": "nom"}
 
 
 def test_une_reponse_trop_lourde_est_coupee_en_cours_de_lecture(tmp_path):
@@ -478,13 +411,8 @@ def test_une_reponse_trop_lourde_est_coupee_en_cours_de_lecture(tmp_path):
             lus.append(1)
             yield b"x" * 100_000
 
-    client = httpx.Client(
-        transport=httpx.MockTransport(lambda r: httpx.Response(200, content=morceaux()))
-    )
-    assert (
-        importer_les_incidents(tmp_path, client, MAINTENANT).motif
-        == "réponse trop lourde"
-    )
+    client = httpx.Client(transport=httpx.MockTransport(lambda r: httpx.Response(200, content=morceaux())))
+    assert importer_les_incidents(tmp_path, client, MAINTENANT).motif == "réponse trop lourde"
     assert len(lus) <= MAX_OCTETS // 100_000 + 1
 
 
@@ -507,63 +435,32 @@ def test_un_retrait_retire_l_incident_et_tient_quand_le_flux_le_redonne(tmp_path
     ecrire_json(tmp_path, "retraits.json", [RETRAIT_PAYERNE])
     client = client_qui_rend(httpx.Response(200, content=ECHANTILLON.read_bytes()))
     for heure in (0, 3):  # le communiqué reste dans le flux : chaque passage le relit
-        bilan = importer_les_incidents(
-            tmp_path, client, MAINTENANT + timedelta(hours=heure)
-        )
+        bilan = importer_les_incidents(tmp_path, client, MAINTENANT + timedelta(hours=heure))
         assert bilan.motif is None and bilan.ecartes["news-26822"] == "retrait"
         texte = (tmp_path / FICHIER_INCIDENTS).read_text(encoding="utf-8")
-        assert (
-            "news-26822" not in texte
-            and "payerne" not in texte.lower().split("news-26793")[0]
-        )
+        assert "news-26822" not in texte and "payerne" not in texte.lower().split("news-26793")[0]
 
 
 @pytest.mark.parametrize("cible", ["titre", "nom", "point:1"])
-def test_un_retrait_retire_aussi_un_incident_sorti_du_flux_quelle_que_soit_sa_cible(
-    cible,
-):
-    archive = {
-        i.id: i
-        for i in importer({}, [communique("news-1", "Bagarre à Aigle")], MAINTENANT)
-    }
-    retrait = Retrait.model_validate(
-        {**RETRAIT_PAYERNE, "element": "polcant/news-1", "cible": cible}
-    )
-    tri = trier(
-        archive,
-        [communique("news-2", "Vol à Bex")],
-        MAINTENANT,
-        retraits={"polcant/news-1": [retrait]},
-    )
-    assert [i.id for i in tri.incidents] == ["news-2"] and tri.ecartes == {
-        "news-1": "retrait"
-    }
+def test_un_retrait_retire_aussi_un_incident_sorti_du_flux_quelle_que_soit_sa_cible(cible):
+    archive = {i.id: i for i in importer({}, [communique("news-1", "Bagarre à Aigle")], MAINTENANT)}
+    retrait = Retrait.model_validate({**RETRAIT_PAYERNE, "element": "polcant/news-1", "cible": cible})
+    tri = trier(archive, [communique("news-2", "Vol à Bex")], MAINTENANT, retraits={"polcant/news-1": [retrait]})
+    assert [i.id for i in tri.incidents] == ["news-2"] and tri.ecartes == {"news-1": "retrait"}
 
 
 def test_une_correction_n_ajoute_qu_une_commune_que_le_site_connait():
     correction = Correction(objet="polcant/news-1", ajouter=[9999, 5402], note="n")
     [i] = importer(
-        {},
-        [communique("news-1", "Accident à Aigle")],
-        MAINTENANT,
-        corrections={"polcant/news-1": correction},
+        {}, [communique("news-1", "Accident à Aigle")], MAINTENANT, corrections={"polcant/news-1": correction}
     )
     assert i.communes == [5401, 5402]
 
 
 def test_une_correction_retire_et_ajoute_des_communes_puis_se_defait():
-    plans = communique(
-        "news-26701", "Accident de la circulation aux Plans-sur-Bex et à Aigle"
-    )
-    correction = Correction(
-        objet="polcant/news-26701",
-        ajouter=[5402, 5402],
-        retirer=[5401],
-        note="hameau de Bex",
-    )
-    [i] = importer(
-        {}, [plans], MAINTENANT, corrections={"polcant/news-26701": correction}
-    )
+    plans = communique("news-26701", "Accident de la circulation aux Plans-sur-Bex et à Aigle")
+    correction = Correction(objet="polcant/news-26701", ajouter=[5402, 5402], retirer=[5401], note="hameau de Bex")
+    [i] = importer({}, [plans], MAINTENANT, corrections={"polcant/news-26701": correction})
     assert i.communes == [5402]
     # La correction retirée du fichier : l'Incident déjà gardé reprend les communes de son titre.
     [j] = importer({i.id: i}, [], MAINTENANT)
@@ -572,25 +469,16 @@ def test_une_correction_retire_et_ajoute_des_communes_puis_se_defait():
 
 def test_une_cle_d_un_autre_incident_ne_change_rien():
     correction = Correction(objet="polcant/autre", ajouter=[5402], note="n")
-    [i] = importer(
-        {},
-        [communique("x", "Accident à Aigle")],
-        MAINTENANT,
-        corrections={"polcant/autre": correction},
-    )
+    [i] = importer({}, [communique("x", "Accident à Aigle")], MAINTENANT, corrections={"polcant/autre": correction})
     assert i.communes == [5401]
 
 
 @pytest.mark.parametrize("nom", ["retraits.json", "corrections.json"])
-def test_un_fichier_de_retraits_ou_de_corrections_invalide_ne_touche_a_rien(
-    tmp_path, nom
-):
+def test_un_fichier_de_retraits_ou_de_corrections_invalide_ne_touche_a_rien(tmp_path, nom):
     (tmp_path / FICHIER_INCIDENTS).write_text("existant", encoding="utf-8")
     ecrire_json(tmp_path, nom, [{"element": "pas une clé"}])
     bilan = importer_les_incidents(
-        tmp_path,
-        client_qui_rend(httpx.Response(200, content=ECHANTILLON.read_bytes())),
-        MAINTENANT,
+        tmp_path, client_qui_rend(httpx.Response(200, content=ECHANTILLON.read_bytes())), MAINTENANT
     )
     assert bilan.motif == f"{nom} invalide" and not bilan.ecrit
     assert (tmp_path / FICHIER_INCIDENTS).read_text(encoding="utf-8") == "existant"

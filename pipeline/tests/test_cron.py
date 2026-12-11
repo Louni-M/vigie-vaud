@@ -27,11 +27,7 @@ def _source(id="camac-permis", sonde=None):
         "id": id,
         "nom": "Permis CAMAC (MapServer/537)",
         "nom_court": "CAMAC",
-        "attribution": {
-            "texte": "© Exemple",
-            "lien": "https://exemple.ch",
-            "licence": "Exemple",
-        },
+        "attribution": {"texte": "© Exemple", "lien": "https://exemple.ch", "licence": "Exemple"},
         "voie_acces": "direct",
         "fraicheur": "requete",
         "couverture": {"communes": "canton", "mode": "api"},
@@ -83,43 +79,28 @@ class IssuesFactices:
         self.signalements.append(("panne", source.id, etat.depuis.isoformat()))
 
     def retour(self, source, panne, etat):
-        self.signalements.append(
-            ("retour", source.id, panne.depuis.isoformat(), etat.depuis.isoformat())
-        )
+        self.signalements.append(("retour", source.id, panne.depuis.isoformat(), etat.depuis.isoformat()))
 
     def plateformes_signalees(self, sorte, plateformes):
         return None
 
     def plateforme_touchee(self, sorte, plateforme, communes):
         listees = [(s.id, detail) for s, detail in communes]
-        self.signalements.append(
-            ("plateforme_touchee", sorte.etiquette, plateforme.id, listees)
-        )
+        self.signalements.append(("plateforme_touchee", sorte.etiquette, plateforme.id, listees))
 
     def liste_plateforme(self, sorte, plateforme, communes, revenues):
         listees = [(s.id, detail) for s, detail in communes]
         revenues = [s.id for s in revenues]
-        self.signalements.append(
-            ("liste_plateforme", sorte.etiquette, plateforme.id, listees, revenues)
-        )
+        self.signalements.append(("liste_plateforme", sorte.etiquette, plateforme.id, listees, revenues))
 
     def retour_plateforme(self, sorte, plateforme, revenues):
-        self.signalements.append(
-            (
-                "retour_plateforme",
-                sorte.etiquette,
-                plateforme.id,
-                [s.id for s in revenues],
-            )
-        )
+        self.signalements.append(("retour_plateforme", sorte.etiquette, plateforme.id, [s.id for s in revenues]))
 
     def imports_signales(self, conseils):
         return None
 
     def import_en_echec(self, conseil, dernier):
-        self.signalements.append(
-            ("import_en_echec", conseil.id, dernier and dernier.isoformat())
-        )
+        self.signalements.append(("import_en_echec", conseil.id, dernier and dernier.isoformat()))
 
     def import_retour(self, conseil, dernier):
         self.signalements.append(("import_retour", conseil.id, dernier.isoformat()))
@@ -129,9 +110,7 @@ class IssuesFactices:
 
     def retraits_sans_effet(self, constat):
         elements = [r.element for r in constat.sans_effet]
-        self.signalements.append(
-            ("retraits_sans_effet", elements, len(constat.non_verifies))
-        )
+        self.signalements.append(("retraits_sans_effet", elements, len(constat.non_verifies)))
 
     def liste_retraits(self, constat):
         self.retraits_sans_effet(constat)
@@ -148,17 +127,8 @@ def _passer(depot, sources, reponse, heure=T0, issues=None):
     transport, requetes = _repondre(reponse)
     with httpx.Client(transport=transport) as client:
         issues = issues or IssuesFactices()
-        passage(
-            depot,
-            sources,
-            client,
-            horloge=lambda: heure,
-            issues=issues,
-            attendre=_sans_attente,
-        )
-    return json.loads(
-        (depot / "etat-sources.json").read_text(encoding="utf-8")
-    ), requetes
+        passage(depot, sources, client, horloge=lambda: heure, issues=issues, attendre=_sans_attente)
+    return json.loads((depot / "etat-sources.json").read_text(encoding="utf-8")), requetes
 
 
 def test_une_source_neuve_qui_repond_est_ecrite_disponible_avec_l_enveloppe(tmp_path):
@@ -178,15 +148,11 @@ def test_une_source_neuve_qui_repond_est_ecrite_disponible_avec_l_enveloppe(tmp_
             }
         },
     }
-    schema = json.loads(
-        (tmp_path / "schema" / "etat-sources.schema.json").read_text(encoding="utf-8")
-    )
+    schema = json.loads((tmp_path / "schema" / "etat-sources.schema.json").read_text(encoding="utf-8"))
     jsonschema.validate(etat, schema)
 
 
-def test_un_echec_laisse_la_source_disponible_et_deux_la_passent_en_panne_depuis_le_premier(
-    tmp_path,
-):
+def test_un_echec_laisse_la_source_disponible_et_deux_la_passent_en_panne_depuis_le_premier(tmp_path):
     sources = _sources(SONDEE)
     T1, T2 = T0 + timedelta(minutes=30), T0 + timedelta(minutes=60)
     _passer(tmp_path, sources, _dossiers(DOSSIER), T0)
@@ -229,9 +195,7 @@ def test_un_succes_fait_revenir_la_source_et_remet_le_compteur_a_zero(tmp_path):
     }
 
 
-def test_un_succes_apres_un_seul_echec_garde_le_depuis_de_la_source_disponible(
-    tmp_path,
-):
+def test_un_succes_apres_un_seul_echec_garde_le_depuis_de_la_source_disponible(tmp_path):
     sources = _sources(SONDEE)
     _passer(tmp_path, sources, _dossiers(DOSSIER), T0)
     _passer(tmp_path, sources, httpx.Response(503), T0 + timedelta(minutes=30))
@@ -242,28 +206,15 @@ def test_un_succes_apres_un_seul_echec_garde_le_depuis_de_la_source_disponible(
     assert etat["sources"]["camac-permis"]["echecs_consecutifs"] == 0
 
 
-def test_le_client_d_issues_apprend_le_passage_en_panne_puis_le_retour_une_seule_fois(
-    tmp_path,
-):
+def test_le_client_d_issues_apprend_le_passage_en_panne_puis_le_retour_une_seule_fois(tmp_path):
     sources, issues = _sources(SONDEE), IssuesFactices()
-    reponses = [
-        _dossiers(DOSSIER),
-        httpx.Response(503),
-        httpx.Response(503),
-        httpx.Response(503),
-        _dossiers(DOSSIER),
-    ]
+    reponses = [_dossiers(DOSSIER), httpx.Response(503), httpx.Response(503), httpx.Response(503), _dossiers(DOSSIER)]
     for i, reponse in enumerate(reponses):
         _passer(tmp_path, sources, reponse, T0 + timedelta(minutes=30 * i), issues)
 
     assert issues.signalements == [
         ("panne", "camac-permis", "2026-10-14T12:47:00+00:00"),
-        (
-            "retour",
-            "camac-permis",
-            "2026-10-14T12:47:00+00:00",
-            "2026-10-14T14:17:00+00:00",
-        ),
+        ("retour", "camac-permis", "2026-10-14T12:47:00+00:00", "2026-10-14T14:17:00+00:00"),
     ]
 
 
@@ -277,9 +228,7 @@ NEUVE_EN_ECHEC = {
 }
 
 
-def test_une_source_neuve_qui_echoue_reste_disponible_sans_depuis_ni_dernier_succes(
-    tmp_path,
-):
+def test_une_source_neuve_qui_echoue_reste_disponible_sans_depuis_ni_dernier_succes(tmp_path):
     etat, _ = _passer(tmp_path, _sources(SONDEE), httpx.Response(500))
 
     assert etat["sources"]["camac-permis"] == NEUVE_EN_ECHEC
@@ -294,11 +243,7 @@ def _etat_precedent(depot, version):
         "echecs_consecutifs": 9,
         "motif": "HTTP 500",
     }
-    contenu = {
-        "version": version,
-        "genere": "2026-10-14T11:47:00Z",
-        "sources": {"camac-permis": panne},
-    }
+    contenu = {"version": version, "genere": "2026-10-14T11:47:00Z", "sources": {"camac-permis": panne}}
     (depot / "etat-sources.json").write_text(json.dumps(contenu), encoding="utf-8")
 
 
@@ -331,10 +276,7 @@ def test_l_etat_precedent_est_repris_quand_il_est_de_la_meme_version(tmp_path):
 
 def test_une_source_sans_bloc_sonde_n_est_ni_sondee_ni_ecrite(tmp_path):
     sans_sonde = _source(id="swisstopo-fond")
-    autre = _source(
-        id="autre-source",
-        sonde={"url": "https://autre.exemple.ch/q", "jamais_vide": False},
-    )
+    autre = _source(id="autre-source", sonde={"url": "https://autre.exemple.ch/q", "jamais_vide": False})
     _etat_precedent(tmp_path, version=1)
 
     etat, requetes = _passer(tmp_path, _sources(sans_sonde, autre), _dossiers(DOSSIER))
@@ -359,38 +301,18 @@ def _erreur_tls():
         pytest.param(httpx.Response(503), "HTTP 503", id="erreur HTTP"),
         pytest.param(httpx.Response(404), "HTTP 404", id="introuvable"),
         pytest.param(httpx.ReadTimeout("lent"), "délai dépassé", id="délai dépassé"),
-        pytest.param(
-            httpx.ConnectTimeout("lent"),
-            "délai dépassé",
-            id="délai de connexion dépassé",
-        ),
-        pytest.param(
-            httpx.ConnectError("refusée"), "erreur réseau", id="erreur réseau"
-        ),
+        pytest.param(httpx.ConnectTimeout("lent"), "délai dépassé", id="délai de connexion dépassé"),
+        pytest.param(httpx.ConnectError("refusée"), "erreur réseau", id="erreur réseau"),
         pytest.param(_erreur_tls(), "erreur TLS", id="erreur TLS"),
-        pytest.param(
-            httpx.Response(200, text="<html>maintenance</html>"),
-            "JSON illisible",
-            id="JSON illisible",
-        ),
+        pytest.param(httpx.Response(200, text="<html>maintenance</html>"), "JSON illisible", id="JSON illisible"),
         pytest.param(
             {"error": {"code": 400, "message": "Invalid query", "details": []}},
             "erreur du service (400)",
             id="erreur ArcGIS dans une réponse 200",
         ),
-        pytest.param(
-            {"count": 3},
-            "réponse sans enregistrements",
-            id="sans liste d'enregistrements",
-        ),
-        pytest.param(
-            _dossiers({"NO_CAMAC": 1}), "champs absents : ETAT", id="un champ absent"
-        ),
-        pytest.param(
-            _dossiers({"AUTRE": 1}),
-            "champs absents : NO_CAMAC, ETAT",
-            id="deux champs absents",
-        ),
+        pytest.param({"count": 3}, "réponse sans enregistrements", id="sans liste d'enregistrements"),
+        pytest.param(_dossiers({"NO_CAMAC": 1}), "champs absents : ETAT", id="un champ absent"),
+        pytest.param(_dossiers({"AUTRE": 1}), "champs absents : NO_CAMAC, ETAT", id="deux champs absents"),
         pytest.param(_dossiers(), "réponse vide", id="vide alors que jamais_vide"),
     ],
 )
@@ -401,19 +323,11 @@ def test_chaque_cause_d_echec_donne_son_motif(tmp_path, reponse, motif):
     assert etat["sources"]["camac-permis"]["echecs_consecutifs"] == 1
 
 
-@pytest.mark.parametrize(
-    ("nombre", "motif"), [(2, "réponse tronquée (2 sur 3)"), (3, None), (4, None)]
-)
+@pytest.mark.parametrize(("nombre", "motif"), [(2, "réponse tronquée (2 sur 3)"), (3, None), (4, None)])
 def test_une_reponse_plus_courte_que_au_moins_est_tronquee(tmp_path, nombre, motif):
-    plafonnee = _source(
-        sonde={"champs": ["NO_CAMAC"], "jamais_vide": True, "au_moins": 3}
-    )
+    plafonnee = _source(sonde={"champs": ["NO_CAMAC"], "jamais_vide": True, "au_moins": 3})
 
-    etat, _ = _passer(
-        tmp_path,
-        _sources(plafonnee),
-        _dossiers(*[{"NO_CAMAC": i, "ETAT": "x"} for i in range(nombre)]),
-    )
+    etat, _ = _passer(tmp_path, _sources(plafonnee), _dossiers(*[{"NO_CAMAC": i, "ETAT": "x"} for i in range(nombre)]))
 
     assert etat["sources"]["camac-permis"]["motif"] == motif
 
@@ -428,10 +342,7 @@ def test_une_reponse_vide_reussit_si_la_source_n_est_pas_jamais_vide(tmp_path):
 
 
 def test_les_champs_se_lisent_aussi_dans_les_proprietes_geojson(tmp_path):
-    geojson = {
-        "type": "FeatureCollection",
-        "features": [{"type": "Feature", "properties": DOSSIER}],
-    }
+    geojson = {"type": "FeatureCollection", "features": [{"type": "Feature", "properties": DOSSIER}]}
 
     etat, _ = _passer(tmp_path, _sources(SONDEE), geojson)
 
@@ -446,38 +357,23 @@ def _conseil(id, sonde):
         "voie_acces": "cron",
         "fraicheur": "import",
         "conseil": {"body_key": "VD", "donne": ["objets", "seances"]},
-        "sonde": {
-            "url": "https://api.openparldata.ch/v1/affairs/?body_key=VD",
-            "delai": 20,
-        }
-        | sonde,
+        "sonde": {"url": "https://api.openparldata.ch/v1/affairs/?body_key=VD", "delai": 20} | sonde,
     }
 
 
-SONDE_OPENPARLDATA = {
-    "champs": ["id", "number", "title"],
-    "enregistrements": "data",
-    "jamais_vide": True,
-}
+SONDE_OPENPARLDATA = {"champs": ["id", "number", "title"], "enregistrements": "data", "jamais_vide": True}
 
 
 def _objets(*enregistrements):
     """Réponse d'OpenParlData : les enregistrements à plat dans `data`, avec l'enveloppe de pagination."""
-    return {
-        "meta": {"total_records": len(enregistrements), "has_more": False},
-        "data": list(enregistrements),
-    }
+    return {"meta": {"total_records": len(enregistrements), "has_more": False}, "data": list(enregistrements)}
 
 
 OBJET = {"id": 1, "number": "26_INT_140", "title": "Interpellation"}
 
 
 def test_la_sonde_d_un_conseil_lit_les_champs_a_plat_dans_data(tmp_path):
-    etat, _ = _passer(
-        tmp_path,
-        _sources(_conseil("openparldata-vd", SONDE_OPENPARLDATA)),
-        _objets(OBJET),
-    )
+    etat, _ = _passer(tmp_path, _sources(_conseil("openparldata-vd", SONDE_OPENPARLDATA)), _objets(OBJET))
 
     assert etat["sources"]["openparldata-vd"]["etat"] == "disponible"
     assert etat["sources"]["openparldata-vd"]["motif"] is None
@@ -486,37 +382,20 @@ def test_la_sonde_d_un_conseil_lit_les_champs_a_plat_dans_data(tmp_path):
 @pytest.mark.parametrize(
     ("reponse", "motif"),
     [
-        pytest.param(
-            _objets({"id": 1, "number": "26_INT_140"}),
-            "champs absents : title",
-            id="un champ absent",
-        ),
+        pytest.param(_objets({"id": 1, "number": "26_INT_140"}), "champs absents : title", id="un champ absent"),
         pytest.param(_objets(), "réponse vide", id="vide"),
-        pytest.param(
-            _dossiers(DOSSIER),
-            "réponse sans enregistrements",
-            id="features au lieu de data",
-        ),
+        pytest.param(_dossiers(DOSSIER), "réponse sans enregistrements", id="features au lieu de data"),
     ],
 )
-def test_la_sonde_d_un_conseil_echoue_sans_ses_champs_ou_sans_enregistrement(
-    tmp_path, reponse, motif
-):
-    etat, _ = _passer(
-        tmp_path, _sources(_conseil("openparldata-vd", SONDE_OPENPARLDATA)), reponse
-    )
+def test_la_sonde_d_un_conseil_echoue_sans_ses_champs_ou_sans_enregistrement(tmp_path, reponse, motif):
+    etat, _ = _passer(tmp_path, _sources(_conseil("openparldata-vd", SONDE_OPENPARLDATA)), reponse)
 
     assert etat["sources"]["openparldata-vd"]["motif"] == motif
 
 
-def test_un_passage_sonde_les_trois_conseils_de_sources_json_et_les_donne_disponibles(
-    tmp_path,
-):
+def test_un_passage_sonde_les_trois_conseils_de_sources_json_et_les_donne_disponibles(tmp_path):
     sources = lire_sources(RACINE / "sources.json")
-    reponses = {
-        "affairs": _objets(OBJET),
-        "meetings": _objets({"id": 7, "begin_date": "2026-10-06T18:00:00"}),
-    }
+    reponses = {"affairs": _objets(OBJET), "meetings": _objets({"id": 7, "begin_date": "2026-10-06T18:00:00"})}
 
     def traiter(requete):
         if requete.url.host != "api.openparldata.ch":
@@ -542,9 +421,7 @@ def test_un_passage_sonde_les_trois_conseils_de_sources_json_et_les_donne_dispon
         )
 
     etat = json.loads((tmp_path / "etat-sources.json").read_text(encoding="utf-8"))
-    conseils = {
-        id: e for id, e in etat["sources"].items() if id.startswith("openparldata-")
-    }
+    conseils = {id: e for id, e in etat["sources"].items() if id.startswith("openparldata-")}
     assert {id: (e["etat"], e["motif"]) for id, e in conseils.items()} == {
         "openparldata-vd": ("disponible", None),
         "openparldata-5586": ("disponible", None),
@@ -552,36 +429,20 @@ def test_un_passage_sonde_les_trois_conseils_de_sources_json_et_les_donne_dispon
     }
 
 
-def test_la_sonde_est_une_seule_requete_avec_son_delai_et_le_user_agent_du_depot(
-    tmp_path,
-):
+def test_la_sonde_est_une_seule_requete_avec_son_delai_et_le_user_agent_du_depot(tmp_path):
     lente = _source(sonde={"delai": 7})
 
     _, requetes = _passer(tmp_path, _sources(lente), _dossiers(DOSSIER))
 
     (requete,) = requetes
-    assert (
-        requete.headers["User-Agent"]
-        == "VigieVaud-sonde (+https://github.com/Louni-M/vigie-vaud)"
-    )
-    assert requete.extensions["timeout"] == {
-        "connect": 7,
-        "read": 7,
-        "write": 7,
-        "pool": 7,
-    }
+    assert requete.headers["User-Agent"] == "VigieVaud-sonde (+https://github.com/Louni-M/vigie-vaud)"
+    assert requete.extensions["timeout"] == {"connect": 7, "read": 7, "write": 7, "pool": 7}
 
 
 def test_un_passage_ne_conserve_aucune_donnee_de_la_source(tmp_path):
-    _passer(
-        tmp_path,
-        _sources(SONDEE),
-        _dossiers({"NO_CAMAC": 987654, "ETAT": "Dossier secret"}),
-    )
+    _passer(tmp_path, _sources(SONDEE), _dossiers({"NO_CAMAC": 987654, "ETAT": "Dossier secret"}))
 
-    ecrits = sorted(
-        p.relative_to(tmp_path).as_posix() for p in tmp_path.rglob("*") if p.is_file()
-    )
+    ecrits = sorted(p.relative_to(tmp_path).as_posix() for p in tmp_path.rglob("*") if p.is_file())
     assert ecrits == [
         "etat-sources.json",
         "schema/corrections.schema.json",
@@ -646,12 +507,7 @@ class GitHubFactice:
             etiquette, etat = requete.url.params["labels"], requete.url.params["state"]
             return httpx.Response(
                 200,
-                json=[
-                    i
-                    for i in self.issues
-                    if i["state"] == etat
-                    and etiquette in [e["name"] for e in i["labels"]]
-                ],
+                json=[i for i in self.issues if i["state"] == etat and etiquette in [e["name"] for e in i["labels"]]],
             )
         if url == API and requete.method == "POST":
             return httpx.Response(201, json=self._creer(corps))
@@ -675,14 +531,10 @@ def _passer_avec_github(depot, github, reponses, minutes=None):
             _passer(depot, _sources(SONDEE), reponse, heure, issues)
 
 
-def test_le_passage_en_panne_ouvre_une_seule_issue_panne_source_titree_d_apres_la_source(
-    tmp_path,
-):
+def test_le_passage_en_panne_ouvre_une_seule_issue_panne_source_titree_d_apres_la_source(tmp_path):
     github = GitHubFactice()
 
-    _passer_avec_github(
-        tmp_path, github, [_dossiers(DOSSIER)] + [httpx.Response(503)] * 4
-    )
+    _passer_avec_github(tmp_path, github, [_dossiers(DOSSIER)] + [httpx.Response(503)] * 4)
 
     (issue,) = github.issues
     assert issue["title"] == "Panne : Permis CAMAC (MapServer/537)"
@@ -690,9 +542,7 @@ def test_le_passage_en_panne_ouvre_une_seule_issue_panne_source_titree_d_apres_l
     assert issue["state"] == "open"
 
 
-def test_aucune_issue_n_est_ouverte_si_une_issue_panne_source_est_deja_ouverte_pour_cette_source(
-    tmp_path,
-):
+def test_aucune_issue_n_est_ouverte_si_une_issue_panne_source_est_deja_ouverte_pour_cette_source(tmp_path):
     github = GitHubFactice(
         ("Panne : Permis CAMAC (MapServer/537)", ["panne-source"]),
         ("Panne : Autre source", ["panne-source"]),
@@ -706,37 +556,23 @@ def test_aucune_issue_n_est_ouverte_si_une_issue_panne_source_est_deja_ouverte_p
     ]
 
 
-def test_une_issue_du_meme_titre_sans_l_etiquette_panne_source_n_empeche_pas_d_ouvrir_la_sienne(
-    tmp_path,
-):
+def test_une_issue_du_meme_titre_sans_l_etiquette_panne_source_n_empeche_pas_d_ouvrir_la_sienne(tmp_path):
     github = GitHubFactice(("Panne : Permis CAMAC (MapServer/537)", []))
 
     _passer_avec_github(tmp_path, github, [httpx.Response(503)] * 2)
 
-    assert [[e["name"] for e in i["labels"]] for i in github.issues] == [
-        [],
-        ["panne-source"],
-    ]
+    assert [[e["name"] for e in i["labels"]] for i in github.issues] == [[], ["panne-source"]]
 
 
-def test_au_retour_l_issue_est_commentee_avec_la_duree_de_la_panne_puis_fermee(
-    tmp_path,
-):
+def test_au_retour_l_issue_est_commentee_avec_la_duree_de_la_panne_puis_fermee(tmp_path):
     github = GitHubFactice()
     # Première sonde en échec à 12:47, retour à 15:57.
-    reponses = [
-        _dossiers(DOSSIER),
-        httpx.Response(503),
-        httpx.Response(503),
-        _dossiers(DOSSIER),
-    ]
+    reponses = [_dossiers(DOSSIER), httpx.Response(503), httpx.Response(503), _dossiers(DOSSIER)]
 
     _passer_avec_github(tmp_path, github, reponses, minutes=[0, 30, 60, 220])
 
     (issue,) = github.issues
-    assert issue["commentaires"] == [
-        "Permis CAMAC (MapServer/537) est de nouveau disponible après 3 h 10."
-    ]
+    assert issue["commentaires"] == ["Permis CAMAC (MapServer/537) est de nouveau disponible après 3 h 10."]
     assert issue["state"] == "closed"
     assert [(r.method, r.url.path) for r in github.requetes[-2:]] == [
         ("POST", f"/repos/{DEPOT_DONNEES}/issues/1/comments"),
@@ -762,9 +598,7 @@ def test_la_duree_de_la_panne_se_lit_en_heures_et_minutes(tmp_path, minutes, tex
 def test_l_issue_ouverte_dit_depuis_quand_et_pourquoi_la_sonde_echoue(tmp_path):
     github = GitHubFactice()
 
-    _passer_avec_github(
-        tmp_path, github, [_dossiers(DOSSIER), httpx.Response(503), httpx.Response(503)]
-    )
+    _passer_avec_github(tmp_path, github, [_dossiers(DOSSIER), httpx.Response(503), httpx.Response(503)])
 
     assert github.issues[0]["body"] == (
         "La sonde de Permis CAMAC (MapServer/537) échoue depuis le 2026-10-14 à 12:47 UTC (HTTP 503).\n\n"
@@ -786,23 +620,17 @@ def test_une_panne_de_l_api_github_n_empeche_pas_d_ecrire_l_etat(tmp_path, capsy
     github = GitHubFactice()
     github.hors_service = True
 
-    _passer_avec_github(
-        tmp_path, github, [_dossiers(DOSSIER), httpx.Response(503), httpx.Response(503)]
-    )
+    _passer_avec_github(tmp_path, github, [_dossiers(DOSSIER), httpx.Response(503), httpx.Response(503)])
 
     etat = json.loads((tmp_path / "etat-sources.json").read_text(encoding="utf-8"))
     assert etat["sources"]["camac-permis"]["etat"] == "en_panne"
     assert "503" in capsys.readouterr().err
 
 
-def test_une_issue_que_l_api_n_a_pas_laisse_ouvrir_est_ouverte_au_passage_suivant(
-    tmp_path,
-):
+def test_une_issue_que_l_api_n_a_pas_laisse_ouvrir_est_ouverte_au_passage_suivant(tmp_path):
     github = GitHubFactice()
     github.hors_service = True
-    _passer_avec_github(
-        tmp_path, github, [_dossiers(DOSSIER), httpx.Response(503), httpx.Response(503)]
-    )
+    _passer_avec_github(tmp_path, github, [_dossiers(DOSSIER), httpx.Response(503), httpx.Response(503)])
 
     github.hors_service = False
     _passer_avec_github(tmp_path, github, [httpx.Response(503)], minutes=[90])
@@ -812,13 +640,9 @@ def test_une_issue_que_l_api_n_a_pas_laisse_ouvrir_est_ouverte_au_passage_suivan
     assert "échoue depuis le 2026-10-14 à 12:47 UTC" in issue["body"]
 
 
-def test_une_issue_que_l_api_n_a_pas_laisse_fermer_est_fermee_au_passage_suivant(
-    tmp_path,
-):
+def test_une_issue_que_l_api_n_a_pas_laisse_fermer_est_fermee_au_passage_suivant(tmp_path):
     github = GitHubFactice()
-    _passer_avec_github(
-        tmp_path, github, [_dossiers(DOSSIER), httpx.Response(503), httpx.Response(503)]
-    )
+    _passer_avec_github(tmp_path, github, [_dossiers(DOSSIER), httpx.Response(503), httpx.Response(503)])
     github.hors_service = True
     _passer_avec_github(tmp_path, github, [_dossiers(DOSSIER)], minutes=[90])
 
@@ -845,51 +669,31 @@ ENV_DU_WORKFLOW = {"GITHUB_TOKEN": JETON, "GITHUB_REPOSITORY": DEPOT_DONNEES}
 
 def _passer_en_panne(depot, issues):
     for i in range(2):
-        _passer(
-            depot,
-            _sources(SONDEE),
-            httpx.Response(503),
-            T0 + timedelta(minutes=30 * i),
-            issues,
-        )
+        _passer(depot, _sources(SONDEE), httpx.Response(503), T0 + timedelta(minutes=30 * i), issues)
 
 
-def test_en_mode_local_sans_push_les_issues_sont_affichees_et_rien_n_est_demande_a_github(
-    tmp_path, capsys
-):
+def test_en_mode_local_sans_push_les_issues_sont_affichees_et_rien_n_est_demande_a_github(tmp_path, capsys):
     github = GitHubFactice()
 
     with github.client() as client:
-        _passer_en_panne(
-            tmp_path,
-            client_issues(sans_push=True, environ=ENV_DU_WORKFLOW, client=client),
-        )
+        _passer_en_panne(tmp_path, client_issues(sans_push=True, environ=ENV_DU_WORKFLOW, client=client))
 
     assert github.requetes == []
     assert "Panne : Permis CAMAC (MapServer/537)" in capsys.readouterr().out
 
 
-def test_avec_push_les_issues_s_ouvrent_dans_le_depot_du_workflow_avec_son_github_token(
-    tmp_path,
-):
+def test_avec_push_les_issues_s_ouvrent_dans_le_depot_du_workflow_avec_son_github_token(tmp_path):
     github = GitHubFactice()
 
     with github.client() as client:
-        _passer_en_panne(
-            tmp_path,
-            client_issues(sans_push=False, environ=ENV_DU_WORKFLOW, client=client),
-        )
+        _passer_en_panne(tmp_path, client_issues(sans_push=False, environ=ENV_DU_WORKFLOW, client=client))
 
-    assert [i["title"] for i in github.issues] == [
-        "Panne : Permis CAMAC (MapServer/537)"
-    ]
+    assert [i["title"] for i in github.issues] == ["Panne : Permis CAMAC (MapServer/537)"]
 
 
 def test_avec_push_sans_github_token_le_passage_refuse_de_partir():
     with httpx.Client() as client, pytest.raises(SystemExit, match="GITHUB_TOKEN"):
-        client_issues(
-            sans_push=False, environ={"GITHUB_REPOSITORY": DEPOT_DONNEES}, client=client
-        )
+        client_issues(sans_push=False, environ={"GITHUB_REPOSITORY": DEPOT_DONNEES}, client=client)
 
 
 # --- Incidents : le flux de la police lu à chaque passage (ADR 0021) -------------------------------------------
@@ -898,29 +702,16 @@ POLICE = {
     "id": "polcant-incidents",
     "nom": "Communiqués de la Police cantonale vaudoise (flux RSS de vd.ch)",
     "nom_court": "Police cantonale",
-    "attribution": {
-        "texte": "Police",
-        "lien": "https://www.vd.ch/djes/polcant/flux.rss",
-        "licence": "Titres",
-    },
+    "attribution": {"texte": "Police", "lien": "https://www.vd.ch/djes/polcant/flux.rss", "licence": "Titres"},
     "voie_acces": "cron",
     "fraicheur": "import",
 }
-FLUX_POLICE = (
-    RACINE / "pipeline" / "tests" / "echantillon-polcant" / "flux.xml"
-).read_bytes()
+FLUX_POLICE = (RACINE / "pipeline" / "tests" / "echantillon-polcant" / "flux.xml").read_bytes()
 MAINTENANT_POLICE = datetime(2026, 12, 11, 9, 0, tzinfo=UTC)
 
 
-def test_le_passage_lit_le_flux_de_la_police_ecrit_les_incidents_et_l_etat_de_la_source(
-    tmp_path,
-):
-    etat, requetes = _passer(
-        tmp_path,
-        _sources(POLICE),
-        httpx.Response(200, content=FLUX_POLICE),
-        MAINTENANT_POLICE,
-    )
+def test_le_passage_lit_le_flux_de_la_police_ecrit_les_incidents_et_l_etat_de_la_source(tmp_path):
+    etat, requetes = _passer(tmp_path, _sources(POLICE), httpx.Response(200, content=FLUX_POLICE), MAINTENANT_POLICE)
 
     assert [str(r.url) for r in requetes] == ["https://www.vd.ch/djes/polcant/flux.rss"]
     assert etat["sources"]["polcant-incidents"] == {
@@ -933,9 +724,7 @@ def test_le_passage_lit_le_flux_de_la_police_ecrit_les_incidents_et_l_etat_de_la
     }
     incidents = json.loads((tmp_path / "incidents.json").read_text(encoding="utf-8"))
     assert len(incidents["incidents"]) == 29
-    schema = json.loads(
-        (tmp_path / "schema" / "incidents.schema.json").read_text(encoding="utf-8")
-    )
+    schema = json.loads((tmp_path / "schema" / "incidents.schema.json").read_text(encoding="utf-8"))
     jsonschema.validate(incidents, schema)
 
 
@@ -946,43 +735,26 @@ def test_sans_la_source_declaree_le_flux_de_la_police_n_est_pas_lu(tmp_path):
     assert not (tmp_path / "incidents.json").exists()
 
 
-def test_deux_lectures_du_flux_en_echec_passent_la_police_en_panne_et_ouvrent_son_issue(
-    tmp_path,
-):
+def test_deux_lectures_du_flux_en_echec_passent_la_police_en_panne_et_ouvrent_son_issue(tmp_path):
     github = GitHubFactice()
     with github.client() as client:
         issues = IssuesGitHub(client, DEPOT_DONNEES, JETON)
-        _passer(
-            tmp_path,
-            _sources(POLICE),
-            httpx.Response(200, content=FLUX_POLICE),
-            MAINTENANT_POLICE,
-            issues,
-        )
+        _passer(tmp_path, _sources(POLICE), httpx.Response(200, content=FLUX_POLICE), MAINTENANT_POLICE, issues)
         avant = (tmp_path / "incidents.json").read_bytes()
         for i in (1, 2):
             heure = MAINTENANT_POLICE + timedelta(minutes=30 * i)
-            etat, _ = _passer(
-                tmp_path, _sources(POLICE), httpx.Response(503), heure, issues
-            )
+            etat, _ = _passer(tmp_path, _sources(POLICE), httpx.Response(503), heure, issues)
 
     police = etat["sources"]["polcant-incidents"]
     assert police["etat"] == "en_panne" and police["motif"] == "HTTP 503"
     assert police["dernier_succes"] == "2026-12-11T09:00:00Z"
     assert (tmp_path / "incidents.json").read_bytes() == avant
     (issue,) = github.issues
-    assert (
-        issue["title"]
-        == "Panne : Communiqués de la Police cantonale vaudoise (flux RSS de vd.ch)"
-    )
+    assert issue["title"] == "Panne : Communiqués de la Police cantonale vaudoise (flux RSS de vd.ch)"
 
 
-def test_les_incidents_ont_leur_phase_apres_les_sondes_qui_committent_l_etat_precedent(
-    tmp_path,
-):
-    _passer(
-        tmp_path, _sources(POLICE), httpx.Response(503), MAINTENANT_POLICE
-    )  # un premier échec
+def test_les_incidents_ont_leur_phase_apres_les_sondes_qui_committent_l_etat_precedent(tmp_path):
+    _passer(tmp_path, _sources(POLICE), httpx.Response(503), MAINTENANT_POLICE)  # un premier échec
     vus = []
 
     def fin_de_phase(message):
@@ -1016,14 +788,10 @@ def test_une_erreur_imprevue_des_incidents_devient_leur_motif_sans_titre_ni_arre
     tmp_path, monkeypatch, capsys
 ):
     def boum(*args):
-        raise ValueError(
-            "Disparition de Jean Dupont"
-        )  # un message d'erreur qui citerait un titre
+        raise ValueError("Disparition de Jean Dupont")  # un message d'erreur qui citerait un titre
 
     monkeypatch.setattr(cron, "importer_les_incidents", boum)
-    etat, _ = _passer(
-        tmp_path, _sources(POLICE, SONDEE), _dossiers(DOSSIER), MAINTENANT_POLICE
-    )
+    etat, _ = _passer(tmp_path, _sources(POLICE, SONDEE), _dossiers(DOSSIER), MAINTENANT_POLICE)
 
     assert etat["sources"]["polcant-incidents"]["motif"] == "erreur ValueError"
     assert etat["sources"]["camac-permis"]["etat"] == "disponible"
@@ -1031,15 +799,8 @@ def test_une_erreur_imprevue_des_incidents_devient_leur_motif_sans_titre_ni_arre
     assert "Dupont" not in sortie.out + sortie.err + json.dumps(etat)
 
 
-def test_le_passage_affiche_les_guid_ecartes_et_leur_motif_jamais_leur_titre(
-    tmp_path, capsys
-):
-    _passer(
-        tmp_path,
-        _sources(POLICE),
-        httpx.Response(200, content=FLUX_POLICE),
-        MAINTENANT_POLICE,
-    )
+def test_le_passage_affiche_les_guid_ecartes_et_leur_motif_jamais_leur_titre(tmp_path, capsys):
+    _passer(tmp_path, _sources(POLICE), httpx.Response(200, content=FLUX_POLICE), MAINTENANT_POLICE)
 
     sortie = capsys.readouterr().out
     assert "Incidents : news-26858 écarté (avis)" in sortie
@@ -1058,11 +819,7 @@ def _source_conseil(body_key, nom):
         "id": f"openparldata-{body_key.lower()}",
         "nom": nom,
         "nom_court": nom.split(" (")[0],
-        "attribution": {
-            "texte": "Source: OpenParlData.ch",
-            "lien": "https://openparldata.ch",
-            "licence": "CC BY 4.0",
-        },
+        "attribution": {"texte": "Source: OpenParlData.ch", "lien": "https://openparldata.ch", "licence": "CC BY 4.0"},
         "voie_acces": "cron",
         "fraicheur": "import",
         "conseil": {"body_key": body_key, "donne": ["objets"]},
@@ -1084,20 +841,8 @@ def _monde_conseils():
     return Monde(
         horloge=HorlogeFactice(VEILLE),
         affaires=[
-            Affaire(
-                id=1,
-                body_key="VD",
-                number="26_INT_140",
-                title="Interpellation",
-                updated_at="2026-10-14",
-            ),
-            Affaire(
-                id=2,
-                body_key="5586",
-                number="POS25/115",
-                title="Postulat",
-                updated_at="2026-10-14",
-            ),
+            Affaire(id=1, body_key="VD", number="26_INT_140", title="Interpellation", updated_at="2026-10-14"),
+            Affaire(id=2, body_key="5586", number="POS25/115", title="Postulat", updated_at="2026-10-14"),
         ],
     )
 
@@ -1108,10 +853,7 @@ def _passer_conseils(depot, monde, heure, issues=None, en_echec=(), rattrapage=F
     monde.horloge.heure = heure
 
     def traiter(requete):
-        if (
-            "expand" in requete.url.params
-            and requete.url.params["body_key"] in en_echec
-        ):
+        if "expand" in requete.url.params and requete.url.params["body_key"] in en_echec:
             return httpx.Response(503)
         return monde.transport().handle_request(requete)
 
@@ -1128,21 +870,15 @@ def _passer_conseils(depot, monde, heure, issues=None, en_echec=(), rattrapage=F
 
 
 def _imports(depot):
-    return json.loads((depot / "conseils/import.json").read_text(encoding="utf-8"))[
-        "conseils"
-    ]
+    return json.loads((depot / "conseils/import.json").read_text(encoding="utf-8"))["conseils"]
 
 
 def _requetes_d_import(monde):
     """Les `body_key` des requêtes de l'import, dans l'ordre (les sondes ne développent aucune relation)."""
-    return [
-        r.url.params["body_key"] for _, r in monde.requetes if "expand" in r.url.params
-    ]
+    return [r.url.params["body_key"] for _, r in monde.requetes if "expand" in r.url.params]
 
 
-def test_l_import_des_conseils_attend_7_h_puis_ne_se_fait_qu_une_fois_par_jour(
-    tmp_path,
-):
+def test_l_import_des_conseils_attend_7_h_puis_ne_se_fait_qu_une_fois_par_jour(tmp_path):
     monde = _monde_conseils()
     _passer_conseils(tmp_path, monde, VEILLE)
     monde.requetes.clear()
@@ -1158,65 +894,42 @@ def test_l_import_des_conseils_attend_7_h_puis_ne_se_fait_qu_une_fois_par_jour(
     assert avant_7_h == []
     assert sorted(set(a_7_h)) == ["5586", "VD"]
     assert apres == a_7_h
-    assert {
-        r.url.params["from_updated_at"]
-        for _, r in monde.requetes
-        if "expand" in r.url.params
-    } == {"2026-10-14"}
+    assert {r.url.params["from_updated_at"] for _, r in monde.requetes if "expand" in r.url.params} == {"2026-10-14"}
     assert set(_imports(tmp_path).values()) == {"2026-10-16T05:17:00Z"}
 
 
-def test_un_import_en_echec_est_refait_au_passage_suivant_sans_toucher_a_l_etat_de_la_source(
-    tmp_path,
-):
+def test_un_import_en_echec_est_refait_au_passage_suivant_sans_toucher_a_l_etat_de_la_source(tmp_path):
     monde = _monde_conseils()
     _passer_conseils(tmp_path, monde, VEILLE)
 
     _passer_conseils(tmp_path, monde, JOUR, en_echec={"VD"})
     apres_echec = _imports(tmp_path)
-    etat = json.loads((tmp_path / "etat-sources.json").read_text(encoding="utf-8"))[
-        "sources"
-    ]["openparldata-vd"]
+    etat = json.loads((tmp_path / "etat-sources.json").read_text(encoding="utf-8"))["sources"]["openparldata-vd"]
     monde.requetes.clear()
     _passer_conseils(tmp_path, monde, JOUR + timedelta(minutes=30))
 
     assert apres_echec == {"vd": "2026-10-15T05:17:00Z", "5586": "2026-10-16T05:17:00Z"}
-    assert (etat["etat"], etat["echecs_consecutifs"], etat["motif"]) == (
-        "disponible",
-        0,
-        None,
-    )
+    assert (etat["etat"], etat["echecs_consecutifs"], etat["motif"]) == ("disponible", 0, None)
     assert set(_requetes_d_import(monde)) == {"VD"}
-    assert _imports(tmp_path) == {
-        "vd": "2026-10-16T05:47:00Z",
-        "5586": "2026-10-16T05:17:00Z",
-    }
+    assert _imports(tmp_path) == {"vd": "2026-10-16T05:47:00Z", "5586": "2026-10-16T05:17:00Z"}
 
 
-def test_le_rattrapage_importe_tous_les_conseils_depuis_tout_l_historique_a_toute_heure(
-    tmp_path,
-):
+def test_le_rattrapage_importe_tous_les_conseils_depuis_tout_l_historique_a_toute_heure(tmp_path):
     monde = _monde_conseils()
     _passer_conseils(tmp_path, monde, VEILLE)
     monde.requetes.clear()
 
-    _passer_conseils(
-        tmp_path, monde, JOUR - timedelta(hours=3), rattrapage=True
-    )  # 04:17 à Lausanne
+    _passer_conseils(tmp_path, monde, JOUR - timedelta(hours=3), rattrapage=True)  # 04:17 à Lausanne
 
     assert sorted(set(_requetes_d_import(monde))) == ["5586", "VD"]
     assert all("from_updated_at" not in r.url.params for _, r in monde.requetes)
     assert set(_imports(tmp_path).values()) == {"2026-10-16T02:17:00Z"}
 
 
-def test_un_import_qui_plante_n_empeche_pas_d_ecrire_l_etat_des_sources_et_compte_comme_un_echec(
-    tmp_path, capsys
-):
+def test_un_import_qui_plante_n_empeche_pas_d_ecrire_l_etat_des_sources_et_compte_comme_un_echec(tmp_path, capsys):
     monde = _monde_conseils()
     _passer_conseils(tmp_path, monde, VEILLE)
-    (tmp_path / "conseils/vd/objets/26_INT_140.json").write_text(
-        "{abîmé", encoding="utf-8"
-    )
+    (tmp_path / "conseils/vd/objets/26_INT_140.json").write_text("{abîmé", encoding="utf-8")
 
     _passer_conseils(tmp_path, monde, JOUR)
 
@@ -1229,18 +942,10 @@ def test_un_import_qui_plante_n_empeche_pas_d_ecrire_l_etat_des_sources_et_compt
 def _passer_conseils_avec_github(depot, monde, github, heures, en_echec=()):
     with github.client() as client:
         for heure in heures:
-            _passer_conseils(
-                depot,
-                monde,
-                heure,
-                IssuesGitHub(client, DEPOT_DONNEES, JETON),
-                en_echec,
-            )
+            _passer_conseils(depot, monde, heure, IssuesGitHub(client, DEPOT_DONNEES, JETON), en_echec)
 
 
-def test_plus_de_24_h_sans_import_reussi_ouvrent_une_seule_issue_import_conseils_fermee_au_retour(
-    tmp_path,
-):
+def test_plus_de_24_h_sans_import_reussi_ouvrent_une_seule_issue_import_conseils_fermee_au_retour(tmp_path):
     monde, github = _monde_conseils(), GitHubFactice()
     _passer_conseils_avec_github(tmp_path, monde, github, [VEILLE])
 
@@ -1250,9 +955,7 @@ def test_plus_de_24_h_sans_import_reussi_ouvrent_une_seule_issue_import_conseils
     apres_24_h = [dict(i) for i in github.issues]
     _passer_conseils_avec_github(tmp_path, monde, github, echecs[1:], en_echec={"VD"})
     (ouverte,) = [dict(i) for i in github.issues]
-    _passer_conseils_avec_github(
-        tmp_path, monde, github, [JOUR + timedelta(minutes=90)]
-    )
+    _passer_conseils_avec_github(tmp_path, monde, github, [JOUR + timedelta(minutes=90)])
 
     assert apres_24_h == []
     assert ouverte["title"] == "Import en échec : Grand Conseil (OpenParlData)"
@@ -1268,28 +971,15 @@ def test_plus_de_24_h_sans_import_reussi_ouvrent_une_seule_issue_import_conseils
     assert {e["etat"] for e in etat["sources"].values()} == {"disponible"}
 
 
-def test_un_conseil_jamais_importe_ouvre_son_issue_import_conseils_des_le_premier_echec(
-    tmp_path,
-):
+def test_un_conseil_jamais_importe_ouvre_son_issue_import_conseils_des_le_premier_echec(tmp_path):
     monde, github = _monde_conseils(), GitHubFactice()
-    _passer_conseils_avec_github(
-        tmp_path,
-        monde,
-        github,
-        [VEILLE, VEILLE + timedelta(minutes=30)],
-        en_echec={"VD"},
-    )
+    _passer_conseils_avec_github(tmp_path, monde, github, [VEILLE, VEILLE + timedelta(minutes=30)], en_echec={"VD"})
     (ouverte,) = [dict(i) for i in github.issues]
-    _passer_conseils_avec_github(
-        tmp_path, monde, github, [VEILLE + timedelta(minutes=60)]
-    )
+    _passer_conseils_avec_github(tmp_path, monde, github, [VEILLE + timedelta(minutes=60)])
 
     assert ouverte["title"] == "Import en échec : Grand Conseil (OpenParlData)"
     assert ouverte["state"] == "open"
-    assert (
-        "Aucun import de Grand Conseil (OpenParlData) n'a encore réussi."
-        in ouverte["body"]
-    )
+    assert "Aucun import de Grand Conseil (OpenParlData) n'a encore réussi." in ouverte["body"]
     (issue,) = github.issues
     assert issue["state"] == "closed"
     assert issue["commentaires"] == [
@@ -1306,20 +996,12 @@ def test_en_mode_local_sans_push_l_echec_et_le_retour_d_un_import_sont_affiches_
         _passer_conseils(tmp_path, monde, VEILLE, issues)
         _passer_conseils(tmp_path, monde, JOUR, issues, en_echec={"VD"})
         capsys.readouterr()
-        _passer_conseils(
-            tmp_path, monde, JOUR + timedelta(minutes=30), issues, en_echec={"VD"}
-        )
+        _passer_conseils(tmp_path, monde, JOUR + timedelta(minutes=30), issues, en_echec={"VD"})
         echec = capsys.readouterr().out
         _passer_conseils(tmp_path, monde, JOUR + timedelta(minutes=60), issues)
         retour = capsys.readouterr().out
 
     assert github.requetes == []
-    assert (
-        "Import en échec : Grand Conseil (OpenParlData) (dernier import réussi 2026-10-15 05:17Z)"
-        in echec
-    )
-    assert (
-        "Import de retour : Grand Conseil (OpenParlData) (importé 2026-10-16 06:17Z)"
-        in retour
-    )
+    assert "Import en échec : Grand Conseil (OpenParlData) (dernier import réussi 2026-10-15 05:17Z)" in echec
+    assert "Import de retour : Grand Conseil (OpenParlData) (importé 2026-10-16 06:17Z)" in retour
     assert "Lausanne" not in echec + retour

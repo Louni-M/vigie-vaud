@@ -75,9 +75,7 @@ _DISPARITION_TITRE = re.compile(
 # Deux mots à majuscule de suite, qui ne sont pas un nom de personne : un article suivi d'un nom (« La Côte »,
 # « Les Plans-sur-Bex »), une commune suivie d'un nom (« Lausanne Marathon »), ou une entité de cette liste.
 _ARTICLES = frozenset({"la", "le", "les", "l"})
-_PARTICULES = frozenset(
-    {"de", "du", "des", "von", "van", "da", "di", "del", "dos", "ter"}
-)
+_PARTICULES = frozenset({"de", "du", "des", "von", "van", "da", "di", "del", "dos", "ter"})
 ENTITES = frozenset({"via sicura"})
 _MOT = re.compile(r"[^\s,;:!?«»()\"“”/–—]+")
 _APOSTROPHES = re.compile(r"['’]")
@@ -151,10 +149,7 @@ def lire_flux(contenu: bytes) -> Lecture:
 
 def est_avis_de_disparition(titre: str, lien: str) -> bool:
     """Vrai pour un avis de disparition, de recherche de personne ou de fugue, qui n'est jamais écrit."""
-    return bool(
-        _DISPARITION_LIEN.search(lien.lower())
-        or _DISPARITION_TITRE.search(plier(titre).lower())
-    )
+    return bool(_DISPARITION_LIEN.search(lien.lower()) or _DISPARITION_TITRE.search(plier(titre).lower()))
 
 
 @functools.cache
@@ -172,9 +167,7 @@ def _communes_pliees() -> frozenset[str]:
 @functools.cache
 def numeros_ofs() -> frozenset[int]:
     """Les n° OFS des communes que le site connaît (`communes.json`)."""
-    return frozenset(
-        c["bfs"] for c in json.loads(COMMUNES_JSON.read_text(encoding="utf-8"))
-    )
+    return frozenset(c["bfs"] for c in json.loads(COMMUNES_JSON.read_text(encoding="utf-8")))
 
 
 def _majuscule(mot: str) -> bool:
@@ -197,18 +190,10 @@ def nom_probable(titre: str) -> bool:
             continue
         b = mots[k + 1]
         if _majuscule(b):
-            if (
-                _plie(a) in _ARTICLES
-                or _plie(a) in communes
-                or f"{_plie(a)} {_plie(b)}" in ENTITES
-            ):
+            if _plie(a) in _ARTICLES or _plie(a) in communes or f"{_plie(a)} {_plie(b)}" in ENTITES:
                 continue
             return True
-        if (
-            b.lower() in _PARTICULES
-            and k + 2 < len(mots)
-            and _majuscule(c := mots[k + 2])
-        ):
+        if b.lower() in _PARTICULES and k + 2 < len(mots) and _majuscule(c := mots[k + 2]):
             if _plie(c) in communes or _plie(a) in _ARTICLES:
                 continue
             return True
@@ -243,11 +228,7 @@ def incident(communique: Communique, repertoire: Repertoire | None = None) -> In
     communes que nomme son titre. Lève `ValidationError` pour un élément que le schéma refuse."""
     communes = [c.ofs for c in rattacher(communique.titre, "titre", repertoire)]
     return Incident(
-        id=communique.id,
-        titre=communique.titre,
-        date=communique.date,
-        lien=communique.lien,
-        communes=communes,
+        id=communique.id, titre=communique.titre, date=communique.date, lien=communique.lien, communes=communes
     )
 
 
@@ -256,11 +237,7 @@ def cle(incident_id: str) -> str:
     return f"{PREFIXE_CLE}/{incident_id}"
 
 
-def corriger(
-    i: Incident,
-    correction: Correction | None = None,
-    repertoire: Repertoire | None = None,
-) -> Incident:
+def corriger(i: Incident, correction: Correction | None = None, repertoire: Repertoire | None = None) -> Incident:
     """`i` avec les communes que nomme son titre, moins celles que `correction` retire, plus celles qu'elle ajoute (en
     fin de liste) parmi les communes que le site connaît. Recalculées à chaque passage : une correction retirée du
     fichier se défait au passage suivant."""
@@ -268,16 +245,8 @@ def corriger(
     if correction is not None:
         communes = [o for o in communes if o not in correction.retirer]
         connues = numeros_ofs()
-        communes += [
-            o
-            for o in dict.fromkeys(correction.ajouter)
-            if o not in communes and o in connues
-        ]
-    return (
-        i
-        if communes == i.communes
-        else Incident.model_validate({**i.model_dump(), "communes": communes})
-    )
+        communes += [o for o in dict.fromkeys(correction.ajouter) if o not in communes and o in connues]
+    return i if communes == i.communes else Incident.model_validate({**i.model_dump(), "communes": communes})
 
 
 @dataclass(frozen=True)
@@ -315,11 +284,7 @@ def trier(
     ecartes: dict[str, str] = {}
     for i in archive.values():
         retire = plus_ancien is not None and i.date > plus_ancien and i.id not in vus
-        if (
-            limite <= i.date <= futur
-            and not retire
-            and motif_d_ecart(i.titre, i.lien) is None
-        ):
+        if limite <= i.date <= futur and not retire and motif_d_ecart(i.titre, i.lien) is None:
             garde[i.id] = i
     for c in communiques:
         motif = motif_d_ecart(c.titre, c.lien) or ("date" if c.date > futur else None)
@@ -335,9 +300,7 @@ def trier(
     for id_ in [i for i in garde if cle(i) in retraits]:
         ecartes[id_] = "retrait"
         del garde[id_]
-    corriges = [
-        corriger(i, corrections.get(cle(i.id)), repertoire) for i in garde.values()
-    ]
+    corriges = [corriger(i, corrections.get(cle(i.id)), repertoire) for i in garde.values()]
     return Tri(sorted(corriges, key=lambda i: (i.date, i.id), reverse=True), ecartes)
 
 
@@ -351,9 +314,7 @@ def importer(
     vus: Iterable[str] | None = None,
 ) -> list[Incident]:
     """Les Incidents que `trier` garde."""
-    return trier(
-        archive, communiques, maintenant, repertoire, retraits, corrections, vus
-    ).incidents
+    return trier(archive, communiques, maintenant, repertoire, retraits, corrections, vus).incidents
 
 
 class ArchiveIllisible(Exception):
@@ -401,13 +362,7 @@ def ecrire(depot: Path, incidents: list[Incident], genere: datetime) -> bool:
 def telecharger(client: httpx.Client) -> bytes:
     """Le flux, en une requête sans nouvel essai, lu par morceaux jusqu'à `MAX_OCTETS`. Lève `httpx.HTTPError` ou
     `FluxIllisible` (réponse trop lourde)."""
-    with client.stream(
-        "GET",
-        FLUX,
-        timeout=DELAI,
-        headers={"User-Agent": USER_AGENT},
-        follow_redirects=True,
-    ) as r:
+    with client.stream("GET", FLUX, timeout=DELAI, headers={"User-Agent": USER_AGENT}, follow_redirects=True) as r:
         r.raise_for_status()
         morceaux: list[bytes] = []
         taille = 0
@@ -419,9 +374,7 @@ def telecharger(client: httpx.Client) -> bytes:
     return b"".join(morceaux)
 
 
-def importer_les_incidents(
-    depot: Path, client: httpx.Client, maintenant: datetime
-) -> Bilan:
+def importer_les_incidents(depot: Path, client: httpx.Client, maintenant: datetime) -> Bilan:
     """Lit le flux et met à jour `incidents.json` dans le clone, retraits et corrections du dépôt appliqués. Ne change
     rien, et rend la cause de l'échec : un `retraits.json` ou un `corrections.json` invalide (un nom retiré ne doit pas
     revenir), un flux injoignable, illisible ou sans aucun communiqué lisible (un échec de la source, pas une liste
@@ -450,15 +403,7 @@ def importer_les_incidents(
         archive = lire_archive(depot)
     except ArchiveIllisible:
         return Bilan("incidents.json illisible", illisibles=lecture.illisibles)
-    tri = trier(
-        archive,
-        lecture.communiques,
-        maintenant,
-        None,
-        retraits,
-        corrections,
-        lecture.vus,
-    )
+    tri = trier(archive, lecture.communiques, maintenant, None, retraits, corrections, lecture.vus)
     ecrit = ecrire(depot, tri.incidents, maintenant)
     return Bilan(
         None,

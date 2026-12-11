@@ -63,30 +63,12 @@ from typing import Protocol
 import httpx
 from pydantic import ValidationError
 
-from conseils import (
-    OpenParlData,
-    importer_conseils,
-    lire_imports,
-    lire_premiers_imports,
-)
+from conseils import OpenParlData, importer_conseils, lire_imports, lire_premiers_imports
 from incidents import ID_SOURCE as ID_INCIDENTS
 from incidents import Bilan as BilanIncidents
 from incidents import importer_les_incidents
-from retraits import (
-    FICHIER_RETRAITS,
-    ConstatRetraits,
-    cible_affichee,
-    cle_des_retraits,
-    constat_des_retraits,
-)
-from robot_communal import (
-    Alternance,
-    CrawlDelayTropLong,
-    Robot,
-    alterner,
-    erreur_tls,
-    robot_des_sources,
-)
+from retraits import FICHIER_RETRAITS, ConstatRetraits, cible_affichee, cle_des_retraits, constat_des_retraits
+from robot_communal import Alternance, CrawlDelayTropLong, Robot, alterner, erreur_tls, robot_des_sources
 from schema import (
     DOSSIER_SCHEMA,
     FUSEAU,
@@ -118,9 +100,7 @@ class SorteIssue:
     constat: str  # la phrase qui précède la liste des communes
     suite: str  # le paragraphe qui la suit
     touchees: str  # « Communes en panne : … », en commentaire quand la liste change
-    revenues: (
-        str  # « De nouveau disponibles : … », au même commentaire et à la fermeture
-    )
+    revenues: str  # « De nouveau disponibles : … », au même commentaire et à la fermeture
     retour: str  # la phrase du commentaire de fermeture
 
 
@@ -139,38 +119,26 @@ class ClientIssues(Protocol):
     def panne(self, source: Source, etat: EtatSource) -> None:
         """La source est en panne sans issue ouverte ; `etat.depuis` est l'heure de la première sonde en échec."""
 
-    def retour(
-        self, source: Source, panne: EtatSource | None, etat: EtatSource
-    ) -> None:
+    def retour(self, source: Source, panne: EtatSource | None, etat: EtatSource) -> None:
         """La source qui a une issue ouverte est disponible depuis `etat.depuis`. `panne` est son état en panne
         quand elle revient à ce passage, `None` quand son retour date d'un passage précédent."""
 
-    def plateformes_signalees(
-        self, sorte: SorteIssue, plateformes: list[Plateforme]
-    ) -> dict[str, set[str]] | None:
+    def plateformes_signalees(self, sorte: SorteIssue, plateformes: list[Plateforme]) -> dict[str, set[str]] | None:
         """Pour chaque plateforme qui a une issue ouverte de cette `sorte`, les identifiants des sources communales
         que l'issue liste ; `None` pour un client qui ne voit pas les issues : le passage les déduit alors de l'état
         ou des imports relus."""
 
-    def plateforme_touchee(
-        self, sorte: SorteIssue, plateforme: Plateforme, communes: list[Touchee]
-    ) -> None:
+    def plateforme_touchee(self, sorte: SorteIssue, plateforme: Plateforme, communes: list[Touchee]) -> None:
         """Des communes de la plateforme sont touchées, sans issue ouverte de cette `sorte` : `communes`, dans
         l'ordre de `sources.json`, chacune avec ce qui la touche (« depuis le …, marqueur absent »)."""
 
     def liste_plateforme(
-        self,
-        sorte: SorteIssue,
-        plateforme: Plateforme,
-        communes: list[Touchee],
-        revenues: list[Source],
+        self, sorte: SorteIssue, plateforme: Plateforme, communes: list[Touchee], revenues: list[Source]
     ) -> None:
         """L'issue ouverte de la plateforme liste d'autres communes que `communes` : la liste change. `revenues` sont
         les communes listées qui ne sont plus touchées."""
 
-    def retour_plateforme(
-        self, sorte: SorteIssue, plateforme: Plateforme, revenues: list[Source]
-    ) -> None:
+    def retour_plateforme(self, sorte: SorteIssue, plateforme: Plateforme, revenues: list[Source]) -> None:
         """Plus aucune commune de la plateforme qui a une issue ouverte de cette `sorte` n'est touchée ; `revenues`
         sont celles que l'issue listait."""
 
@@ -208,54 +176,30 @@ class IssuesAffichees:
         return None
 
     def panne(self, source: Source, etat: EtatSource) -> None:
-        print(
-            f"Panne : {source.nom} (depuis {etat.depuis:%Y-%m-%d %H:%M}Z, {etat.motif})"
-        )
+        print(f"Panne : {source.nom} (depuis {etat.depuis:%Y-%m-%d %H:%M}Z, {etat.motif})")
 
-    def retour(
-        self, source: Source, panne: EtatSource | None, etat: EtatSource
-    ) -> None:
-        print(
-            f"Retour : {source.nom} (disponible depuis {etat.depuis:%Y-%m-%d %H:%M}Z)"
-        )
+    def retour(self, source: Source, panne: EtatSource | None, etat: EtatSource) -> None:
+        print(f"Retour : {source.nom} (disponible depuis {etat.depuis:%Y-%m-%d %H:%M}Z)")
 
-    def plateformes_signalees(
-        self, sorte: SorteIssue, plateformes: list[Plateforme]
-    ) -> None:
+    def plateformes_signalees(self, sorte: SorteIssue, plateformes: list[Plateforme]) -> None:
         return None
 
-    def plateforme_touchee(
-        self, sorte: SorteIssue, plateforme: Plateforme, communes: list[Touchee]
-    ) -> None:
-        print(
-            f"{titre_plateforme(sorte, plateforme)} : {', '.join(_commune_touchee(c) for c in communes)}"
-        )
+    def plateforme_touchee(self, sorte: SorteIssue, plateforme: Plateforme, communes: list[Touchee]) -> None:
+        print(f"{titre_plateforme(sorte, plateforme)} : {', '.join(_commune_touchee(c) for c in communes)}")
 
     def liste_plateforme(
-        self,
-        sorte: SorteIssue,
-        plateforme: Plateforme,
-        communes: list[Touchee],
-        revenues: list[Source],
+        self, sorte: SorteIssue, plateforme: Plateforme, communes: list[Touchee], revenues: list[Source]
     ) -> None:
         self.plateforme_touchee(sorte, plateforme, communes)
 
-    def retour_plateforme(
-        self, sorte: SorteIssue, plateforme: Plateforme, revenues: list[Source]
-    ) -> None:
-        print(
-            f"{titre_plateforme(sorte, plateforme)} : {sorte.retour.format(plateforme=plateforme.nom)}"
-        )
+    def retour_plateforme(self, sorte: SorteIssue, plateforme: Plateforme, revenues: list[Source]) -> None:
+        print(f"{titre_plateforme(sorte, plateforme)} : {sorte.retour.format(plateforme=plateforme.nom)}")
 
     def imports_signales(self, conseils: list[Source]) -> None:
         return None
 
     def import_en_echec(self, conseil: Source, dernier: datetime | None) -> None:
-        reussi = (
-            f"dernier import réussi {dernier:%Y-%m-%d %H:%M}Z"
-            if dernier
-            else "aucun import réussi"
-        )
+        reussi = f"dernier import réussi {dernier:%Y-%m-%d %H:%M}Z" if dernier else "aucun import réussi"
         print(f"{titre_import(conseil)} ({reussi})")
 
     def import_retour(self, conseil: Source, dernier: datetime) -> None:
@@ -340,83 +284,45 @@ class IssuesGitHub:
             "Le cron commentera puis fermera cette issue au retour de la source."
         )
         self._requete(
-            "POST",
-            self._api,
-            json={
-                "title": titre_panne(source),
-                "body": corps,
-                "labels": [ETIQUETTE_PANNE],
-            },
+            "POST", self._api, json={"title": titre_panne(source), "body": corps, "labels": [ETIQUETTE_PANNE]}
         )
 
-    def retour(
-        self, source: Source, panne: EtatSource | None, etat: EtatSource
-    ) -> None:
+    def retour(self, source: Source, panne: EtatSource | None, etat: EtatSource) -> None:
         if panne is not None:
             commentaire = f"{source.nom} est de nouveau disponible après {duree(etat.depuis - panne.depuis)}."
         else:
             commentaire = f"{source.nom} est de nouveau disponible depuis le {etat.depuis:%Y-%m-%d à %H:%M} UTC."
         self._fermer(ETIQUETTE_PANNE, titre_panne(source), commentaire)
 
-    def plateformes_signalees(
-        self, sorte: SorteIssue, plateformes: list[Plateforme]
-    ) -> dict[str, set[str]]:
-        corps = {
-            i["title"]: i.get("body") or ""
-            for i in self._issues_ouvertes(sorte.etiquette)
-        }
+    def plateformes_signalees(self, sorte: SorteIssue, plateformes: list[Plateforme]) -> dict[str, set[str]]:
+        corps = {i["title"]: i.get("body") or "" for i in self._issues_ouvertes(sorte.etiquette)}
         return {
             p.id: _sources_listees(corps[titre_plateforme(sorte, p)])
             for p in plateformes
             if titre_plateforme(sorte, p) in corps
         }
 
-    def plateforme_touchee(
-        self, sorte: SorteIssue, plateforme: Plateforme, communes: list[Touchee]
-    ) -> None:
-        corps = {
-            "title": titre_plateforme(sorte, plateforme),
-            "body": corps_plateforme(sorte, plateforme, communes),
-        }
+    def plateforme_touchee(self, sorte: SorteIssue, plateforme: Plateforme, communes: list[Touchee]) -> None:
+        corps = {"title": titre_plateforme(sorte, plateforme), "body": corps_plateforme(sorte, plateforme, communes)}
         self._requete("POST", self._api, json=corps | {"labels": [sorte.etiquette]})
 
     def liste_plateforme(
-        self,
-        sorte: SorteIssue,
-        plateforme: Plateforme,
-        communes: list[Touchee],
-        revenues: list[Source],
+        self, sorte: SorteIssue, plateforme: Plateforme, communes: list[Touchee], revenues: list[Source]
     ) -> None:
         titre = titre_plateforme(sorte, plateforme)
         lignes = [f"{sorte.touchees} : {', '.join(s.nom_court for s, _ in communes)}."]
         if revenues:
-            lignes.append(
-                f"{sorte.revenues} : {', '.join(s.nom_court for s in revenues)}."
-            )
+            lignes.append(f"{sorte.revenues} : {', '.join(s.nom_court for s in revenues)}.")
         corps = corps_plateforme(sorte, plateforme, communes)
-        for numero in [
-            i["number"]
-            for i in self._issues_ouvertes(sorte.etiquette)
-            if i["title"] == titre
-        ]:
+        for numero in [i["number"] for i in self._issues_ouvertes(sorte.etiquette) if i["title"] == titre]:
             self._requete("PATCH", f"{self._api}/{numero}", json={"body": corps})
-            self._requete(
-                "POST",
-                f"{self._api}/{numero}/comments",
-                json={"body": "\n".join(lignes)},
-            )
+            self._requete("POST", f"{self._api}/{numero}/comments", json={"body": "\n".join(lignes)})
 
-    def retour_plateforme(
-        self, sorte: SorteIssue, plateforme: Plateforme, revenues: list[Source]
-    ) -> None:
+    def retour_plateforme(self, sorte: SorteIssue, plateforme: Plateforme, revenues: list[Source]) -> None:
         lignes = [sorte.retour.format(plateforme=plateforme.nom) + "."]
         if revenues:
-            lignes.append(
-                f"{sorte.revenues} : {', '.join(s.nom_court for s in revenues)}."
-            )
-        self._fermer(
-            sorte.etiquette, titre_plateforme(sorte, plateforme), "\n".join(lignes)
-        )
+            lignes.append(f"{sorte.revenues} : {', '.join(s.nom_court for s in revenues)}.")
+        self._fermer(sorte.etiquette, titre_plateforme(sorte, plateforme), "\n".join(lignes))
 
     def imports_signales(self, conseils: list[Source]) -> set[str]:
         titres = {i["title"] for i in self._issues_ouvertes(ETIQUETTE_IMPORT)}
@@ -433,13 +339,7 @@ class IssuesGitHub:
             "de fraîcheur vieillit. Le cron commentera puis fermera cette issue au premier import réussi."
         )
         self._requete(
-            "POST",
-            self._api,
-            json={
-                "title": titre_import(conseil),
-                "body": corps,
-                "labels": [ETIQUETTE_IMPORT],
-            },
+            "POST", self._api, json={"title": titre_import(conseil), "body": corps, "labels": [ETIQUETTE_IMPORT]}
         )
 
     def import_retour(self, conseil: Source, dernier: datetime) -> None:
@@ -447,53 +347,27 @@ class IssuesGitHub:
         self._fermer(ETIQUETTE_IMPORT, titre_import(conseil), commentaire)
 
     def retraits_signales(self) -> set[str]:
-        ouvertes = [
-            i
-            for i in self._issues_ouvertes(ETIQUETTE_RETRAITS)
-            if i["title"] == TITRE_RETRAITS
-        ]
+        ouvertes = [i for i in self._issues_ouvertes(ETIQUETTE_RETRAITS) if i["title"] == TITRE_RETRAITS]
         return set().union(*(_retraits_listes(i.get("body") or "") for i in ouvertes))
 
     def retraits_sans_effet(self, constat: ConstatRetraits) -> None:
-        corps = {
-            "title": TITRE_RETRAITS,
-            "body": corps_retraits(constat),
-            "labels": [ETIQUETTE_RETRAITS],
-        }
+        corps = {"title": TITRE_RETRAITS, "body": corps_retraits(constat), "labels": [ETIQUETTE_RETRAITS]}
         self._requete("POST", self._api, json=corps)
 
     def liste_retraits(self, constat: ConstatRetraits) -> None:
-        ouvertes = [
-            i["number"]
-            for i in self._issues_ouvertes(ETIQUETTE_RETRAITS)
-            if i["title"] == TITRE_RETRAITS
-        ]
+        ouvertes = [i["number"] for i in self._issues_ouvertes(ETIQUETTE_RETRAITS) if i["title"] == TITRE_RETRAITS]
         for numero in ouvertes:
-            self._requete(
-                "PATCH", f"{self._api}/{numero}", json={"body": corps_retraits(constat)}
-            )
-            self._requete(
-                "POST",
-                f"{self._api}/{numero}/comments",
-                json={"body": commentaire_retraits(constat)},
-            )
+            self._requete("PATCH", f"{self._api}/{numero}", json={"body": corps_retraits(constat)})
+            self._requete("POST", f"{self._api}/{numero}/comments", json={"body": commentaire_retraits(constat)})
 
     def retraits_en_effet(self) -> None:
         self._fermer(ETIQUETTE_RETRAITS, TITRE_RETRAITS, RETRAITS_EN_EFFET)
 
     def _fermer(self, etiquette: str, titre: str, commentaire: str) -> None:
         """Commente puis ferme les issues ouvertes `etiquette` de ce titre."""
-        for numero in [
-            i["number"] for i in self._issues_ouvertes(etiquette) if i["title"] == titre
-        ]:
-            self._requete(
-                "POST", f"{self._api}/{numero}/comments", json={"body": commentaire}
-            )
-            self._requete(
-                "PATCH",
-                f"{self._api}/{numero}",
-                json={"state": "closed", "state_reason": "completed"},
-            )
+        for numero in [i["number"] for i in self._issues_ouvertes(etiquette) if i["title"] == titre]:
+            self._requete("POST", f"{self._api}/{numero}/comments", json={"body": commentaire})
+            self._requete("PATCH", f"{self._api}/{numero}", json={"state": "closed", "state_reason": "completed"})
 
     def _issues_ouvertes(self, etiquette: str) -> list[dict]:
         params = {"labels": etiquette, "state": "open", "per_page": 100}
@@ -506,20 +380,14 @@ class IssuesGitHub:
         return reponse
 
 
-def client_issues(
-    sans_push: bool, environ: Mapping[str, str], client: httpx.Client
-) -> ClientIssues:
+def client_issues(sans_push: bool, environ: Mapping[str, str], client: httpx.Client) -> ClientIssues:
     """Sans push, les issues sont seulement affichées. Avec push, elles s'ouvrent dans le dépôt de données avec son
     `GITHUB_TOKEN` : dans le workflow, `GITHUB_REPOSITORY` désigne ce dépôt, qui porte le déclencheur."""
     if sans_push:
         return IssuesAffichees()
-    manquantes = [
-        v for v in ("GITHUB_TOKEN", "GITHUB_REPOSITORY") if not environ.get(v)
-    ]
+    manquantes = [v for v in ("GITHUB_TOKEN", "GITHUB_REPOSITORY") if not environ.get(v)]
     if manquantes:
-        raise SystemExit(
-            f"{' et '.join(manquantes)} absent(s) : lancer le passage avec --sans-push hors du workflow"
-        )
+        raise SystemExit(f"{' et '.join(manquantes)} absent(s) : lancer le passage avec --sans-push hors du workflow")
     return IssuesGitHub(client, environ["GITHUB_REPOSITORY"], environ["GITHUB_TOKEN"])
 
 
@@ -547,9 +415,7 @@ def _commune_touchee(commune: Touchee) -> str:
     return f"{source.nom_court} ({detail})"
 
 
-def corps_plateforme(
-    sorte: SorteIssue, plateforme: Plateforme, communes: list[Touchee]
-) -> str:
+def corps_plateforme(sorte: SorteIssue, plateforme: Plateforme, communes: list[Touchee]) -> str:
     """Le corps de l'issue d'une plateforme : le constat, la liste des communes touchées et ce qui touche chacune,
     la suite, puis leurs identifiants pour le passage suivant."""
     lignes = "\n".join(f"- {_commune_touchee(c)}" for c in communes)
@@ -581,11 +447,7 @@ def identifiants_retraits(constat: ConstatRetraits) -> set[str]:
 
 
 def _liste_retraits(constat: ConstatRetraits) -> list[str]:
-    return list(
-        dict.fromkeys(
-            f"`{r.element}` : `{cible_affichee(r)}`" for r in constat.sans_effet
-        )
-    )
+    return list(dict.fromkeys(f"`{r.element}` : `{cible_affichee(r)}`" for r in constat.sans_effet))
 
 
 def _phrase_cle_absente(constat: ConstatRetraits) -> str:
@@ -626,9 +488,7 @@ def corps_retraits(constat: ConstatRetraits) -> str:
         "rang). Le cron tient cette issue à jour à chaque passage et la fermera quand chaque retrait aura de nouveau "
         "effet."
     )
-    parties.append(
-        f"<!-- retraits : {' '.join(sorted(identifiants_retraits(constat)))} -->"
-    )
+    parties.append(f"<!-- retraits : {' '.join(sorted(identifiants_retraits(constat)))} -->")
     return "\n\n".join(parties)
 
 
@@ -699,9 +559,7 @@ def passage(
                 etats[source.id] = precedent[source.id]
             continue
         heure = _a_la_seconde(horloge())
-        etats[source.id] = _suivant(
-            precedent.get(source.id), heure, sonder(client, source.sonde)
-        )
+        etats[source.id] = _suivant(precedent.get(source.id), heure, sonder(client, source.sonde))
     robot = robot_des_sources(
         client,
         sources,
@@ -712,20 +570,14 @@ def passage(
         bloques=lu.reseaux if lu else {},
         alternance=alternance,
     )
-    sondes, sautes = sonder_les_sites(
-        robot, sources, precedent, lire_imports(depot), horloge, rattrapes
-    )
+    sondes, sautes = sonder_les_sites(robot, sources, precedent, lire_imports(depot), horloge, rattrapes)
     etats |= sondes
     incidents = next((s for s in sources.sources if s.id == ID_INCIDENTS), None)
     if incidents is not None and incidents.id in precedent:
         # L'état des Incidents est celui de leur propre phase, qui suit : celui du passage précédent jusque-là.
         etats[incidents.id] = precedent[incidents.id]
-    etat = EtatSources(
-        version=1, genere=genere, sources=etats, reseaux=robot.reseaux_bloques()
-    )
-    (depot / FICHIER_ETAT).write_text(
-        etat.model_dump_json(indent=2) + "\n", encoding="utf-8"
-    )
+    etat = EtatSources(version=1, genere=genere, sources=etats, reseaux=robot.reseaux_bloques())
+    (depot / FICHIER_ETAT).write_text(etat.model_dump_json(indent=2) + "\n", encoding="utf-8")
     shutil.rmtree(depot / "schema", ignore_errors=True)
     shutil.copytree(DOSSIER_SCHEMA, depot / "schema")
 
@@ -739,50 +591,29 @@ def passage(
         bilan = _lire_les_incidents(depot, client, heure)
         etats[incidents.id] = _suivant(precedent.get(incidents.id), heure, bilan.motif)
         etat = etat.model_copy(update={"sources": dict(etats)})
-        (depot / FICHIER_ETAT).write_text(
-            etat.model_dump_json(indent=2) + "\n", encoding="utf-8"
-        )
+        (depot / FICHIER_ETAT).write_text(etat.model_dump_json(indent=2) + "\n", encoding="utf-8")
         fin_de_phase(message("incidents"))
 
     try:
-        sondees = [
-            s
-            for s in sources.sources
-            if (s.sonde is not None or s.id == ID_INCIDENTS) and s.id in etats
-        ]
+        sondees = [s for s in sources.sources if (s.sonde is not None or s.id == ID_INCIDENTS) and s.id in etats]
         _accorder_issues(issues, sondees, precedent, etats)
         _accorder_pannes_plateformes(issues, sources, precedent, etats)
     except httpx.HTTPError as e:
-        print(
-            f"Issues panne-source non mises à jour, le passage suivant réessaiera : {e}",
-            file=sys.stderr,
-        )
+        print(f"Issues panne-source non mises à jour, le passage suivant réessaiera : {e}", file=sys.stderr)
 
     opd = OpenParlData(client, horloge, attendre)
     importer_les_conseils(
-        depot,
-        sources,
-        opd,
-        robot,
-        horloge,
-        issues,
-        rattrapes,
-        sautes,
-        lambda phase: fin_de_phase(message(phase)),
+        depot, sources, opd, robot, horloge, issues, rattrapes, sautes, lambda phase: fin_de_phase(message(phase))
     )
     if robot.reseaux_bloques() != etat.reseaux:
         # Un réseau bloqué pendant l'import : le passage suivant doit le savoir pour le tester d'abord.
         etat = etat.model_copy(update={"reseaux": robot.reseaux_bloques()})
-        (depot / FICHIER_ETAT).write_text(
-            etat.model_dump_json(indent=2) + "\n", encoding="utf-8"
-        )
+        (depot / FICHIER_ETAT).write_text(etat.model_dump_json(indent=2) + "\n", encoding="utf-8")
         fin_de_phase(message("réseaux bloqués"))
     return etat
 
 
-def _lire_les_incidents(
-    depot: Path, client: httpx.Client, heure: datetime
-) -> BilanIncidents:
+def _lire_les_incidents(depot: Path, client: httpx.Client, heure: datetime) -> BilanIncidents:
     """`importer_les_incidents`, dans sa propre phase : une erreur imprévue devient le motif de l'échec de la source,
     sans arrêter le passage. Le motif ne garde que le type de l'erreur : son message peut citer un titre, et le motif
     est publié (`etat-sources.json`, issue panne-source)."""
@@ -796,11 +627,7 @@ def _lire_les_incidents(
     else:
         print(
             f"Incidents : {bilan.incidents} dans la fenêtre, {bilan.rattaches} rattachés"
-            + (
-                f", {bilan.illisibles} élément(s) illisible(s)"
-                if bilan.illisibles
-                else ""
-            )
+            + (f", {bilan.illisibles} élément(s) illisible(s)" if bilan.illisibles else "")
             + ("" if bilan.ecrit else ", inchangés")
         )
     for id_, motif in sorted(bilan.ecartes.items()):
@@ -808,24 +635,16 @@ def _lire_les_incidents(
     return bilan
 
 
-def _rattrapes(
-    sources: FichierSources, rattrapage: bool, cible: str | None
-) -> frozenset[str] | None:
+def _rattrapes(sources: FichierSources, rattrapage: bool, cible: str | None) -> frozenset[str] | None:
     """Les clés des conseils qu'un rattrapage relit en entier : ceux d'OpenParlData pour un `rattrapage`, ceux des
     communes scrapées de la plateforme ou du n° OFS `cible` pour un rattrapage ciblé ; `None` pour un passage
     ordinaire. Lève `ValueError` si les deux sont demandés, ou si `cible` ne désigne aucune commune scrapée."""
     if cible is None:
         if not rattrapage:
             return None
-        return frozenset(
-            s.conseil.cle
-            for s in sources.sources
-            if s.conseil is not None and s.site is None
-        )
+        return frozenset(s.conseil.cle for s in sources.sources if s.conseil is not None and s.site is None)
     if rattrapage:
-        raise ValueError(
-            "un rattrapage d'OpenParlData et un rattrapage ciblé ne se lancent pas ensemble"
-        )
+        raise ValueError("un rattrapage d'OpenParlData et un rattrapage ciblé ne se lancent pas ensemble")
     cles = frozenset(
         s.conseil.cle
         for s in _sites_sondes(sources)
@@ -839,36 +658,24 @@ def _rattrapes(
 
 
 def _accorder_issues(
-    issues: ClientIssues,
-    sondees: list[Source],
-    precedent: dict[str, EtatSource],
-    etats: dict[str, EtatSource],
+    issues: ClientIssues, sondees: list[Source], precedent: dict[str, EtatSource], etats: dict[str, EtatSource]
 ) -> None:
     """Ouvre l'issue de chaque source en panne qui n'en a pas et ferme celle de chaque source dont la dernière sonde
     a réussi (un seul échec la laisse disponible, sans la faire revenir). La décision part des issues ouvertes, pas
     du seul changement d'état, pour qu'un passage refasse ce qu'un passage précédent a manqué."""
     signalees = issues.signalees(sondees)
     if signalees is None:
-        signalees = {
-            id_source for id_source, e in precedent.items() if e.etat == "en_panne"
-        }
+        signalees = {id_source for id_source, e in precedent.items() if e.etat == "en_panne"}
     for source in sondees:
         avant, apres = precedent.get(source.id), etats[source.id]
         if apres.etat == "en_panne" and source.id not in signalees:
             issues.panne(source, apres)
         elif apres.echecs_consecutifs == 0 and source.id in signalees:
-            issues.retour(
-                source,
-                avant if avant is not None and avant.etat == "en_panne" else None,
-                apres,
-            )
+            issues.retour(source, avant if avant is not None and avant.etat == "en_panne" else None, apres)
 
 
 def _accorder_pannes_plateformes(
-    issues: ClientIssues,
-    sources: FichierSources,
-    precedent: Mapping[str, EtatSource],
-    etats: Mapping[str, EtatSource],
+    issues: ClientIssues, sources: FichierSources, precedent: Mapping[str, EtatSource], etats: Mapping[str, EtatSource]
 ) -> None:
     """L'issue `panne-source` de chaque plateforme, pour ses communes en panne : depuis quand et pourquoi."""
 
@@ -876,14 +683,10 @@ def _accorder_pannes_plateformes(
         return {i: e for i, e in lus.items() if e.etat == "en_panne"}
 
     touchees = {
-        i: f"depuis le {e.depuis:%Y-%m-%d à %H:%M} UTC, {e.motif}"
-        if e.depuis
-        else f"en panne, {e.motif}"
+        i: f"depuis le {e.depuis:%Y-%m-%d à %H:%M} UTC, {e.motif}" if e.depuis else f"en panne, {e.motif}"
         for i, e in en_panne(etats).items()
     }
-    _accorder_issues_plateformes(
-        issues, PANNES, sources, touchees, en_panne(precedent).keys()
-    )
+    _accorder_issues_plateformes(issues, PANNES, sources, touchees, en_panne(precedent).keys())
 
 
 def _accorder_issues_plateformes(
@@ -899,28 +702,19 @@ def _accorder_issues_plateformes(
     part des communes que listent les issues ouvertes ; un client qui ne les voit pas les laisse déduire de `avant`,
     les communes touchées d'après l'état ou les imports relus."""
     sites = _sites_sondes(sources)
-    plateformes = [
-        p for p in sources.plateformes if any(s.site.plateforme == p.id for s in sites)
-    ]
+    plateformes = [p for p in sources.plateformes if any(s.site.plateforme == p.id for s in sites)]
     if not plateformes:
         return
-    par_plateforme = {
-        p.id: [s for s in sites if s.site.plateforme == p.id] for p in plateformes
-    }
+    par_plateforme = {p.id: [s for s in sites if s.site.plateforme == p.id] for p in plateformes}
     signalees = issues.plateformes_signalees(sorte, plateformes)
     if signalees is None:
-        deduites = {
-            p: {s.id for s in siennes if s.id in avant}
-            for p, siennes in par_plateforme.items()
-        }
+        deduites = {p: {s.id for s in siennes if s.id in avant} for p, siennes in par_plateforme.items()}
         signalees = {p: ids for p, ids in deduites.items() if ids}
     for plateforme in plateformes:
         siennes = par_plateforme[plateforme.id]
         communes = [(s, touchees[s.id]) for s in siennes if s.id in touchees]
         listees = signalees.get(plateforme.id)
-        revenues = [
-            s for s in siennes if listees and s.id in listees and s.id not in touchees
-        ]
+        revenues = [s for s in siennes if listees and s.id in listees and s.id not in touchees]
         if communes and listees is None:
             issues.plateforme_touchee(sorte, plateforme, communes)
         elif communes and {s.id for s, _ in communes} != listees:
@@ -945,9 +739,7 @@ def sonder(client: httpx.Client, sonde: Sonde) -> str | None:
     """Envoie la sonde : une seule requête, sans nouvel essai. Renvoie `None` si elle réussit, sinon le motif court
     de son échec. Rien de la réponse n'est conservé (DCG 8401)."""
     try:
-        reponse = client.get(
-            sonde.url, headers={"User-Agent": USER_AGENT}, timeout=sonde.delai
-        )
+        reponse = client.get(sonde.url, headers={"User-Agent": USER_AGENT}, timeout=sonde.delai)
     except httpx.TimeoutException:
         return "délai dépassé"
     except httpx.RequestError as e:
@@ -988,9 +780,7 @@ def _champs(enregistrement: object) -> dict:
     return enregistrement
 
 
-def _suivant(
-    avant: EtatSource | None, heure: datetime, motif: str | None
-) -> EtatSource:
+def _suivant(avant: EtatSource | None, heure: datetime, motif: str | None) -> EtatSource:
     if avant is None:
         avant = EtatSource(
             etat="disponible",
@@ -1039,15 +829,11 @@ def dernier_seuil(heure: datetime) -> datetime:
     locale = heure.astimezone(FUSEAU)
     seuil = datetime.combine(locale.date(), HEURE_IMPORT, tzinfo=FUSEAU)
     if seuil > locale:
-        seuil = datetime.combine(
-            locale.date() - timedelta(days=1), HEURE_IMPORT, tzinfo=FUSEAU
-        )
+        seuil = datetime.combine(locale.date() - timedelta(days=1), HEURE_IMPORT, tzinfo=FUSEAU)
     return seuil
 
 
-def conseils_dus(
-    conseils: list[Source], imports: Mapping[str, datetime], heure: datetime
-) -> set[str]:
+def conseils_dus(conseils: list[Source], imports: Mapping[str, datetime], heure: datetime) -> set[str]:
     """Les clés des conseils à importer à `heure` : ceux dont le dernier import réussi précède le dernier 7 h
     passé à Lausanne, et ceux qui n'ont jamais été importés. Un conseil s'importe ainsi au premier passage après
     7 h, une fois par jour, et un import en échec est refait au passage suivant."""
@@ -1057,10 +843,7 @@ def conseils_dus(
 
 
 def _dus(
-    conseils: list[Source],
-    imports: Mapping[str, datetime],
-    heure: datetime,
-    rattrapes: Collection[str] | None,
+    conseils: list[Source], imports: Mapping[str, datetime], heure: datetime, rattrapes: Collection[str] | None
 ) -> set[str]:
     """Les clés des conseils que ce passage importe (et dont il sonde le site) : ceux qui sont dus, ou, pour un
     rattrapage, ceux de `rattrapes`."""
@@ -1094,9 +877,7 @@ def sonder_les_sites(
     dus = _dus(sites, imports, heure, rattrapes)
     seuil = dernier_seuil(heure)
     etats: dict[str, EtatSource] = {}
-    lents: dict[
-        str, str
-    ] = {}  # les conseils des sites au `Crawl-delay` trop long, et ce motif
+    lents: dict[str, str] = {}  # les conseils des sites au `Crawl-delay` trop long, et ce motif
 
     def sonde(source: Source) -> tuple[str | None, datetime] | CrawlDelayTropLong:
         """La sonde d'une commune, et son heure ; sans état modifié, pour pouvoir passer dans le fil de son réseau."""
@@ -1106,9 +887,7 @@ def sonder_les_sites(
             return e
         return motif, _a_la_seconde(horloge())
 
-    def appliquer(
-        source: Source, resultat: tuple[str | None, datetime] | CrawlDelayTropLong
-    ) -> None:
+    def appliquer(source: Source, resultat: tuple[str | None, datetime] | CrawlDelayTropLong) -> None:
         if isinstance(resultat, CrawlDelayTropLong):
             lents[source.conseil.cle] = resultat.motif
             if source.id in precedent:
@@ -1130,11 +909,7 @@ def sonder_les_sites(
         if source.id in etats:
             continue
         avant = precedent.get(source.id)
-        reussie_ce_jour = (
-            avant is not None
-            and not avant.echecs_consecutifs
-            and avant.derniere_sonde >= seuil
-        )
+        reussie_ce_jour = avant is not None and not avant.echecs_consecutifs and avant.derniere_sonde >= seuil
         if source.conseil.cle not in dus or reussie_ce_jour:
             if avant is not None:
                 etats[source.id] = avant
@@ -1181,17 +956,12 @@ def importer_les_conseils(
     dus = _dus(conseils, avant, heure, rattrapes)
     for conseil in conseils:
         if conseil.conseil.cle in dus and conseil.conseil.cle in sautes:
-            print(
-                f"Import sauté : {conseil.nom} ({sautes[conseil.conseil.cle]})",
-                file=sys.stderr,
-            )
+            print(f"Import sauté : {conseil.nom} ({sautes[conseil.conseil.cle]})", file=sys.stderr)
     dus -= sautes.keys()
     apres = avant
     phases = {
-        "conseils d'OpenParlData": {s.conseil.cle for s in conseils if s.site is None}
-        & dus,
-        "sites des communes": {s.conseil.cle for s in conseils if s.site is not None}
-        & dus,
+        "conseils d'OpenParlData": {s.conseil.cle for s in conseils if s.site is None} & dus,
+        "sites des communes": {s.conseil.cle for s in conseils if s.site is not None} & dus,
     }
     for phase, dus_de_la_phase in phases.items():
         if not dus_de_la_phase:
@@ -1209,20 +979,14 @@ def importer_les_conseils(
         except Exception:
             # Une erreur imprévue (archive illisible, bogue) vaut un échec de tous les conseils dus de la phase :
             # l'état des sources est tout de même publié, et l'issue `import-conseils` s'ouvrira au-delà de 24 h.
-            print(
-                f"Import des conseils en échec ({phase}), le passage suivant réessaiera :",
-                file=sys.stderr,
-            )
+            print(f"Import des conseils en échec ({phase}), le passage suivant réessaiera :", file=sys.stderr)
             traceback.print_exc()
         fin_de_phase(phase)
 
     try:
         _accorder_issue_retraits(issues, depot)
     except httpx.HTTPError as e:
-        print(
-            f"Issue retrait-sans-effet non mise à jour, le passage suivant réessaiera : {e}",
-            file=sys.stderr,
-        )
+        print(f"Issue retrait-sans-effet non mise à jour, le passage suivant réessaiera : {e}", file=sys.stderr)
     if rattrapes is not None:
         # Un rattrapage ne lit que les conseils visés : les autres, qu'il ne tente pas, n'y sont pas en échec. Le
         # passage ordinaire suivant accorde les issues.
@@ -1230,25 +994,17 @@ def importer_les_conseils(
     try:
         _accorder_issues_import(issues, sources, avant, apres, heure)
     except httpx.HTTPError as e:
-        print(
-            f"Issues import-conseils non mises à jour, le passage suivant réessaiera : {e}",
-            file=sys.stderr,
-        )
+        print(f"Issues import-conseils non mises à jour, le passage suivant réessaiera : {e}", file=sys.stderr)
     try:
         _accorder_issues_a_verifier(issues, depot, sources, heure)
     except httpx.HTTPError as e:
-        print(
-            f"Issues a-verifier non mises à jour, le passage suivant réessaiera : {e}",
-            file=sys.stderr,
-        )
+        print(f"Issues a-verifier non mises à jour, le passage suivant réessaiera : {e}", file=sys.stderr)
 
 
 MOIS_AVANT_A_VERIFIER = 9
 
 
-def _accorder_issues_a_verifier(
-    issues: ClientIssues, depot: Path, sources: FichierSources, heure: datetime
-) -> None:
+def _accorder_issues_a_verifier(issues: ClientIssues, depot: Path, sources: FichierSources, heure: datetime) -> None:
     """L'issue `a-verifier` de chaque plateforme, pour ses conseils sans aucune nouvelle Séance, tenue ou annoncée,
     depuis 9 mois : la date de la dernière Séance de l'archive, sinon celle du premier import (jour à Lausanne). Un
     conseil jamais importé n'en a pas : c'est l'affaire de l'issue `import-conseils`. Un client qui ne voit pas les
@@ -1266,9 +1022,7 @@ def _accorder_issues_a_verifier(
         elif cle in premiers:
             premier = premiers[cle].astimezone(FUSEAU).date()
             if premier <= seuil:
-                touchees[site.id] = (
-                    f"aucune Séance depuis le premier import, le {premier:%Y-%m-%d}"
-                )
+                touchees[site.id] = f"aucune Séance depuis le premier import, le {premier:%Y-%m-%d}"
     _accorder_issues_plateformes(issues, A_VERIFIER, sources, touchees, ())
 
 
@@ -1281,9 +1035,7 @@ def _accorder_issue_retraits(issues: ClientIssues, depot: Path) -> None:
         return
     try:
         constat = constat_des_retraits(depot, cle_des_retraits())
-    except (
-        ValueError
-    ) as e:  # `ValidationError` compris ; son message citerait le texte corrigé
+    except ValueError as e:  # `ValidationError` compris ; son message citerait le texte corrigé
         print(f"Retraits non vérifiés : {type(e).__name__}", file=sys.stderr)
         return
     courants = identifiants_retraits(constat)
@@ -1326,14 +1078,10 @@ def _accorder_issues_import(
     for site in sites:
         if en_echec(site):
             dernier = apres.get(site.conseil.cle)
-            touchees[site.id] = (
-                f"dernier import réussi le {dernier:%Y-%m-%d à %H:%M} UTC"
-                if dernier
-                else ("aucun import réussi")
+            touchees[site.id] = f"dernier import réussi le {dernier:%Y-%m-%d à %H:%M} UTC" if dernier else (
+                "aucun import réussi"
             )
-    _accorder_issues_plateformes(
-        issues, IMPORTS, sources, touchees, {s.id for s in sites if perime(avant, s)}
-    )
+    _accorder_issues_plateformes(issues, IMPORTS, sources, touchees, {s.id for s in sites if perime(avant, s)})
 
     conseils = [s for s in sources.sources if s.conseil is not None and s.site is None]
     signales = issues.imports_signales(conseils)
@@ -1357,11 +1105,7 @@ DELAI_GIT = 120
 def _git(depot: Path, *args: str, verifier: bool = True) -> subprocess.CompletedProcess:
     try:
         return subprocess.run(
-            ["git", "-C", str(depot), *args],
-            check=verifier,
-            text=True,
-            encoding="utf-8",
-            timeout=DELAI_GIT,
+            ["git", "-C", str(depot), *args], check=verifier, text=True, encoding="utf-8", timeout=DELAI_GIT
         )
     except subprocess.TimeoutExpired:
         raise SystemExit(
@@ -1372,9 +1116,7 @@ def _git(depot: Path, *args: str, verifier: bool = True) -> subprocess.Completed
 
 def committer(depot: Path, message: str) -> bool:
     """Committe l'état, le schéma et les conseils sous `message` ; rien, et rend `False`, si rien n'a changé."""
-    chemins = [FICHIER_ETAT, "schema"] + (
-        ["conseils"] if (depot / "conseils").is_dir() else []
-    )
+    chemins = [FICHIER_ETAT, "schema"] + (["conseils"] if (depot / "conseils").is_dir() else [])
     _git(depot, "add", "--all", "--", *chemins)
     if _git(depot, "diff", "--cached", "--quiet", verifier=False).returncode == 0:
         return False
@@ -1390,16 +1132,11 @@ def pousser(depot: Path) -> None:
             return
         if essai == NOUVEAUX_ESSAIS_PUSH:
             break
-        print(
-            f"Push refusé : pull --rebase puis nouvel essai ({essai + 1}/{NOUVEAUX_ESSAIS_PUSH})",
-            file=sys.stderr,
-        )
+        print(f"Push refusé : pull --rebase puis nouvel essai ({essai + 1}/{NOUVEAUX_ESSAIS_PUSH})", file=sys.stderr)
         if _git(depot, "pull", "--rebase", "--quiet", verifier=False).returncode != 0:
             _git(depot, "rebase", "--abort", verifier=False)
             break
-    raise SystemExit(
-        "Push refusé : le passage échoue, le suivant repartira de l'état relu."
-    )
+    raise SystemExit("Push refusé : le passage échoue, le suivant repartira de l'état relu.")
 
 
 def publier(depot: Path, message: str, pousse: bool = True) -> None:
@@ -1410,23 +1147,10 @@ def publier(depot: Path, message: str, pousse: bool = True) -> None:
 
 
 def main(argv: list[str] | None = None) -> None:
-    parser = argparse.ArgumentParser(
-        description="Lance un passage du cron contre un clone du dépôt de données."
-    )
-    parser.add_argument(
-        "--depot", type=Path, required=True, help="clone local du dépôt de données"
-    )
-    parser.add_argument(
-        "--sources",
-        type=Path,
-        default=RACINE / "sources.json",
-        help="déclaration des sources",
-    )
-    parser.add_argument(
-        "--sans-push",
-        action="store_true",
-        help="écrire l'état et committer sans pousser",
-    )
+    parser = argparse.ArgumentParser(description="Lance un passage du cron contre un clone du dépôt de données.")
+    parser.add_argument("--depot", type=Path, required=True, help="clone local du dépôt de données")
+    parser.add_argument("--sources", type=Path, default=RACINE / "sources.json", help="déclaration des sources")
+    parser.add_argument("--sans-push", action="store_true", help="écrire l'état et committer sans pousser")
     rattrapages = parser.add_mutually_exclusive_group()
     rattrapages.add_argument(
         "--rattrapage",
@@ -1454,15 +1178,10 @@ def main(argv: list[str] | None = None) -> None:
             issues,
             rattrapage=args.rattrapage,
             rattrapage_cible=args.rattrapage_cible or None,
-            fin_de_phase=lambda message: publier(
-                depot, message, pousse=not args.sans_push
-            ),
+            fin_de_phase=lambda message: publier(depot, message, pousse=not args.sans_push),
         )
     for id_source, e in etat.sources.items():
-        print(
-            f"{id_source} : {e.etat}"
-            + (f" ({e.motif}, {e.echecs_consecutifs} échec(s))" if e.motif else "")
-        )
+        print(f"{id_source} : {e.etat}" + (f" ({e.motif}, {e.echecs_consecutifs} échec(s))" if e.motif else ""))
     if args.sans_push:
         print("Commit fait, sans push (--sans-push).")
 
