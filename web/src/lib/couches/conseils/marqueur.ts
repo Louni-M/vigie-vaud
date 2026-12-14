@@ -20,6 +20,9 @@ export const MARGE = 4;
 /** L'épingle : largeur et hauteur affichées (px), la pointe en bas, au milieu. */
 const [L, H] = [30, 38];
 
+/** Hauteur affichée de l'épingle (px), de la pointe au sommet : la bulle du survol se pose au-dessus. */
+export const HAUTEUR_EPINGLE = H;
+
 type Ctx = CanvasRenderingContext2D;
 
 /** Contour de l'épingle : un disque de diamètre L, prolongé vers le bas en pointe. */

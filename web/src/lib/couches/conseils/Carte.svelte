@@ -8,11 +8,11 @@
 	 * Un clic sur le marqueur ouvre la fiche du Grand Conseil, sauf si un hôtel de ville, au-dessus, est sous le clic.
 	 */
 	import { onMount, untrack } from 'svelte';
-	import type { ExpressionSpecification, MapLayerMouseEvent } from 'maplibre-gl';
+	import type { ExpressionSpecification, MapLayerMouseEvent, Popup } from 'maplibre-gl';
 	import type { Contexte } from '#lib/registre/types.js';
 	import { retirerDeLaCarte } from '#lib/socle/carte.js';
 	import { FICHE_GRAND_CONSEIL } from './cles.js';
-	import { imageGrandConseil, MARGE } from './marqueur.js';
+	import { HAUTEUR_EPINGLE, imageGrandConseil, MARGE } from './marqueur.js';
 	import { COULEUR_CONSEILS, PARLEMENT, type ParametresConseils } from './index.js';
 
 	let { ctx }: { ctx: Contexte<ParametresConseils> } = $props();
@@ -77,17 +77,73 @@
 		if (ctx.recouvert([e.point.x, e.point.y])) return;
 		ctx.ouvrir({ fiche: FICHE_GRAND_CONSEIL });
 	}
-	const pointeur = () => (map.getCanvas().style.cursor = 'pointer');
-	const sansPointeur = () => (map.getCanvas().style.cursor = '');
-	map.on('click', MARQUEUR, clic);
-	map.on('mouseenter', MARQUEUR, pointeur);
-	map.on('mouseleave', MARQUEUR, sansPointeur);
 
-	onMount(() => () => {
-		map.off('click', MARQUEUR, clic);
-		map.off('mouseenter', MARQUEUR, pointeur);
-		map.off('mouseleave', MARQUEUR, sansPointeur);
-		retirerDeLaCarte(map, [MARQUEUR], [SOURCE]);
-		if (map.style && map.hasImage(IMAGE)) map.removeImage(IMAGE);
+	/** Le décalage du marqueur au zoom courant (`DECALAGE`), en pixels. */
+	function decalage(): [number, number] {
+		const t = Math.min(1, Math.max(0, (map.getZoom() - 8) / 6));
+		return [11 * (1 - t), -11 * (1 - t)];
+	}
+
+	onMount(() => {
+		let detruit = false;
+		let bulle: Popup | undefined;
+
+		/**
+		 * Au survol, une bulle nomme le marqueur, qui ne porte plus de lettres : « Grand Conseil », et où il siège.
+		 * L'hôtel de ville de Lausanne, au-dessus, garde la sienne.
+		 */
+		function survol(e: MapLayerMouseEvent) {
+			if (ctx.recouvert([e.point.x, e.point.y])) return quitter();
+			map.getCanvas().style.cursor = 'pointer';
+			if (!bulle || bulle.isOpen()) return;
+			const contenu = document.createElement('div');
+			contenu.className = 'bulle-grand-conseil';
+			const titre = document.createElement('strong');
+			titre.textContent = 'Grand Conseil';
+			const lieu = document.createElement('span');
+			lieu.textContent = 'Le Parlement vaudois, à Lausanne';
+			contenu.append(titre, lieu);
+			const [dx, dy] = decalage();
+			bulle
+				.setOffset([dx, dy - HAUTEUR_EPINGLE])
+				.setLngLat(PARLEMENT)
+				.setDOMContent(contenu)
+				.addTo(map);
+		}
+		function quitter() {
+			map.getCanvas().style.cursor = '';
+			bulle?.remove();
+		}
+
+		import('maplibre-gl').then(({ Popup }) => {
+			if (!detruit) bulle = new Popup({ closeButton: false, closeOnClick: false, anchor: 'bottom' });
+		});
+		map.on('click', MARQUEUR, clic);
+		map.on('mousemove', MARQUEUR, survol);
+		map.on('mouseleave', MARQUEUR, quitter);
+		map.on('movestart', quitter);
+
+		return () => {
+			detruit = true;
+			bulle?.remove();
+			map.off('click', MARQUEUR, clic);
+			map.off('mousemove', MARQUEUR, survol);
+			map.off('mouseleave', MARQUEUR, quitter);
+			map.off('movestart', quitter);
+			retirerDeLaCarte(map, [MARQUEUR], [SOURCE]);
+			if (map.style && map.hasImage(IMAGE)) map.removeImage(IMAGE);
+		};
 	});
 </script>
+
+<style>
+	:global(.bulle-grand-conseil) {
+		display: flex;
+		flex-direction: column;
+		gap: 2px;
+		font-size: 13px;
+	}
+	:global(.bulle-grand-conseil span) {
+		color: var(--color-muted);
+	}
+</style>
