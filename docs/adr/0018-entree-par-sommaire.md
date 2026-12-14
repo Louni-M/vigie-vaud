@@ -30,6 +30,34 @@ sur le sommaire.
 Les mots montrés au visiteur changent ; les termes du glossaire, du code et des adresses restent. `GLOSSARY.md` donne,
 pour chaque terme visible, le mot montré au visiteur.
 
+## Amendement : le dernier sujet choisi (décembre 2026)
+
+La règle « l'onglet de la fiche commune, sinon la rubrique » laissait la fiche de droite décider seule. Un visiteur
+qui lisait un dossier de Lausanne puis ouvrait Incidents à gauche voyait la liste des communiqués s'ouvrir, mais la
+carte restait sur les permis : rien ne se révélait tant qu'il n'avait pas refermé le dossier ou la fiche. Le
+propriétaire l'a signalé comme peu intuitif, pour toutes les rubriques et quelle que soit la fiche ouverte à droite.
+
+La règle devient : **le dernier sujet choisi l'emporte, et l'écran n'en montre qu'un.**
+
+- Une rubrique à volet choisie avec une fiche commune ouverte fait passer la fiche sur l'onglet de sa couche. La
+  commune reste ouverte ; l'élément ouvert d'une autre couche se ferme (il tenait l'onglet), et la carte quitte son
+  zoom pour cadrer la commune. Le précédent du navigateur rouvre l'élément ; le suivant cadre de nouveau la commune.
+- Une rubrique à volet choisie avec une fiche propre ouverte (le Grand Conseil) ferme la fiche, qui ne montre pas
+  d'autre sujet, et la carte revient au canton.
+- Un onglet choisi dans la fiche commune fait suivre la rubrique ouverte dans le panneau, dans une nouvelle entrée
+  d'historique ; le sommaire, lui, ne bouge pas, et marque « Sur la carte » la rubrique que la carte dessine.
+- Une fiche commune s'ouvre sur l'onglet de la rubrique ouverte, et un élément ouvert fait suivre la rubrique d'une
+  autre couche.
+
+La formule de la couche dessinée ne change pas (l'onglet de la fiche commune, sinon la rubrique) : ce sont le panneau
+et l'onglet qui s'accordent. Les fonctions pures sont dans `web/src/lib/registre/sujet.ts` ; l'interrupteur
+`SUJET_UNIQUE` remet le panneau immobile quand on change d'onglet, et le vérificateur `web/verify/sujet.mjs` parcourt
+toutes les suites de choix d'un petit registre (propriétés `sujet-*` de `verify/ledger.tsv`).
+
+Options écartées : fermer la fiche commune à chaque rubrique choisie (le visiteur perd sa commune) ; laisser la carte
+suivre la rubrique sans toucher à l'onglet (la fiche et la carte montreraient deux sujets) ; garder la règle et
+seulement signaler le conflit (le défaut resterait).
+
 ## Considered Options
 
 - **Des onglets toujours visibles, un par sujet** : un clic de moins pour ouvrir un sujet, mais rien ne dit d'un coup
@@ -50,8 +78,9 @@ pour chaque terme visible, le mot montré au visiteur.
 - Le nombre d'une rubrique est celui de sa liste à l'ouverture : la même fonction de compte, avec les réglages par
   défaut de la couche et la zone de la carte. Une source en échec rend sa ligne « indisponible », jamais un nombre
   partiel.
-- Une fiche commune ouverte fait dessiner à la carte la couche de son onglet courant, sans changer le panneau : un
-  visiteur qui lit les permis de Morges les voit sur la carte, même si la rubrique Routes est ouverte à gauche.
+- ~~Une fiche commune ouverte fait dessiner à la carte la couche de son onglet courant, sans changer le panneau : un
+  visiteur qui lit les permis de Morges les voit sur la carte, même si la rubrique Routes est ouverte à gauche.~~
+  Remplacée en décembre 2026 : voir « Amendement : le dernier sujet choisi » ci-dessous.
 - Sur téléphone, trois vues : le panneau (le sommaire ou la rubrique ouverte, la recherche en tête), la carte et la
   fiche. L'arrivée se fait sur le panneau, sauf quand l'adresse ouvre une fiche, un élément ou une vue de la carte ;
   `affichage=fil` et `affichage=couches` sont lus comme le panneau.

@@ -509,3 +509,31 @@ ts	id	event	commit	hash	note	result
 2026-12-11T14:57:34Z	incidents-import	run	843dc9e	5fcf9a9f9c885104	exit 0, 13.6 s	holds
 2026-12-11T14:57:48Z	sonde-au-moins	run	843dc9e	051b83dac5518771	exit 0, 3.2 s	holds
 2026-12-11T14:58:02Z	sonde-au-moins	sync	843dc9e	051b83dac5518771	cron.py ajoute la phase des Incidents après les sondes (importer_les_incidents, lignes d'écart) et schema.py les modèles FichierIncidents et Correction.reprendre ; ni la sonde ni au_moins ne changent ; la commande du ledger passe (100x verify run sonde-au-moins, exit 0)	holds
+2026-12-14T11:33:59Z	sujet-un-seul	add	b3bcff8	abec5237cc18bb29	Avec une fiche commune ouverte et une rubrique à volet ouverte dont la couche a un onglet, la fiche montre cet onglet et la carte dessine cette couche ; avec une fiche commune, la carte dessine toujours l'onglet montré ; un élément ouvert est dans l'onglet montré	unchecked
+2026-12-14T11:33:59Z	sujet-rubrique	add	b3bcff8	abec5237cc18bb29	Une rubrique choisie avec une fiche commune ouverte fait passer la fiche sur l'onglet de sa couche et la carte la dessine ; l'élément d'une autre couche se ferme, celui de la couche reste ; le sommaire et une rubrique sans onglet ne touchent ni l'onglet ni l'élément	unchecked
+2026-12-14T11:33:59Z	sujet-panneau-suit	add	b3bcff8	abec5237cc18bb29	Un onglet choisi, un élément ouvert ou une commune ouverte sur un onglet demandé font suivre la rubrique ouverte d'une autre couche ; le sommaire et une rubrique de la même couche restent ; sans onglet demandé, une commune s'ouvre sur la rubrique ouverte	unchecked
+2026-12-14T11:34:00Z	sujet-se-revele	add	b3bcff8	abec5237cc18bb29	Depuis tout état avec une fiche commune ouverte, choisir la rubrique Routes mène à la carte qui dessine Routes, sous équité forte	unchecked
+2026-12-14T11:34:00Z	sujet-un-seul	run	b3bcff8	abec5237cc18bb29	exit 0, 0.2 s	holds
+2026-12-14T11:34:03Z	sujet-rubrique	run	b3bcff8	abec5237cc18bb29	exit 0, 0.2 s	holds
+2026-12-14T11:34:03Z	sujet-panneau-suit	run	b3bcff8	abec5237cc18bb29	exit 0, 0.2 s	holds
+2026-12-14T11:34:03Z	sujet-se-revele	run	b3bcff8	abec5237cc18bb29	exit 0, 0.2 s	holds
+2026-12-14T11:35:12Z	sujet-un-seul	mutate	b3bcff8	abec5237cc18bb29	killed 168, survived 132, invalid 0. 300 planted of 395 possible, seed 1. Report in verify/mutation/sujet-un-seul.txt	killed 168 of 300
+2026-12-14T11:36:22Z	sujet-rubrique	mutate	b3bcff8	abec5237cc18bb29	killed 168, survived 132, invalid 0. 300 planted of 395 possible, seed 1. Report in verify/mutation/sujet-rubrique.txt	killed 168 of 300
+2026-12-14T11:37:31Z	sujet-panneau-suit	mutate	b3bcff8	abec5237cc18bb29	killed 168, survived 132, invalid 0. 300 planted of 395 possible, seed 1. Report in verify/mutation/sujet-panneau-suit.txt	killed 168 of 300
+2026-12-14T11:38:40Z	sujet-se-revele	mutate	b3bcff8	abec5237cc18bb29	killed 168, survived 132, invalid 0. 300 planted of 395 possible, seed 1. Report in verify/mutation/sujet-se-revele.txt	killed 168 of 300
+2026-12-14T11:39:27Z	sujet-un-seul	run	b3bcff8	544276fb98b30673	exit 0, 0.2 s	holds
+2026-12-14T11:39:27Z	sujet-rubrique	run	b3bcff8	544276fb98b30673	exit 0, 0.2 s	holds
+2026-12-14T11:39:28Z	sujet-panneau-suit	run	b3bcff8	544276fb98b30673	exit 0, 0.2 s	holds
+2026-12-14T11:39:28Z	sujet-se-revele	run	b3bcff8	544276fb98b30673	exit 0, 0.2 s	holds
+2026-12-14T11:40:41Z	sujet-un-seul	mutate	b3bcff8	544276fb98b30673	killed 187, survived 113, invalid 0. 300 planted of 466 possible, seed 1. Report in verify/mutation/sujet-un-seul.txt	killed 187 of 300
+2026-12-14T11:41:55Z	sujet-rubrique	mutate	b3bcff8	544276fb98b30673	killed 187, survived 113, invalid 0. 300 planted of 466 possible, seed 1. Report in verify/mutation/sujet-rubrique.txt	killed 187 of 300
+2026-12-14T11:43:03Z	sujet-panneau-suit	mutate	b3bcff8	544276fb98b30673	killed 187, survived 113, invalid 0. 300 planted of 466 possible, seed 1. Report in verify/mutation/sujet-panneau-suit.txt	killed 187 of 300
+2026-12-14T11:44:10Z	sujet-se-revele	mutate	b3bcff8	544276fb98b30673	killed 187, survived 113, invalid 0. 300 planted of 466 possible, seed 1. Report in verify/mutation/sujet-se-revele.txt	killed 187 of 300
+2026-12-14T11:53:39Z	sujet-un-seul	run	9e8c795	544276fb98b30673	exit 0, 0.2 s	holds
+2026-12-14T11:53:39Z	sujet-un-seul	sync	9e8c795	544276fb98b30673	sujet.ts : ajout de ouvrirCommune (onglet demandé fait suivre la rubrique) ; modèle resserré (interrupteur fixé à true, texte du Grand Conseil, onglet-sans-suivre) ; vérificateur relancé, exhaustif, 43 états	holds
+2026-12-14T11:53:39Z	sujet-rubrique	run	9e8c795	544276fb98b30673	exit 0, 0.1 s	holds
+2026-12-14T11:53:39Z	sujet-rubrique	sync	9e8c795	544276fb98b30673	sujet.ts : ajout de ouvrirCommune (onglet demandé fait suivre la rubrique) ; modèle resserré (interrupteur fixé à true, texte du Grand Conseil, onglet-sans-suivre) ; vérificateur relancé, exhaustif, 43 états	holds
+2026-12-14T11:53:39Z	sujet-panneau-suit	run	9e8c795	544276fb98b30673	exit 0, 0.2 s	holds
+2026-12-14T11:53:40Z	sujet-panneau-suit	sync	9e8c795	544276fb98b30673	sujet.ts : ajout de ouvrirCommune (onglet demandé fait suivre la rubrique) ; modèle resserré (interrupteur fixé à true, texte du Grand Conseil, onglet-sans-suivre) ; vérificateur relancé, exhaustif, 43 états	holds
+2026-12-14T11:53:40Z	sujet-se-revele	run	9e8c795	544276fb98b30673	exit 0, 0.2 s	holds
+2026-12-14T11:53:40Z	sujet-se-revele	sync	9e8c795	544276fb98b30673	sujet.ts : ajout de ouvrirCommune (onglet demandé fait suivre la rubrique) ; modèle resserré (interrupteur fixé à true, texte du Grand Conseil, onglet-sans-suivre) ; vérificateur relancé, exhaustif, 43 états	holds
