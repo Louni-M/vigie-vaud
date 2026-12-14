@@ -50,6 +50,39 @@ describe('libellé du badge de fraîcheur', () => {
 		expect(libelleBadge(ucv, { derniere: null, erreur: null }, maintenant)).toBe('édition inconnue · UCV');
 	});
 
+	describe('prévision d’un modèle, datée par l’heure de son calcul', () => {
+		const meteo = { fraicheur: 'calcul', nom_court: 'MétéoSuisse par Open-Meteo' } as const;
+		/** Calcul de 14 h UTC, 15 h à Lausanne. */
+		const calcul = new Date('2026-12-14T14:00:00Z');
+
+		it('donne l’heure du calcul à Lausanne, lu le même jour', () => {
+			expect(libelleBadge(meteo, { derniere: calcul, erreur: null }, new Date('2026-12-14T20:20:00Z'))).toBe(
+				'prévision du calcul de 15\u00a0h · MétéoSuisse par Open-Meteo'
+			);
+		});
+
+		it('dit « d’hier » quand le calcul date de la veille à Lausanne', () => {
+			expect(libelleBadge(meteo, { derniere: calcul, erreur: null }, new Date('2026-12-15T00:00:00Z'))).toBe(
+				'prévision du calcul d’hier, 15\u00a0h · MétéoSuisse par Open-Meteo'
+			);
+		});
+
+		it('écrit les minutes d’un calcul qui ne tombe pas à l’heure pile', () => {
+			expect(
+				libelleBadge(meteo, { derniere: new Date('2026-12-14T21:30:00Z'), erreur: null }, new Date('2026-12-14T22:00:00Z'))
+			).toBe('prévision du calcul de 22\u00a0h\u00a030 · MétéoSuisse par Open-Meteo');
+		});
+
+		it('dit qu’elle n’est pas encore chargée, puis la cause d’un échec', () => {
+			expect(libelleBadge(meteo, { derniere: null, erreur: null }, maintenant)).toBe(
+				'pas encore chargé · MétéoSuisse par Open-Meteo'
+			);
+			expect(libelleBadge(meteo, { derniere: calcul, erreur: 'hors_ligne' }, maintenant)).toBe(
+				'hors ligne · MétéoSuisse par Open-Meteo'
+			);
+		});
+	});
+
 	it('passe en erreur, hors ligne ou service indisponible, même après un succès', () => {
 		expect(libelleBadge(camac, { derniere: ilYa(2), erreur: 'hors_ligne' }, maintenant)).toBe('hors ligne · CAMAC');
 		expect(libelleBadge(camac, { derniere: null, erreur: 'indisponible' }, maintenant)).toBe(

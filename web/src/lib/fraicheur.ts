@@ -3,6 +3,7 @@
 // de #2), sauf les sites des communes, regroupés par plateforme dans le volet.
 import { SvelteMap } from 'svelte/reactivity';
 import { dateHeure, type EtatCouverture } from './couverture.js';
+import { heureDe, jourDe } from './dates.js';
 import type { SorteFraicheur, Source } from './schema';
 
 /** Pourquoi le dernier chargement d'une source a échoué, vu du navigateur. */
@@ -36,22 +37,34 @@ function age(date: Date, maintenant: Date): string {
 }
 
 type SansMillesime = Exclude<SorteFraicheur, 'millesime'>;
+type Agee = Exclude<SansMillesime, 'calcul'>;
 
 /** Ce qui précède l'âge de la dernière donnée. */
-const PREFIXES: Record<SansMillesime, string> = { requete: 'consulté ', donnee: '', import: 'mis à jour ' };
+const PREFIXES: Record<Agee, string> = { requete: 'consulté ', donnee: '', import: 'mis à jour ' };
+
+/**
+ * L'heure du calcul d'un modèle, à Lausanne : « prévision du calcul de 15 h », « prévision du calcul d’hier, 22 h »
+ * quand il date de la veille. Un âge (« il y a 3 h ») ne dirait pas qu'il s'agit d'un calcul, et non d'une mesure.
+ */
+function calcul(date: Date, maintenant: Date): string {
+	const hier = jourDe(date) !== jourDe(maintenant);
+	return `prévision du calcul ${hier ? 'd’hier, ' : 'de '}${heureDe(date)}`;
+}
 
 /** Tant que rien n'a été obtenu ; pour un conseil, `conseils/import.json` manque ou ne le cite pas. */
 const PAS_ENCORE: Record<SansMillesime, string> = {
 	requete: 'pas encore consulté',
 	donnee: 'pas encore chargé',
-	import: 'dernière mise à jour inconnue'
+	import: 'dernière mise à jour inconnue',
+	calcul: 'pas encore chargé'
 };
 
 /**
  * Libellé du badge d'une source, suivi de son nom court : « consulté il y a 2 min · CAMAC » ou « consulté il y a
  * 2 min · DGMR » (`requete`), « il y a 4 min · … » (`donnee`, l'âge de la donnée elle-même, qu'aucune source ne
  * donne encore), « édition 2025 · UCV » (`millesime`), « mis à jour il y a 6 h · Grand Conseil » (`import`,
- * dernier import réussi du conseil), ou la cause d'un échec.
+ * dernier import réussi du conseil), « prévision du calcul de 15 h · MétéoSuisse par Open-Meteo » (`calcul`, l'heure
+ * du calcul du modèle), ou la cause d'un échec.
  */
 export function libelleBadge(
 	source: Pick<Source, 'fraicheur' | 'nom_court'>,
@@ -66,7 +79,8 @@ export function libelleBadge(
 	else if (derniere == null) quand = PAS_ENCORE[source.fraicheur];
 	else {
 		const date = typeof derniere === 'number' ? new Date(derniere, 0, 1) : derniere;
-		quand = `${PREFIXES[source.fraicheur]}${age(date, maintenant)}`;
+		quand =
+			source.fraicheur === 'calcul' ? calcul(date, maintenant) : `${PREFIXES[source.fraicheur]}${age(date, maintenant)}`;
 	}
 	return `${quand} · ${source.nom_court}`;
 }

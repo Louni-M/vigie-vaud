@@ -118,6 +118,18 @@
 			}
 		},
 		{
+			"id": "open-meteo-prevision",
+			"nom": "Prévision du modèle ICON-CH1 de MétéoSuisse (Open-Meteo)",
+			"nom_court": "MétéoSuisse par Open-Meteo",
+			"attribution": {
+				"texte": "Prévision : modèle ICON-CH1 de MétéoSuisse, servi par Open-Meteo",
+				"lien": "https://open-meteo.com/",
+				"licence": "CC BY 4.0"
+			},
+			"voie_acces": "direct",
+			"fraicheur": "calcul"
+		},
+		{
 			"id": "didok-gares",
 			"nom": "Points d'arrêt du répertoire Didok (data.sbb.ch)",
 			"nom_court": "Didok",
