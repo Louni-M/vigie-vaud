@@ -5,7 +5,7 @@
 //
 //   cd web && node --import ./verify/ts.mjs verify/sujet.mjs
 //
-// Ce fichier est le modèle ; le moteur, copié de la compétence 100x (property-checker.mjs), est dans sujet.mjs.
+// Ce fichier est le modèle ; le moteur, copié de property-checker.mjs (licence MIT, voir LICENCE-moteur.txt), est dans sujet.mjs.
 import {
 	choisirElement,
 	choisirOnglet,

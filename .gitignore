@@ -31,7 +31,3 @@ brouillon-sources-*.json
 # Plans et idéations de Compound Engineering : des documents de travail locaux, jamais versionnés.
 /docs/plans/
 /docs/ideation/
-
-# Dossier de travail de 100x (prompt, captures, juges, rapport) : local, jamais versionné. Le registre de vérification
-# qu'il tient, lui, vit dans verify/ et web/verify/.
-/.100x/
