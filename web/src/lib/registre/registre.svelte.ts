@@ -13,6 +13,7 @@ import {
 	choisirElement,
 	choisirOnglet as sujetDeLOnglet,
 	choisirRubrique,
+	panneauQuiSuit,
 	ouvrirCommune,
 	ongletDeLaRubrique,
 	SUJET_UNIQUE,
@@ -79,8 +80,8 @@ const ouvertureDe = (f: Fiche | null, o: Ouvert | null): Ouverture => ({
  * Le registre des couches à l'exécution : fiche ouverte (commune ou fiche propre), panneau (le sommaire ou une
  * rubrique), couche dessinée, paramètres des couches, vue, élément ouvert, vue du téléphone et onglet de la fiche
  * commune. Il est le seul maître de l'adresse : `brancherAdresse` synchronise son état avec la requête (`replace` pour
- * la vue, les réglages et l'onglet, `push` pour l'ouverture d'un élément ou d'une fiche, d'une rubrique ou d'une vue
- * du téléphone).
+ * la vue, les réglages et l'onglet seul, `push` pour l'ouverture d'un élément ou d'une fiche, d'une rubrique, d'un
+ * onglet qui fait suivre la rubrique, ou d'une vue du téléphone).
  * `communes` donne l'index des communes, connu dès le rendu de la page pré-générée. `navigateur` est son seul accès
  * à la navigation, à l'adresse et à l'historique : celui de SvelteKit sur le site (`navigateurSvelteKit`).
  */
@@ -178,6 +179,18 @@ export function creerRegistre(
 	const nomFiche = $derived(commune?.nom ?? propre?.fiche.nom ?? null);
 	const titre = $derived(nomFiche === null ? null : titreFiche(nomFiche, ouvert, couches));
 
+	/**
+	 * Le panneau d'une adresse, accordé au sujet de sa fiche : une adresse écrite avant la règle du sujet unique, ou
+	 * composée à la main (`?d=…&volet=incidents`, `?volet=routes&onglet=conseils`, `/grand-conseil?volet=routes`),
+	 * ouvre la rubrique de l'élément, sinon de l'onglet, et le sommaire sous une fiche propre.
+	 */
+	function accorder(e: EtatUrl): string {
+		if (!SUJET_UNIQUE || !fiche) return e.panneau;
+		if (!('commune' in fiche)) return rubriqueAVolet(couches, e.panneau) ? SOMMAIRE : e.panneau;
+		const couche = e.ouvert?.couche ?? e.onglet;
+		return couche ? panneauQuiSuit(couches, e.panneau, couche) : e.panneau;
+	}
+
 	function appliquer(e: EtatUrl) {
 		parametres = e.parametres;
 		ouvert = e.ouvert;
@@ -185,7 +198,7 @@ export function creerRegistre(
 		// ne les connaît pas.
 		const g = garde;
 		garde = null;
-		panneau = g ? g.panneau : e.panneau;
+		panneau = g ? g.panneau : accorder(e);
 		affichage = g ? g.affichage : affichageDeLAdresse(e.affichage, ouvertureDe(fiche, e.ouvert), e.vue !== null);
 		// Sur la carte seule ou une fiche propre, l'onglet de la fiche commune reste celui d'avant. Une adresse qui ne
 		// nomme pas l'onglet, sans élément, ouvre celui de la rubrique du panneau : l'écran ne montre qu'un sujet.
@@ -489,12 +502,13 @@ export function creerRegistre(
 	/**
 	 * Choisit un onglet de la fiche commune ; `fermerElement` : il ferme aussi l'élément ouvert, sur cet onglet. Une
 	 * rubrique d'une autre couche ouverte dans le panneau suit (`panneauQuiSuit`), dans la même entrée d'historique que
-	 * l'onglet.
+	 * l'onglet. `parcours` : on passe d'un onglet à l'autre (flèches du clavier) ; la rubrique suit dans l'entrée
+	 * courante, sauf quand un élément se ferme, que le précédent doit pouvoir rouvrir.
 	 */
-	function choisirOnglet(id: string, fermerElement: boolean) {
+	function choisirOnglet(id: string, fermerElement: boolean, parcours = false) {
 		const s = sujetDeLOnglet(couches, { panneau, onglet, ouvert }, id);
 		// La rubrique de gauche change : une entrée d'historique, comme une rubrique choisie à gauche.
-		if (s.panneau !== panneau) return passerAuSujet({ ...s, ouvert: fermerElement ? null : s.ouvert });
+		if (s.panneau !== panneau) return passerAuSujet({ ...s, ouvert: fermerElement ? null : s.ouvert }, parcours);
 		onglet = id;
 		if (fermerElement) fermer();
 	}
@@ -504,15 +518,15 @@ export function creerRegistre(
 	 * L'élément qu'il ferme reste dans l'entrée d'avant, que le précédent rouvre ; la carte quitte le zoom de l'élément
 	 * pour cadrer la commune, et le suivant fait de même (`sujet`).
 	 */
-	function passerAuSujet(s: Sujet) {
-		const ferme = ouvert !== null && s.ouvert === null;
+	function passerAuSujet(s: Sujet, parcours = false) {
+		const ferme = s.ouvert === null ? ouvert : null;
 		panneau = s.panneau;
 		onglet = s.onglet;
 		ouvert = s.ouvert;
-		if (!ferme) return void (nouvelleEntree = pardessus());
+		if (ferme === null) return void (nouvelleEntree = parcours ? null : pardessus());
 		// L'entrée poussée ne porte ni l'élément fermé ni le zoom de l'élément.
 		vue = null;
-		nouvelleEntree = { sujet: true };
+		nouvelleEntree = { sujet: { ferme } };
 		if (fiche) cadrerFiche(fiche, true);
 	}
 
@@ -628,8 +642,12 @@ export function creerRegistre(
 			if (m === 'canton') carteSocle()?.vueCanton();
 			else if (m && typeof m === 'object' && 'aller' in m) carteSocle()?.aller(m.aller, !initial);
 			else if (m && typeof m === 'object') cadrerFiche(m.cadrer, !initial);
-			// Le suivant vers un sujet choisi qui avait fermé l'élément : la fiche est cadrée, comme à l'aller.
-			else if (m === null && avant.ouvert && !e.ouvert && page.state.sujet && fiche) cadrerFiche(fiche, !initial);
+			// Le suivant vers un sujet choisi depuis l'élément qu'il avait fermé : la fiche est cadrée, comme à l'aller,
+			// et l'adresse ne garde pas le zoom de l'élément, même si l'on va plus loin avant la fin du vol.
+			else if (m === null && !e.ouvert && fiche && memeElement(avant.ouvert, page.state.sujet?.ferme ?? null)) {
+				vue = null;
+				cadrerFiche(fiche, !initial);
+			}
 			if (nouveau) corriger(e.ouvert!, m === 'element', initial);
 		}
 
@@ -789,7 +807,10 @@ export function creerRegistre(
 		},
 		ouvrirRecherche,
 		fermerRecherche,
-		/** Onglet choisi dans la fiche commune ; `null` : le premier. En changer remplace l'adresse. */
+		/**
+		 * Onglet choisi dans la fiche commune ; `null` : le premier. En changer remplace l'adresse ; `choisirOnglet`,
+		 * lui, fait suivre la rubrique ouverte, dans une nouvelle entrée.
+		 */
 		get onglet() {
 			return onglet;
 		},

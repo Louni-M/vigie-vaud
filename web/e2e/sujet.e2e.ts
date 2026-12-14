@@ -40,6 +40,22 @@ test.describe('sur bureau', { tag: '@bureau' }, () => {
 		await page.goForward();
 		await expect(page.getByRole('tab', { name: /^Incidents/, selected: true })).toBeVisible();
 		await expect(page).not.toHaveURL(/[?&]d=260101/);
+
+		// Puis Routes : la fiche suit encore, et la carte dessine Routes.
+		await page.getByRole('region', { name: 'Incidents' }).getByRole('link', { name: /Tous les sujets/ }).click();
+		await sommaire.getByRole('link', { name: /^Routes/ }).click();
+		await expect(page.getByRole('tab', { name: /^Routes/, selected: true })).toBeVisible();
+		await page.getByRole('region', { name: 'Routes' }).getByRole('link', { name: /Tous les sujets/ }).click();
+		await expect(sommaire.getByRole('link', { name: /^Routes/ }).getByText('Sur la carte')).toBeVisible();
+	});
+
+	test('une adresse qui met deux sujets à l’écran ouvre la rubrique du sujet de la fiche', async ({ page }) => {
+		await arriver(page, '/commune/pully?d=260101&volet=incidents');
+		await expect(page.getByRole('region', { name: 'Permis de construire' })).toBeVisible();
+		// L'adresse réécrite n'a plus de rubrique à part : sans `volet=`, un élément ouvre la sienne.
+		await expect(page).not.toHaveURL(/volet=incidents/);
+		await arriver(page, '/grand-conseil?volet=routes');
+		await expect(page.getByRole('region', { name: 'Ce que montre Vigie Vaud' })).toBeVisible();
 	});
 
 	test('chaque rubrique choisie à gauche fait passer la fiche commune sur son onglet', async ({ page }) => {
@@ -87,5 +103,30 @@ test.describe('sur bureau', { tag: '@bureau' }, () => {
 		const sommaire = page.getByRole('region', { name: 'Ce que montre Vigie Vaud' });
 		await expect(sommaire.getByRole('link', { name: /^Grand Conseil/ }).getByText('Sur la carte')).toBeVisible();
 		await expect(sommaire.getByText('Sur la carte')).toHaveCount(1);
+	});
+});
+
+test.describe('sur téléphone', { tag: '@telephone' }, () => {
+	test('un dossier ouvert, puis la rubrique Incidents dans Sujets : le Détail est sur Incidents, le précédent rouvre le dossier', async ({ page }) => {
+		await arriver(page, '/commune/pully?d=260101');
+		await expect(page.getByRole('tab', { name: /^Permis/, selected: true })).toBeVisible();
+
+		await page.getByRole('button', { name: 'Sujets', exact: true }).click();
+		// Le dossier ouvert a ouvert sa rubrique : on remonte au sommaire.
+		await page.getByRole('region', { name: 'Permis de construire' }).getByRole('link', { name: /Tous les sujets/ }).click();
+		await page.getByRole('region', { name: 'Ce que montre Vigie Vaud' }).getByRole('link', { name: /^Incidents/ }).click();
+		await expect(page.getByRole('region', { name: 'Incidents' })).toBeVisible();
+		await expect(page).not.toHaveURL(/[?&]d=260101/);
+
+		await page.getByRole('button', { name: 'Détail', exact: true }).click();
+		await expect(page.getByRole('tab', { name: /^Incidents/, selected: true })).toBeVisible();
+
+		await expect(async () => {
+			await page.goBack();
+			await expect(page).toHaveURL(/[?&]d=260101/, { timeout: 1000 });
+		}).toPass();
+		// L'entrée rouverte est celle où l'on avait passé à la vue Sujets : le dossier est dans le Détail.
+		await page.getByRole('button', { name: 'Détail', exact: true }).click();
+		await expect(page.getByRole('tab', { name: /^Permis/, selected: true })).toBeVisible();
 	});
 });

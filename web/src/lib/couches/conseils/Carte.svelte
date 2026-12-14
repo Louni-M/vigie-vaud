@@ -25,18 +25,22 @@
 	const FONDU = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 350;
 
 	/**
-	 * Décalage à l'écran (px), du zoom du canton (`DE`) au zoom `A` où il s'annule : 26 pixels vers le
-	 * nord-est, pour laisser voir l'hôtel de ville de Lausanne et la marque de ses Incidents, tout proches.
+	 * Décalage à l'écran (px) selon le zoom, en paliers interpolés : plein sud aux zooms du canton, où les hôtels de
+	 * ville se serrent partout autour de Lausanne sauf sur le lac ; vers le nord-est aux zooms de la ville, pour laisser
+	 * voir l'hôtel de ville de Lausanne et la marque de ses Incidents, à quelques pixels au sud-ouest du Parlement ;
+	 * nul au zoom 16, sur le Parlement.
 	 */
-	const [DE, A, PX] = [8, 16, 26];
+	const PALIERS: [number, [number, number]][] = [
+		[8, [0, 30]],
+		[9.5, [0, 30]],
+		[11.5, [22, -22]],
+		[16, [0, 0]]
+	];
 	const DECALAGE: ExpressionSpecification = [
 		'interpolate',
 		['linear'],
 		['zoom'],
-		DE,
-		['literal', [PX, -PX]],
-		A,
-		['literal', [0, 0]]
+		...PALIERS.flatMap(([z, d]): [number, ExpressionSpecification] => [z, ['literal', d]])
 	];
 
 	// La plaque du Parlement (`marqueur.ts`, et ses interrupteurs `FORME_GRAND_CONSEIL` et `DESSIN_GRAND_CONSEIL`).
@@ -95,8 +99,11 @@
 
 	/** Le décalage du marqueur au zoom courant (`DECALAGE`), en pixels. */
 	function decalage(): [number, number] {
-		const t = Math.min(1, Math.max(0, (map.getZoom() - DE) / (A - DE)));
-		return [PX * (1 - t), -PX * (1 - t)];
+		const z = Math.min(PALIERS.at(-1)![0], Math.max(PALIERS[0][0], map.getZoom()));
+		const i = Math.max(1, PALIERS.findIndex(([zi]) => zi >= z));
+		const [[z0, [x0, y0]], [z1, [x1, y1]]] = [PALIERS[i - 1], PALIERS[i]];
+		const t = (z - z0) / (z1 - z0);
+		return [x0 + (x1 - x0) * t, y0 + (y1 - y0) * t];
 	}
 
 	onMount(() => {

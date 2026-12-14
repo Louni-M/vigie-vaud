@@ -15,7 +15,10 @@ import { creerFauxNavigateur, tache, type FauxNavigateur } from '#tests/faux-nav
 /** Un dossier de Pully, avec sa position. */
 const DOSSIER = { couche: 'permis', element: '1' };
 const POSITION: [number, number] = [6.67, 46.5];
-const LIEUX: Record<string, Lieu> = { '1': { fiches: [{ commune: 'pully' }], position: POSITION } };
+const LIEUX: Record<string, Lieu> = {
+	'1': { fiches: [{ commune: 'pully' }], position: POSITION },
+	'2': { fiches: [{ commune: 'pully' }], position: POSITION }
+};
 
 const composant = async () => ({ default: (() => {}) as never });
 
@@ -315,6 +318,56 @@ describe('de la carte à une fiche commune, et retour', () => {
 		expect(mouvements).toEqual([{ cadrer: cadreAutourDe(PULLY.cadre, PULLY.hotel), anime: true }]);
 	});
 
+	it.each([
+		['/commune/pully?d=1&volet=conseils', 'permis'],
+		['/commune/pully?volet=routes&onglet=conseils', 'conseils'],
+		['/commune/pully?d=1&volet=sommaire', SOMMAIRE],
+		['/grand-conseil?volet=routes', SOMMAIRE]
+	])('une adresse qui met deux sujets à l’écran (%s) ouvre la rubrique du sujet de la fiche', async (adresse, attendu) => {
+		const { registre } = await arriver(adresse);
+		await calme();
+		expect(registre.panneau).toBe(attendu);
+	});
+
+	it('les flèches qui parcourent les onglets font suivre la rubrique sans pousser d’entrée', async () => {
+		const { nav, registre } = await arriver('/commune/pully?volet=routes');
+		const avant = nav.historique.length;
+		registre.choisirOnglet('conseils', false, true);
+		await calme();
+		registre.choisirOnglet('permis', false, true);
+		await calme();
+		expect(registre.panneau).toBe('permis');
+		expect(nav.historique.length).toBe(avant);
+	});
+
+	it('fermer un autre élément, ouvert après le sujet choisi, ne recadre pas la commune', async () => {
+		const { registre, mouvements } = await arriver('/commune/pully');
+		registre.ouvrir(DOSSIER);
+		await calme();
+		registre.panneau = 'conseils';
+		await calme();
+		registre.ouvrir({ couche: 'permis', element: '2' });
+		await calme();
+		mouvements.length = 0;
+		registre.fermer();
+		await calme();
+		expect(registre.ouvert).toBeNull();
+		expect(mouvements).toEqual([]);
+	});
+
+	it('le suivant vers le sujet qui avait fermé le dossier ne laisse pas son zoom à l’adresse', async () => {
+		const { nav, registre } = await arriver('/commune/pully?volet=permis');
+		registre.ouvrir(DOSSIER);
+		await calme();
+		registre.panneau = 'conseils';
+		await calme();
+		await nav.precedent();
+		await calme();
+		await nav.suivant();
+		await calme();
+		expect(nav.adresse).not.toMatch(/vue=/);
+	});
+
 	it('un onglet qui fait suivre la rubrique pousse une entrée, et ferme le dossier comme elle', async () => {
 		const { nav, registre } = await arriver('/commune/pully?volet=permis');
 		registre.ouvrir(DOSSIER);
@@ -528,10 +581,10 @@ describe('couche dessinée', () => {
 		expect(registre.dessinee).toBe('permis');
 	});
 
-	it('reste celle de la rubrique quand la fiche du Grand Conseil est ouverte', async () => {
+	it('n’est aucune sous la fiche du Grand Conseil, même quand l’adresse nomme une rubrique (ADR 0018, amendement)', async () => {
 		const { registre } = await arriver('/grand-conseil?volet=routes');
 		expect(registre.ongletCourant).toBeNull();
-		expect(registre.dessinee).toBe('routes');
+		expect(registre.dessinee).toBeNull();
 	});
 
 	it('monte dès l’arrivée la carte des couches qui ont une fiche propre, puis celle de la couche dessinée', async () => {
