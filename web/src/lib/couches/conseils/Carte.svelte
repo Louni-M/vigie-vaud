@@ -2,7 +2,7 @@
 	/*
 	 * Carte de la couche Conseils : le seul marqueur du Grand Conseil, une plaque sarcelle, au Parlement. Aux petits
 	 * zooms, il est décalé à l'écran vers le nord-est, pour qu'on puisse cliquer aussi sur l'hôtel de ville de Lausanne
-	 * tout proche ; le décalage s'annule vers le zoom 15. C'est un calque de la carte, et non un marqueur HTML : les
+	 * tout proche ; le décalage s'annule vers le zoom 16. C'est un calque de la carte, et non un marqueur HTML : les
 	 * hôtels de ville, dessinés au-dessus de toutes les couches, restent ainsi au-dessus de lui. Il est
 	 * toujours dessiné, quelle que soit la couche dessinée : il apparaît en fondu à l'arrivée.
 	 * Un clic sur le marqueur ouvre la fiche du Grand Conseil, sauf si un hôtel de ville, au-dessus, est sous le clic.
@@ -25,10 +25,10 @@
 	const FONDU = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 350;
 
 	/**
-	 * Décalage à l'écran (px), du zoom du canton (`DE`) au zoom `A` où il s'annule : une vingtaine de pixels vers le
+	 * Décalage à l'écran (px), du zoom du canton (`DE`) au zoom `A` où il s'annule : 26 pixels vers le
 	 * nord-est, pour laisser voir l'hôtel de ville de Lausanne et la marque de ses Incidents, tout proches.
 	 */
-	const [DE, A, PX] = [8, 15, 14];
+	const [DE, A, PX] = [8, 16, 26];
 	const DECALAGE: ExpressionSpecification = [
 		'interpolate',
 		['linear'],

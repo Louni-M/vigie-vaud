@@ -3,7 +3,8 @@
 	 * Le sommaire, ce que montre le panneau à l'arrivée : une ligne par rubrique que déclarent les couches, dans l'ordre
 	 * de leur rang, avec son nom, sa phrase et son nombre. Chaque ligne est un lien : celle d'une rubrique à volet
 	 * l'ouvre dans le panneau, celle d'une rubrique à fiche propre ouvre sa fiche à droite, et reste marquée tant que
-	 * cette fiche est ouverte. Un clic simple passe par le registre ; Cmd/Ctrl-clic ou le clic du milieu ouvrent le lien
+	 * cette fiche est ouverte. La ligne de la rubrique que la carte dessine (celle de l'onglet de la fiche commune
+	 * ouverte) dit « Sur la carte » : revenu au sommaire, on sait ce qu'on regarde. Un clic simple passe par le registre ; Cmd/Ctrl-clic ou le clic du milieu ouvrent le lien
 	 * dans un nouvel onglet. Un nombre qui se charge garde la hauteur de sa ligne ; une ligne à zéro reste un lien.
 	 */
 	import type { Commune } from '#lib/types.js';
@@ -43,7 +44,8 @@
 <section class="sommaire" aria-labelledby="sommaire-titre">
 	<h2 id="sommaire-titre" tabindex="-1">Ce que montre Vigie Vaud</h2>
 	<ul>
-		{#each rubriques as { rubrique: r } (r.id)}
+		{#each rubriques as { rubrique: r, couche } (r.id)}
+			{@const dessinee = !r.fiche && registre.dessinee === couche.id}
 			<li>
 				<!-- eslint-disable svelte/no-navigation-without-resolve -- l'adresse vient du registre (adressePanneau, cheminFiche), qui la construit avec resolve -->
 				<a
@@ -53,7 +55,9 @@
 					aria-current={ouverte(r) ? 'page' : undefined}
 					onclick={(e) => ouvrirAuClic(e, r)}
 				>
-					<span class="nom">{r.nom}</span>
+					<span class="nom"
+						>{r.nom}{#if dessinee}<span class="sur-la-carte">Sur la carte</span>{/if}</span
+					>
 					<span class="phrase">{r.phrase}</span>
 					<span class="compte">
 						{#await registre.compteur(r)}
@@ -125,7 +129,8 @@
 	.ligne:hover {
 		background: var(--color-paper);
 	}
-	.ligne[aria-current] {
+	.ligne[aria-current],
+	.ligne:has(.sur-la-carte) {
 		box-shadow: inset var(--rule-bar) 0 0 var(--color-accent);
 	}
 	.nom {
@@ -140,6 +145,18 @@
 	}
 	.phrase {
 		line-height: 1.35;
+	}
+	.sur-la-carte {
+		margin-left: 8px;
+		padding: 1px 6px;
+		border-radius: 3px;
+		background: var(--color-accent);
+		color: #fff;
+		font-size: 11px;
+		font-weight: 600;
+		letter-spacing: 0.02em;
+		vertical-align: 2px;
+		text-decoration: none;
 	}
 	/* Une ligne garde sa hauteur pendant que son nombre se charge. */
 	.compte {
