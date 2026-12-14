@@ -15,7 +15,10 @@ import { creerFauxNavigateur, tache, type FauxNavigateur } from '#tests/faux-nav
 /** Un dossier de Pully, avec sa position. */
 const DOSSIER = { couche: 'permis', element: '1' };
 const POSITION: [number, number] = [6.67, 46.5];
-const LIEUX: Record<string, Lieu> = { '1': { fiches: [{ commune: 'pully' }], position: POSITION } };
+const LIEUX: Record<string, Lieu> = {
+	'1': { fiches: [{ commune: 'pully' }], position: POSITION },
+	'2': { fiches: [{ commune: 'pully' }], position: POSITION }
+};
 
 const composant = async () => ({ default: (() => {}) as never });
 
@@ -281,20 +284,175 @@ describe('de la carte à une fiche commune, et retour', () => {
 		const { nav, registre } = await arriver('/commune/pully');
 		registre.ouvrir(DOSSIER);
 		await calme();
-		registre.panneau = 'conseils';
+		// La rubrique de la couche du dossier : il reste ouvert, et l'entrée est poussée par-dessus la sienne.
+		registre.panneau = 'permis';
 		await calme();
 		expect(nav.historique).toEqual([
 			'/commune/pully',
 			'/commune/pully?d=1&volet=sommaire',
-			'/commune/pully?d=1&volet=conseils'
+			'/commune/pully?d=1'
 		]);
 
 		registre.fermer();
 		await calme();
 		expect(nav.index).toBe(0);
-		expect(nav.adresse).toBe('/commune/pully?volet=conseils');
+		expect(nav.adresse).toBe('/commune/pully?volet=permis');
 		expect(registre.ouvert).toBeNull();
-		expect(registre.panneau).toBe('conseils');
+		expect(registre.panneau).toBe('permis');
+	});
+
+	it('le suivant vers la rubrique qui avait fermé le dossier cadre la commune, comme à l’aller', async () => {
+		const { nav, registre, mouvements } = await arriver('/commune/pully');
+		registre.ouvrir(DOSSIER);
+		await calme();
+		registre.panneau = 'conseils';
+		await calme();
+		await nav.precedent();
+		await calme();
+		expect(registre.ouvert).toEqual(DOSSIER);
+		mouvements.length = 0;
+		await nav.suivant();
+		await calme();
+		expect(registre.ouvert).toBeNull();
+		expect(registre.dessinee).toBe('conseils');
+		expect(mouvements).toEqual([{ cadrer: cadreAutourDe(PULLY.cadre, PULLY.hotel), anime: true }]);
+	});
+
+	it.each([
+		['/commune/pully?d=1&volet=conseils', 'permis'],
+		['/commune/pully?volet=routes&onglet=conseils', 'conseils'],
+		['/commune/pully?d=1&volet=sommaire', SOMMAIRE],
+		['/grand-conseil?volet=routes', SOMMAIRE]
+	])('une adresse qui met deux sujets à l’écran (%s) ouvre la rubrique du sujet de la fiche', async (adresse, attendu) => {
+		const { registre } = await arriver(adresse);
+		await calme();
+		expect(registre.panneau).toBe(attendu);
+	});
+
+	it('un onglet qui ferme le dossier, le sommaire à gauche, pousse une entrée et cadre la commune', async () => {
+		const { nav, registre, mouvements } = await arriver('/commune/pully?volet=sommaire');
+		registre.ouvrir(DOSSIER);
+		await calme();
+		const avant = nav.historique.length;
+		mouvements.length = 0;
+		registre.choisirOnglet('conseils', true);
+		await calme();
+		expect(registre.panneau).toBe(SOMMAIRE);
+		expect(registre.ouvert).toBeNull();
+		expect(registre.dessinee).toBe('conseils');
+		expect(nav.historique.length).toBe(avant + 1);
+		expect(nav.adresse).not.toMatch(/vue=/);
+		expect(mouvements).toEqual([{ cadrer: cadreAutourDe(PULLY.cadre, PULLY.hotel), anime: true }]);
+		await nav.precedent();
+		await calme();
+		expect(registre.ouvert).toEqual(DOSSIER);
+	});
+
+	it('les flèches qui parcourent les onglets font suivre la rubrique sans pousser d’entrée', async () => {
+		const { nav, registre } = await arriver('/commune/pully?volet=routes');
+		const avant = nav.historique.length;
+		registre.choisirOnglet('conseils', false, true);
+		await calme();
+		registre.choisirOnglet('permis', false, true);
+		await calme();
+		expect(registre.panneau).toBe('permis');
+		expect(nav.historique.length).toBe(avant);
+	});
+
+	it('fermer un autre élément, ouvert après le sujet choisi, ne recadre pas la commune', async () => {
+		const { registre, mouvements } = await arriver('/commune/pully');
+		registre.ouvrir(DOSSIER);
+		await calme();
+		registre.panneau = 'conseils';
+		await calme();
+		registre.ouvrir({ couche: 'permis', element: '2' });
+		await calme();
+		mouvements.length = 0;
+		registre.fermer();
+		await calme();
+		expect(registre.ouvert).toBeNull();
+		expect(mouvements).toEqual([]);
+	});
+
+	it('le suivant vers le sujet qui avait fermé le dossier ne laisse pas son zoom à l’adresse', async () => {
+		const { nav, registre } = await arriver('/commune/pully?volet=permis');
+		registre.ouvrir(DOSSIER);
+		await calme();
+		registre.panneau = 'conseils';
+		await calme();
+		await nav.precedent();
+		await calme();
+		await nav.suivant();
+		await calme();
+		expect(nav.adresse).not.toMatch(/vue=/);
+	});
+
+	it('un onglet qui fait suivre la rubrique pousse une entrée, et ferme le dossier comme elle', async () => {
+		const { nav, registre } = await arriver('/commune/pully?volet=permis');
+		registre.ouvrir(DOSSIER);
+		await calme();
+		const avant = nav.historique.length;
+		registre.choisirOnglet('routes', true);
+		await calme();
+		expect(registre.panneau).toBe('routes');
+		expect(registre.ouvert).toBeNull();
+		expect(nav.historique.length).toBe(avant + 1);
+		await nav.precedent();
+		await calme();
+		expect(registre.ouvert).toEqual(DOSSIER);
+		expect(registre.panneau).toBe('permis');
+	});
+
+	it('la fiche du Grand Conseil ouverte depuis une rubrique à volet ramène le sommaire, dans la même entrée', async () => {
+		const { nav, registre } = await arriver('/commune/pully?volet=routes');
+		const avant = nav.historique.length;
+		registre.ouvrir({ fiche: 'grand-conseil' });
+		await calme();
+		expect(registre.fiche).toEqual({ fiche: 'grand-conseil' });
+		expect(registre.panneau).toBe(SOMMAIRE);
+		expect(nav.historique.length).toBe(avant + 1);
+		await nav.precedent();
+		await calme();
+		expect(registre.panneau).toBe('routes');
+	});
+
+	it('une rubrique à volet ferme la fiche du Grand Conseil, et la carte revient au canton', async () => {
+		const { nav, registre, mouvements } = await arriver('/grand-conseil');
+		mouvements.length = 0;
+		registre.panneau = 'routes';
+		await calme();
+		expect(registre.fiche).toBeNull();
+		expect(registre.panneau).toBe('routes');
+		expect(registre.dessinee).toBe('routes');
+		expect(nav.adresse).toBe('/?volet=routes');
+		expect(mouvements).toEqual(['canton']);
+		// Le sommaire, lui, la laisse ouverte.
+		const gc = await arriver('/grand-conseil?volet=routes');
+		gc.registre.panneau = SOMMAIRE;
+		await calme();
+		expect(gc.registre.fiche).toEqual({ fiche: 'grand-conseil' });
+	});
+
+	it('une rubrique d’une autre couche ferme le dossier, dans une entrée que le précédent défait', async () => {
+		const { nav, registre } = await arriver('/commune/pully');
+		registre.ouvrir(DOSSIER);
+		await calme();
+		registre.panneau = 'conseils';
+		await calme();
+		expect(registre.ouvert).toBeNull();
+		expect(registre.ongletCourant).toBe('conseils');
+		expect(registre.dessinee).toBe('conseils');
+		expect(nav.historique).toEqual([
+			'/commune/pully',
+			'/commune/pully?d=1&volet=sommaire',
+			'/commune/pully?volet=conseils&onglet=conseils'
+		]);
+
+		await nav.precedent();
+		await calme();
+		expect(registre.ouvert).toEqual(DOSSIER);
+		expect(registre.ongletCourant).toBe('permis');
+		expect(registre.panneau).toBe(SOMMAIRE);
 	});
 });
 
@@ -390,23 +548,39 @@ describe('couche dessinée', () => {
 		expect(registre.dessinee).toBe('routes');
 	});
 
-	it('suit l’onglet de la fiche commune ouverte, sans changer le panneau', async () => {
+	it('le dernier sujet choisi : la fiche commune s’ouvre sur la rubrique ouverte, et le panneau suit l’onglet', async () => {
 		const { registre } = await arriver('/?volet=routes');
 		registre.ouvrir({ commune: 'pully' });
 		await calme();
-		expect(registre.ongletCourant).toBe('permis');
-		expect(registre.dessinee).toBe('permis');
-		expect(registre.panneau).toBe('routes');
-
-		// La liste des restrictions reste chargée et comptée pendant que la carte dessine les permis de la fiche.
-		const routes = registre.contexte(COUCHES[2]);
-		expect([routes.listee, routes.dessinee]).toEqual([true, false]);
-		expect(registre.contexte(COUCHES[0]).dessinee).toBe(true);
-
-		registre.onglet = 'routes';
+		expect(registre.ongletCourant).toBe('routes');
 		expect(registre.dessinee).toBe('routes');
 		expect(registre.panneau).toBe('routes');
+
+		const routes = registre.contexte(COUCHES[2]);
 		expect([routes.listee, routes.dessinee]).toEqual([true, true]);
+
+		// Un onglet choisi à droite : la rubrique de gauche suit, la carte dessine les permis.
+		registre.choisirOnglet('permis', false);
+		expect(registre.dessinee).toBe('permis');
+		expect(registre.panneau).toBe('permis');
+		expect([routes.listee, routes.dessinee]).toEqual([false, false]);
+
+		// Une rubrique choisie à gauche : l'onglet suit.
+		registre.panneau = 'routes';
+		expect(registre.ongletCourant).toBe('routes');
+		expect(registre.dessinee).toBe('routes');
+
+		// Le sommaire ne touche pas à l'onglet, et ne suit pas.
+		registre.panneau = SOMMAIRE;
+		expect(registre.dessinee).toBe('routes');
+		registre.choisirOnglet('permis', false);
+		expect(registre.panneau).toBe(SOMMAIRE);
+	});
+
+	it('une adresse de fiche commune sans onglet s’ouvre sur la rubrique du panneau', async () => {
+		const { registre } = await arriver('/commune/pully?volet=routes');
+		expect(registre.ongletCourant).toBe('routes');
+		expect(registre.dessinee).toBe('routes');
 	});
 
 	it('la feuille d’une rubrique au bureau reste listée pendant qu’elle sort, quel que soit le panneau demandé', async () => {
@@ -426,10 +600,10 @@ describe('couche dessinée', () => {
 		expect(registre.dessinee).toBe('permis');
 	});
 
-	it('reste celle de la rubrique quand la fiche du Grand Conseil est ouverte', async () => {
+	it('n’est aucune sous la fiche du Grand Conseil, même quand l’adresse nomme une rubrique (ADR 0018, amendement)', async () => {
 		const { registre } = await arriver('/grand-conseil?volet=routes');
 		expect(registre.ongletCourant).toBeNull();
-		expect(registre.dessinee).toBe('routes');
+		expect(registre.dessinee).toBeNull();
 	});
 
 	it('monte dès l’arrivée la carte des couches qui ont une fiche propre, puis celle de la couche dessinée', async () => {

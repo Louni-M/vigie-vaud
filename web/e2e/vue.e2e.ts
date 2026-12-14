@@ -47,7 +47,7 @@ async function chercherCommune(page: Page, nom: string) {
 		.click();
 	// Sur bureau, la fiche ; sur téléphone, son aperçu en bas de la carte.
 	await expect(
-		page.getByRole('heading', { name: nom, level: 2 }).or(page.getByRole('button', { name: `${nom} · Voir la fiche` }))
+		page.getByRole('heading', { name: nom, level: 2 }).or(page.getByRole('button', { name: new RegExp(`^${nom} · (.+ · )?Voir la fiche`) }))
 	).toBeVisible();
 }
 

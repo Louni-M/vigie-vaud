@@ -39,8 +39,8 @@ test('fermer la fiche par sa croix rend le focus au champ de recherche qui l’a
 	await ouvrirPullyAuClavier(page);
 	const titre = page.getByRole('heading', { name: 'Pully', level: 2 });
 	// Sur téléphone, la fiche s'ouvre d'abord en aperçu, sur la carte.
-	const apercu = page.getByRole('button', { name: /Pully · Voir la fiche/ });
-	if (await apercu.isVisible()) await activerAuClavier(page, /Pully · Voir la fiche/);
+	const apercu = page.getByRole('button', { name: /^Pully · (.+ · )?Voir la fiche/ });
+	if (await apercu.isVisible()) await activerAuClavier(page, /^Pully · (.+ · )?Voir la fiche/);
 	await expect(titre).toBeVisible();
 
 	await activerAuClavier(page, 'Fermer la fiche de Pully');
@@ -56,7 +56,7 @@ test.describe('sur téléphone', { tag: '@telephone' }, () => {
 		// L'aperçu est celui de la carte : depuis le panneau, la commune s'ouvrirait dans la vue Détail.
 		await arriver(page, '/?affichage=carte');
 		await ouvrirPullyAuClavier(page);
-		const apercu = page.getByRole('button', { name: /Pully · Voir la fiche/ });
+		const apercu = page.getByRole('button', { name: /^Pully · (.+ · )?Voir la fiche/ });
 		await expect(apercu).toBeVisible();
 
 		await activerAuClavier(page, 'Fermer l’aperçu de Pully');
@@ -112,7 +112,7 @@ test.describe('sur téléphone', { tag: '@telephone' }, () => {
 		// La commune, ses deux Gares (Trains) et une adresse.
 		await expect(page.getByRole('list', { name: 'Résultats de recherche' }).getByRole('button')).toHaveCount(4);
 		await page.keyboard.press('Enter');
-		await expect(page.getByRole('button', { name: /Pully · Voir la fiche/ })).toBeVisible();
+		await expect(page.getByRole('button', { name: /^Pully · (.+ · )?Voir la fiche/ })).toBeVisible();
 		await expect(annuler).toBeHidden();
 		await expect(champ).not.toBeFocused();
 	});

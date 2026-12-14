@@ -12,7 +12,9 @@ l'ancien nom du site, désigne désormais sa couche Permis.
 Ensemble d'éléments d'un même domaine, dessiné sur la carte (Permis, Hôtels de ville, Routes, Trains, Incidents,
 Météo, Presse…). Une couche s'appuie sur une ou plusieurs sources et déclare ses rubriques ; la fiche commune a un
 onglet par couche. La carte ne dessine qu'une couche à la fois, la **couche dessinée** : celle de l'onglet de la fiche
-commune ouverte, sinon celle de la rubrique ouverte, sinon aucune. La couche Hôtels de ville est **permanente** :
+commune ouverte, sinon celle de la rubrique ouverte, sinon aucune. Le dernier sujet choisi l'emporte : une rubrique
+ouverte fait passer la fiche commune sur l'onglet de sa couche, et un onglet choisi fait suivre la rubrique ouverte ;
+la carte, le panneau et la fiche montrent le même sujet (ADR-0018). La couche Hôtels de ville est **permanente** :
 toujours dessinée, comme le marqueur du Grand Conseil.
 _Mot visiteur_ : aucun ; le visiteur voit des rubriques.
 _À éviter_ : calque, layer, module

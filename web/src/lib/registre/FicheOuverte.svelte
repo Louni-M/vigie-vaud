@@ -99,7 +99,9 @@
 		if (!pas || !courant) return;
 		e.preventDefault();
 		const i = (onglets.indexOf(courant) + pas + onglets.length) % onglets.length;
-		registre.onglet = onglets[i].id;
+		// Comme un clic : l'élément ouvert se ferme, la rubrique du panneau suit ; mais sans une entrée d'historique par
+		// onglet parcouru.
+		registre.choisirOnglet(onglets[i].id, element !== null, true);
 		document.getElementById(`onglet-${onglets[i].id}`)?.focus();
 	}
 
@@ -160,7 +162,7 @@
 	{#if courant}
 		<div class="corps" role="tabpanel" id="panneau-{courant.id}" aria-labelledby="onglet-{courant.id}" bind:this={corps}>
 			{#key `${courant.id}:${cle}`}
-				<div hidden={element !== null}>
+				<div class="contenu" hidden={element !== null}>
 					{#if !couvert && commune}
 						{@const message = messageNonCouvert(courant, commune)}
 						<p class="non-couvert">
@@ -327,6 +329,32 @@
 	.onglets button[aria-selected='true'] {
 		color: var(--color-ink);
 		border-bottom-color: var(--color-accent);
+	}
+	/*
+	 * L'onglet change, souvent sous l'effet d'une rubrique choisie à gauche : le soulignement passe d'un onglet à
+	 * l'autre et le contenu arrive, assez vite pour ne rien retarder, assez pour qu'on voie la fiche suivre.
+	 */
+	.onglets button {
+		transition:
+			border-bottom-color 200ms ease-out,
+			color 200ms ease-out;
+	}
+	.contenu {
+		animation: arrivee 200ms ease-out;
+	}
+	@keyframes arrivee {
+		from {
+			opacity: 0;
+			transform: translateY(4px);
+		}
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.onglets button {
+			transition: none;
+		}
+		.contenu {
+			animation: none;
+		}
 	}
 	.corps {
 		flex: 1;

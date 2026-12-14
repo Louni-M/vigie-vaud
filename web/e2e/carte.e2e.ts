@@ -46,7 +46,7 @@ test.describe('sur téléphone', { tag: '@telephone' }, () => {
 	}) => {
 		await arriver(page, `/?vue=${VUE}`);
 
-		const apercu = page.getByRole('button', { name: /Aclens · Voir la fiche/ });
+		const apercu = page.getByRole('button', { name: /^Aclens · (.+ · )?Voir la fiche/ });
 		await toucherAuCentre(page, apercu, true);
 		await expect(page).toHaveURL(/\/commune\/aclens(\?|$)/);
 

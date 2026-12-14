@@ -13,6 +13,12 @@ declare global {
 			 * (1 par défaut).
 			 */
 			element?: { depuis: import('#lib/registre/types.js').Fiche | null; pas?: number };
+			/**
+			 * Entrée poussée par un sujet choisi (rubrique à gauche, onglet à droite) qui a fermé l'élément ouvert
+			 * (`ferme`) : y revenir par le suivant depuis cet élément cadre la fiche commune, comme à l'aller, au lieu
+			 * de garder le zoom de l'élément. Y revenir en fermant un autre élément, ouvert depuis, ne bouge pas la carte.
+			 */
+			sujet?: { ferme: import('#lib/registre/types.js').Ouvert };
 		}
 		// interface Platform {}
 	}
