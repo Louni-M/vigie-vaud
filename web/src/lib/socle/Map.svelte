@@ -21,6 +21,7 @@
 		Map as MlMap
 	} from 'maplibre-gl';
 	import type { Centre, Zone } from '#lib/types.js';
+	import { contraindre, LIMITES } from './limites.js';
 
 	/** Emprise du canton : vue de départ, et retour par le logo. */
 	const CANTON: LngLatBoundsLike = [5.9, 46.18, 7.25, 46.99];
@@ -234,9 +235,26 @@
 					'NavigationControl.ZoomOut': 'Zoom arrière',
 					'AttributionControl.ToggleAttribution': 'Afficher ou masquer les sources'
 				},
-				// SWISSIMAGE s'arrête à l'ouest entre 4,57° et 4,68° E (blanc au-delà) : la limite ouest reste en deçà, et
-				// la largeur des limites ne change pas, pour garder le même dézoom maximal.
-				maxBounds: [4.7, 45.5, 8.7, 47.6]
+				// Les limites de `contraindre`, ci-dessous : MapLibre ne s'en sert plus pour contraindre la vue.
+				maxBounds: LIMITES
+			});
+			// La carte entière, sous le panneau compris, reste dans les limites (`limites.ts`) : la règle de MapLibre
+			// laissait la bande sous le panneau passer à l'ouest de SWISSIMAGE, en blanc.
+			m.setTransformConstrain((lngLat, zoom) => {
+				const c = m.getContainer();
+				const v = contraindre(
+					{
+						largeur: c.clientWidth,
+						hauteur: c.clientHeight,
+						marges: m.getPadding(),
+						zoomMin: m.getMinZoom(),
+						zoomMax: m.getMaxZoom()
+					},
+					lngLat.lng,
+					lngLat.lat,
+					zoom ?? m.getZoom()
+				);
+				return { center: new maplibregl.LngLat(v.lng, v.lat), zoom: v.zoom };
 			});
 			// La marge du panneau, avant la première image : la vue de départ se place dans la partie visible.
 			if (marge) {
