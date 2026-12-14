@@ -99,7 +99,7 @@
 		{#each vue.lignes as l (l.a)}
 			<li>
 				<span class="heure"
-					>{#if l.jour}<span class="jour">{l.jour}</span> {/if}<time datetime={new Date(l.a).toISOString()}>{l.heure}</time></span
+					>{#if l.jour}<span class="jour">{l.jour}</span>{/if} <time datetime={new Date(l.a).toISOString()}>{l.heure}</time></span
 				>
 				<span class="temperature">{l.temperature}</span>
 				<span class="ciel">{l.ciel}</span>

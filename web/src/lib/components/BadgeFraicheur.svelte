@@ -45,11 +45,8 @@
 >
 
 <style>
-	/*
-	 * La couleur vient de `.muted`, ou de `.erreur` en cas d'échec (almanach.css). Un badge passe à la ligne seulement
-	 * s'il ne tient pas seul sur la sienne : « prévision du calcul de 19 h · MétéoSuisse par Open-Meteo » dépassait la
-	 * fiche à 320 px avec une police large. Les heures (« 19 h ») ont des espaces insécables.
-	 */
+	/* La couleur vient de `.muted`, ou de `.erreur` en cas d'échec (almanach.css). Un badge trop long pour la fiche passe
+	   à la ligne ; ses heures (« 19 h ») ont des espaces insécables. */
 	.badge {
 		font-size: 12px;
 		font-weight: 400;

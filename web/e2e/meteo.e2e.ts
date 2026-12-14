@@ -28,8 +28,9 @@ test('l’onglet Météo dit que la prévision vaut pour l’hôtel de ville et 
 	// La prévision est demandée à la position de l'hôtel de ville de Leysin.
 	const demande = new URL(reseau.meteo.previsions[0]).searchParams;
 	expect([demande.get('latitude'), demande.get('longitude')]).toEqual(['46.33985', '7.00816']);
-	// Le badge de l'onglet donne l'heure du calcul du modèle et sa source.
-	await expect(page.getByText(/prévision du calcul de/).first()).toBeVisible();
+	// Le badge de l'onglet donne l'heure du calcul du modèle et sa source. Le faux service place le calcul 2 h avant
+	// l'heure courante : entre 0 h et 2 h, il date de la veille (« d’hier, 22 h »).
+	await expect(page.getByText(/prévision du calcul (de|d’hier,) /).first()).toBeVisible();
 	// Les avertissements officiels n'y sont pas : un lien mène à la page des dangers de MétéoSuisse.
 	await expect(onglet.getByText(/avertissements officiels de MétéoSuisse ne figurent pas/)).toBeVisible();
 	await expect(onglet.getByRole('link', { name: /dangers météorologiques/ })).toHaveAttribute(

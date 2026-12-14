@@ -77,7 +77,7 @@ export function creerDonneesMeteo({
 	let derniere = $state.raw<Date | null>(null);
 	let erreur = $state<CauseEchec | null>(null);
 	let requetes = $state(0);
-	let courant: (SuiviMeteo & { forcer(): void }) | null = null;
+	let courant: SuiviMeteo | null = null;
 
 	function suivre(commune: Pick<Commune, 'hotel'>): SuiviMeteo {
 		courant?.arreter();
@@ -146,7 +146,6 @@ export function creerDonneesMeteo({
 				return s.enVol;
 			},
 			relire: () => lire(essai()),
-			forcer: () => lire(essai()),
 			arreter() {
 				if (s.arrete) return;
 				s = arreter(s);
@@ -175,7 +174,7 @@ export function creerDonneesMeteo({
 			},
 			recharger() {
 				erreur = null;
-				courant?.forcer();
+				courant?.relire();
 			}
 		}
 	};
