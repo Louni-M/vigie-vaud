@@ -94,7 +94,7 @@ _SEANCE_IWEB = dict(
     sans=("div#zipDownloadDiv", "div.icms-desclist-container", "div.icms-container-callout"),
 )
 
-# Communes choisies d'après la recherche « Publications des conseils » (branche research/publications-conseils).
+# Communes choisies d'après la recherche « Publications des conseils » (docs/recherche/publications-conseils.md).
 ECHANTILLONS: tuple[Echantillon, ...] = (
     # Module Séances seul : liste en JSON échappé, une page par Séance (lien stable redirigé vers /sitzung/<id>),
     # documents de Séance ; les membres du bureau dans `personList`.
