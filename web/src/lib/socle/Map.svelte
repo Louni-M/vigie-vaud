@@ -25,6 +25,9 @@
 
 	/** Emprise du canton : vue de départ, et retour par le logo. */
 	const CANTON: LngLatBoundsLike = [5.9, 46.18, 7.25, 46.99];
+	/** Durée (ms) d'un vol vers un point hors de la vue, et vers un point déjà visible. */
+	const DUREE_VOL = 1500;
+	const DUREE_VOL_PROCHE = 900;
 
 	interface Props {
 		/** Adresse cherchée ou position « autour de moi » : reste dans le navigateur, jamais dans l'URL. */
@@ -159,14 +162,16 @@
 		}
 		const m = map;
 		const cible = Math.max(m.getZoom(), zoom);
-		const loin = cible - m.getZoom() > 4;
+		// Durée fixe plutôt qu'une vitesse : entre deux points lointains au zoom de la rue, la vitesse donnait des vols de
+		// 6 s, qui montaient haut et demandaient près de 500 tuiles en route. Un arc bas garde le dézoom léger.
+		const proche = m.getBounds().contains([lon, lat]);
 		deplacer(m, parDefaut, () =>
 			m.flyTo({
 				center: [lon, lat],
 				zoom: cible,
 				offset: [0, -decalage],
-				curve: 1.6,
-				speed: loin ? 1.4 : 0.9,
+				curve: 1.2,
+				duration: proche ? DUREE_VOL_PROCHE : DUREE_VOL,
 				easing: (t) => 1 - Math.pow(1 - t, 3)
 			})
 		);
