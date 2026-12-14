@@ -208,6 +208,14 @@ describe('À propos, section Météo', () => {
 	});
 });
 
+describe('À propos, liste Sources, Météo', () => {
+	it('montre la prévision d’Open-Meteo sous Météo, avec sa licence et sa voie d’accès', () => {
+		const t = texte(section(sources, 'Météo'));
+		expect(t).toContain('Prévision du modèle ICON-CH1 de MétéoSuisse (Open-Meteo)');
+		expect(t).toContain('CC BY 4.0');
+	});
+});
+
 describe('À propos, liste Sources, Trains', () => {
 	it('montre Didok et transport.opendata.ch sous Trains', () => {
 		const t = texte(section(sources, 'Trains'));
