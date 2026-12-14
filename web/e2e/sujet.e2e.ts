@@ -24,7 +24,7 @@ test.describe('sur bureau', { tag: '@bureau' }, () => {
 		await expect(page).not.toHaveURL(/vue=/);
 
 		// Revenu au sommaire, la ligne de la rubrique dessinée le dit.
-		await page.getByRole('link', { name: /Tous les sujets/ }).click();
+		await page.getByRole('region', { name: 'Incidents' }).getByRole('link', { name: /Tous les sujets/ }).click();
 		const ligne = sommaire.getByRole('link', { name: /^Incidents/ });
 		await expect(ligne.getByText('Sur la carte')).toBeVisible();
 		await expect(sommaire.getByText('Sur la carte')).toHaveCount(1);
@@ -45,16 +45,13 @@ test.describe('sur bureau', { tag: '@bureau' }, () => {
 	test('chaque rubrique choisie à gauche fait passer la fiche commune sur son onglet', async ({ page }) => {
 		await arriver(page, '/commune/pully?volet=sommaire');
 		const sommaire = page.getByRole('region', { name: 'Ce que montre Vigie Vaud' });
-		for (const [rubrique, onglet] of [
-			[/^Routes/, /^Routes/],
-			[/^Trains/, /^Trains/],
-			[/^Conseils communaux/, /^Conseils communaux/],
-			[/^Permis de construire/, /^Permis de construire/]
-		] as const) {
-			await sommaire.getByRole('link', { name: rubrique }).click();
-			await expect(page.getByRole('tab', { name: onglet, selected: true })).toBeVisible();
-			await page.getByRole('link', { name: /Tous les sujets/ }).click();
-			await expect(sommaire.getByRole('link', { name: rubrique }).getByText('Sur la carte')).toBeVisible();
+		for (const nom of ['Routes', 'Trains', 'Conseils communaux', 'Permis de construire']) {
+			const debut = new RegExp(`^${nom}`);
+			await sommaire.getByRole('link', { name: debut }).click();
+			await expect(page.getByRole('tab', { name: debut, selected: true })).toBeVisible();
+			// La feuille de la rubrique ouverte : celle qu'on quitte peut encore glisser.
+			await page.getByRole('region', { name: nom }).getByRole('link', { name: /Tous les sujets/ }).click();
+			await expect(sommaire.getByRole('link', { name: debut }).getByText('Sur la carte')).toBeVisible();
 		}
 	});
 
