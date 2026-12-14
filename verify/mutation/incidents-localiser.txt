@@ -1,0 +1,60 @@
+$ cd web && pnpm -s exec vitest run --project serveur src/lib/couches/incidents/couche.test.ts
+mutate incidents-localiser
+files web/src/lib/couches/incidents/index.ts
+planted 40 of 108 possible edits (sampled, seed 1, at most 40).
+killed    39. The check failed on a planted defect.
+survived  1. The check passed with the defect in place.
+invalid   0. The edit left code that does not parse, so it was not run.
+score     39 of 40 caught of the defects that ran, 97.5%.
+
+survivors. Each is a defect the check did not notice.
+  web/src/lib/couches/incidents/index.ts:69  word: 'ouvrir' becomes 'Incidents'
+
+next. Read each survivor: is it a gap in the check, or an edit that changes nothing? For a gap, add a case that fails with that defect in, then run this again. --min <percent> makes a lower score exit 1.
+
+What this cannot show. A survivor is a defect the check did not notice, or an edit that changes nothing a person could see (an equivalent defect). Only a reader can tell which.
+A count is about the defects planted and says nothing about the ones that were not.
+Edits are single and come from a fixed list, so a defect that needs two is not measured.
+The automatic edits read JavaScript and TypeScript. --edits takes a list of edits for any other language.
+
+every defect
+  killed    web/src/lib/couches/incidents/index.ts:16  word: 'incidents' becomes 'i'. exit 1
+  killed    web/src/lib/couches/incidents/index.ts:16  word: 'incidents' becomes 'lu'. exit 1
+  killed    web/src/lib/couches/incidents/index.ts:17  word: 'Incidents' becomes 'polcant-incidents'. exit 1
+  killed    web/src/lib/couches/incidents/index.ts:17  word: 'Incidents' becomes 'incident'. exit 1
+  killed    web/src/lib/couches/incidents/index.ts:18  word: 'polcant-incidents' becomes 'Incidents'. exit 1
+  killed    web/src/lib/couches/incidents/index.ts:18  word: 'polcant-incidents' becomes 'canton'. exit 1
+  killed    web/src/lib/couches/incidents/index.ts:18  word: 'polcant-incidents' becomes 'lu'. exit 1
+  killed    web/src/lib/couches/incidents/index.ts:20  word: 'i' becomes 'incidents'. exit 1
+  killed    web/src/lib/couches/incidents/index.ts:20  word: 'i' becomes 'lu'. exit 1
+  killed    web/src/lib/couches/incidents/index.ts:23  condition: id === null becomes true. exit 1
+  killed    web/src/lib/couches/incidents/index.ts:23  compare: === becomes !==. exit 1
+  killed    web/src/lib/couches/incidents/index.ts:26  condition: !i becomes true. exit 1
+  killed    web/src/lib/couches/incidents/index.ts:26  condition: !i becomes false. exit 1
+  killed    web/src/lib/couches/incidents/index.ts:28  condition: !communes.length becomes true. exit 1
+  killed    web/src/lib/couches/incidents/index.ts:28  condition: !communes.length becomes false. exit 1
+  killed    web/src/lib/couches/incidents/index.ts:41  word: 'incidents' becomes 'lu'. exit 1
+  killed    web/src/lib/couches/incidents/index.ts:42  word: 'Incidents' becomes 'polcant-incidents'. exit 1
+  killed    web/src/lib/couches/incidents/index.ts:44  number: 38 becomes 39. exit 1
+  killed    web/src/lib/couches/incidents/index.ts:45  word: 'incident' becomes 'Incidents'. exit 1
+  killed    web/src/lib/couches/incidents/index.ts:45  word: 'incident' becomes 'i'. exit 1
+  killed    web/src/lib/couches/incidents/index.ts:45  word: 'incidents' becomes 'lu'. exit 1
+  killed    web/src/lib/couches/incidents/index.ts:46  word: 'canton' becomes 'Incidents'. exit 1
+  killed    web/src/lib/couches/incidents/index.ts:46  word: 'canton' becomes 'incident'. exit 1
+  killed    web/src/lib/couches/incidents/index.ts:52  condition: e.etat === 'lu' becomes true. exit 1
+  killed    web/src/lib/couches/incidents/index.ts:52  word: 'lu' becomes 'polcant-incidents'. exit 1
+  killed    web/src/lib/couches/incidents/index.ts:52  word: 'lu' becomes 'i'. exit 1
+  killed    web/src/lib/couches/incidents/index.ts:52  word: 'lu' becomes 'canton'. exit 1
+  killed    web/src/lib/couches/incidents/index.ts:52  word: 'nombre' becomes 'Incidents'. exit 1
+  killed    web/src/lib/couches/incidents/index.ts:52  word: 'nombre' becomes 'polcant-incidents'. exit 1
+  killed    web/src/lib/couches/incidents/index.ts:52  word: 'nombre' becomes 'canton'. exit 1
+  killed    web/src/lib/couches/incidents/index.ts:54  word: 'chargement' becomes 'incidents'. exit 1
+  killed    web/src/lib/couches/incidents/index.ts:54  word: 'chargement' becomes 'incident'. exit 1
+  killed    web/src/lib/couches/incidents/index.ts:54  word: 'chargement' becomes 'incidents'. exit 1
+  killed    web/src/lib/couches/incidents/index.ts:54  word: 'chargement' becomes 'i'. exit 1
+  killed    web/src/lib/couches/incidents/index.ts:54  word: 'indisponible' becomes 'incidents'. exit 1
+  killed    web/src/lib/couches/incidents/index.ts:54  word: 'indisponible' becomes 'incident'. exit 1
+  killed    web/src/lib/couches/incidents/index.ts:69  compare: < becomes <=. exit 1
+  survived  web/src/lib/couches/incidents/index.ts:69  word: 'ouvrir' becomes 'Incidents'
+  killed    web/src/lib/couches/incidents/index.ts:69  compare: > becomes >=. exit 1
+  killed    web/src/lib/couches/incidents/index.ts:74  compare: === becomes !==. exit 1

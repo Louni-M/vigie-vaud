@@ -620,6 +620,12 @@ class Correction(Modele):
     ajouter: list[NumeroOfs] = Field(
         default=[], description="Communes à ajouter, en fin de liste, avec l'origine `correction`."
     )
+    reprendre: bool = Field(
+        default=False,
+        description="Pour un Incident (`polcant/<guid>`) que la règle des noms retient (motif `nom`) : la propriétaire "
+        "a lu le communiqué sur vd.ch, son titre ne nomme personne, il est repris. Sans effet sur un avis de "
+        "disparition, ni sur un titre que le masquage changerait (ADR 0021).",
+    )
     note: str = Field(min_length=1, description="La raison de la correction, pour qui la relit.")
 
 
@@ -769,6 +775,45 @@ class IndexConseils(Enveloppe):
     )
 
 
+# --- Incidents (incidents.json, ADR 0021) ----------------------------------------------------------------------
+
+IdIncident = TypeAliasType("IdIncident", Annotated[str, StringConstraints(pattern=r"^[A-Za-z0-9_-]{1,64}$")])
+
+
+class Incident(Modele):
+    """Un Incident : un communiqué de la police cantonale vaudoise, réduit à son titre, sa date, son lien et les
+    communes que nomme son titre (ADR 0006, ADR 0016). Jamais son texte."""
+
+    id: IdIncident = Field(description="Le `guid` du flux (« news-26822 »), stable d'un passage à l'autre.")
+    titre: Annotated[str, StringConstraints(min_length=1, max_length=300)] = Field(
+        description="Titre du communiqué, espaces réduits ; un titre que le masquage changerait n'est jamais écrit (ADR 0007, ADR 0021)."
+    )
+    date: Horodatage = Field(description="Date de publication du communiqué (`pubDate`), en UTC.")
+    lien: Lien = Field(description="Le communiqué sur vd.ch.")
+    communes: list[NumeroOfs] = Field(
+        description="Les communes que nomme le titre, dans leur ordre (ADR 0016) ; vide : l'Incident ne va qu'au "
+        "fil du canton."
+    )
+
+
+class FichierIncidents(Enveloppe):
+    """`incidents.json` : les Incidents des 90 derniers jours, du plus récent au plus ancien. L'historique git du
+    dépôt de données garde les plus anciens. Réécrit seulement quand la liste ou les nombres de communiqués lus et
+    non repris changent."""
+
+    version: Literal[1] = Field(description="Version 1.")
+    incidents: list[Incident]
+    lus: int = Field(
+        0, ge=0, description="Le nombre de communiqués lisibles du flux au dernier passage qui l'a lu ; 0 avant le premier."
+    )
+    non_repris: int = Field(
+        0,
+        ge=0,
+        description="Parmi eux, ceux qui ne sont pas repris parce qu'ils pourraient nommer quelqu'un (avis de "
+        "disparition, nom probable, lien qui ne suit pas le titre) : le site le dit, une omission n'est jamais muette.",
+    )
+
+
 # --- Génération du JSON Schema ---------------------------------------------------------------------------------
 
 # Un JSON Schema par document : `schema/<nom>.schema.json`.
@@ -786,6 +831,7 @@ DOCUMENTS: dict[str, type[BaseModel]] = {
     "rattachements-commune": RattachementsCommune,
     "corrections": Corrections,
     "retraits": Retraits,
+    "incidents": FichierIncidents,
 }
 
 

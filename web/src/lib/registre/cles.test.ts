@@ -19,8 +19,8 @@ describe('clés d’URL', () => {
 		expect(clesEnDouble(COUCHES)).toEqual([]);
 	});
 
-	it('comptent la clé d’élément de chaque couche inscrite, `c` des Conseils, `r` des Routes et `g` des Trains comprises', () => {
-		expect(COUCHES.map((c) => c.cleElement).filter(Boolean)).toEqual(['d', 'c', 'r', 'g']);
+	it('comptent la clé d’élément de chaque couche inscrite, `c` des Conseils, `r` des Routes, `g` des Trains et `i` des Incidents comprises', () => {
+		expect(COUCHES.map((c) => c.cleElement).filter(Boolean)).toEqual(['d', 'c', 'r', 'g', 'i']);
 	});
 
 	it('signale une clé prise par deux couches', () => {

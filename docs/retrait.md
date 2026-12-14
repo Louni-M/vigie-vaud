@@ -18,6 +18,12 @@ Noter la **clé** de chaque élément touché (le chemin sans `conseils/`, `obje
 `5586/PET25-003` pour `conseils/5586/objets/PET25-003.json`, `5607/2026-06-11` pour
 `conseils/5607/seances/2026-06-11.json`, et le **champ** où le nom apparaît.
 
+Un Incident (communiqué de la police, `incidents.json`, ADR 0021) se cherche par son titre ou par son lien, dont la
+fin écrit le nom en minuscules, sans accents et lié par des tirets : `grep -i -e "Nom signalé" -e "nom-signale"
+incidents.json`. Sa clé est `polcant/` suivi de son `id` (`polcant/news-26822`). Un retrait d'Incident le retire du
+fichier entier, quelle que soit sa cible (`titre` convient) et son `texte` (non publié, il peut dire la raison). Il
+n'a pas d'empreinte : passer directement à l'étape 3.
+
 ## 2. Calculer l'empreinte d'un point d'ordre du jour
 
 Pour un point (`point:<n>`), **avant** d'écrire la correction : l'empreinte du titre d'origine permet au cron de

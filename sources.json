@@ -214,6 +214,19 @@
 			"fraicheur": "millesime"
 		},
 		{
+			"id": "polcant-incidents",
+			"nom": "Communiqués de la Police cantonale vaudoise (flux RSS de vd.ch)",
+			"nom_court": "Police cantonale",
+			"attribution": {
+				"texte": "Communiqués de la Police cantonale vaudoise",
+				"lien": "https://www.vd.ch/djes/polcant/flux.rss",
+				"licence": "Communiqués officiels : titres et liens seulement"
+			},
+			"voie_acces": "cron",
+			"fraicheur": "import",
+			"limites": "publie après coup, et seulement les interventions qu'elle choisit de communiquer ; son flux ne garde que ses 30 derniers communiqués"
+		},
+		{
 			"id": "openparldata-vd",
 			"nom": "Grand Conseil (OpenParlData)",
 			"nom_court": "Grand Conseil",

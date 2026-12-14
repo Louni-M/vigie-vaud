@@ -331,3 +331,17 @@ def test_une_empreinte_ne_vise_qu_un_point(tmp_path):
     )
     with pytest.raises(ValidationError, match="empreinte"):
         lire_retraits(tmp_path)
+
+
+def test_un_retrait_d_incident_n_est_jamais_signale_sans_effet(tmp_path):
+    """Un Incident (`polcant/<guid>`, ADR 0021) n'est pas dans `conseils/`, et son retrait le retire du fichier, quelle
+    que soit sa cible : il n'est jamais sans effet."""
+    _retirer(
+        tmp_path,
+        {"element": "polcant/news-26822", "cible": "titre", "texte": "x", "date": "2026-12-11"},
+        {"element": "polcant/news-26823", "cible": "nom", "texte": "x", "date": "2026-12-11"},
+        # Une cible de point d'ordre du jour, qui demande une empreinte pour un conseil : rien à vérifier ici.
+        {"element": "polcant/news-26824", "cible": "point:1", "texte": "x", "date": "2026-12-11"},
+    )
+    constat = constat_des_retraits(tmp_path, None)
+    assert constat.sans_effet == [] and constat.non_verifies == []

@@ -1,8 +1,9 @@
 import { readFileSync } from 'node:fs';
 import { test as base, expect, type BrowserContext, type Page, type Route } from '@playwright/test';
 import { entite, fauxCanton } from '../tests/faux-canton.js';
-import { DONNEES, GENERE, fauxDepotConseils, indexConseils, ligneObjet } from '../tests/faux-conseils.js';
+import { DONNEES, GENERE, fauxDepotConseils, indexConseils, ligneObjet, type FauxDepotConseils } from '../tests/faux-conseils.js';
 import { fauxDeparts } from '../tests/faux-departs.js';
+import { fichierIncidents } from '../tests/faux-incidents.js';
 import { fauxDgmr } from '../tests/faux-dgmr.js';
 import { margeDuPanneau } from '../src/lib/socle/marge.js';
 import { COUCHE_PERMIS } from '../src/lib/couches/permis/champs.js';
@@ -89,7 +90,9 @@ async function servir(route: Route, faux: typeof fetch, adresse = route.request(
 	});
 }
 
-async function installerServices(context: BrowserContext): Promise<ReturnType<typeof fauxDeparts>> {
+async function installerServices(
+	context: BrowserContext
+): Promise<{ departs: ReturnType<typeof fauxDeparts>; depot: FauxDepotConseils }> {
 	const canton = fauxCanton(DOSSIERS);
 	const dgmr = fauxDgmr({});
 	const depot = fauxDepotConseils({
@@ -97,7 +100,9 @@ async function installerServices(context: BrowserContext): Promise<ReturnType<ty
 		// L'Objet du Grand Conseil de l'index, qui ne nomme aucune commune : la fiche du Grand Conseil le liste.
 		'conseils/vd/objets-2026.json': { version: 1, genere: GENERE, conseil: 'vd', annee: 2026, objets: [ligneObjet()] },
 		'conseils/import.json': { version: 1, genere: GENERE, conseils: {} },
-		'etat-sources.json': { version: 1, genere: GENERE, sources: {} }
+		'etat-sources.json': { version: 1, genere: GENERE, sources: {} },
+		// Les Incidents (tests/faux-incidents.ts) : un test peut le retirer (`reseau.depot.poser('incidents.json')`).
+		'incidents.json': fichierIncidents()
 	});
 
 	// Fond de carte swisstopo (style vectoriel) et image aérienne SWISSIMAGE.
@@ -121,7 +126,7 @@ async function installerServices(context: BrowserContext): Promise<ReturnType<ty
 	// Tableau des départs d'une Gare ouverte (transport.opendata.ch).
 	const departs = fauxDeparts();
 	await context.route('https://transport.opendata.ch/**', (r) => servir(r, departs.fetch));
-	return departs;
+	return { departs, depot };
 }
 
 /**
@@ -158,6 +163,8 @@ export interface Reseau {
 	inattendues: string[];
 	/** Le faux tableau des départs : ses requêtes, et sa panne. */
 	departs: ReturnType<typeof fauxDeparts>;
+	/** Le faux dépôt de données : ses fichiers, ses requêtes, sa panne. */
+	depot: FauxDepotConseils;
 }
 
 export const test = base.extend<{ reseau: Reseau; sansErreur: void }>({
@@ -182,7 +189,7 @@ export const test = base.extend<{ reseau: Reseau; sansErreur: void }>({
 				inattendues.push(`${route.request().method()} ${url.href}`);
 				return route.abort('blockedbyclient');
 			});
-			const reseau: Reseau = { inattendues, departs: await installerServices(context) };
+			const reseau: Reseau = { inattendues, ...(await installerServices(context)) };
 			await use(reseau);
 			expect(reseau.inattendues, 'requêtes vers une autre machine, non interceptées').toEqual([]);
 		},

@@ -5,7 +5,7 @@
 	 *
 	 * Fiche commune : en-tête (nom de la commune, adresse de son hôtel de ville ou « position approximative »,
 	 * anciennes communes et anciens noms), puis un onglet par couche inscrite qui a un `Onglet`, dessinée ou non. La barre d'onglets est affichée même s'il n'y
-	 * a qu'un onglet ; sous le nom de chaque onglet, les badges de fraîcheur des seules sources qui concernent la
+	 * a qu'un onglet ; sous la barre, les badges de fraîcheur des seules sources de l'onglet choisi qui concernent la
 	 * commune (`sourcesDeLOnglet`). Pour une commune que la couche ne couvre pas, « Non couvert » passe en tête de
 	 * l'onglet, qui reste rendu. L'onglet choisi est tenu par le registre (`ouvrir({ commune, onglet })` le choisit) :
 	 * changer de commune remplace le contenu sur place, l'onglet choisi reste et son contenu est remonté.
@@ -61,6 +61,18 @@
 	// on est arrivé par un lien. Le retour du navigateur rend l'onglet de l'entrée où il ramène.
 	$effect(() => {
 		if (avecFiche) registre.onglet = avecFiche.id;
+	});
+
+	// La barre défile de côté quand les noms n'y tiennent pas (un petit téléphone) : l'onglet choisi y reste en vue.
+	// La barre est positionnée : `offsetLeft` d'un onglet s'y compte déjà depuis son bord.
+	$effect(() => {
+		if (!courant) return;
+		const b = document.getElementById(`onglet-${courant.id}`);
+		const barre = b?.parentElement;
+		if (!b || !barre || barre.scrollWidth <= barre.clientWidth) return;
+		const gauche = b.offsetLeft;
+		if (gauche < barre.scrollLeft || gauche + b.offsetWidth > barre.scrollLeft + barre.clientWidth)
+			barre.scrollLeft = Math.max(0, gauche - (barre.clientWidth - b.offsetWidth) / 2);
 	});
 
 	/** Défilement de l'onglet quand l'élément s'ouvre, rétabli quand il se ferme. */
@@ -135,10 +147,15 @@
 				onclick={() => choisir(c.id)}
 			>
 				{nomOnglet(c, propre?.fiche.id ?? null)}
-				{#each sourcesDeLOnglet(c, SOURCES, commune?.bfs ?? null) as s (s.id)}<BadgeFraicheur source={s} />{/each}
 			</button>
 		{/each}
 	</div>
+	{#if courant}
+		{@const sources = sourcesDeLOnglet(courant, SOURCES, commune?.bfs ?? null)}
+		{#if sources.length}
+			<p class="sources">{#each sources as s (s.id)}<BadgeFraicheur source={s} />{/each}</p>
+		{/if}
+	{/if}
 
 	{#if courant}
 		<div class="corps" role="tabpanel" id="panneau-{courant.id}" aria-labelledby="onglet-{courant.id}" bind:this={corps}>
@@ -231,24 +248,36 @@
 		background: var(--color-paper-2);
 		color: var(--color-ink);
 	}
+	/* Quand la barre défile, une ombre au bord dit qu'il y a d'autres onglets de ce côté : le fond couleur papier,
+	   attaché au contenu (`local`), la recouvre quand on est au bout. */
 	.onglets {
+		position: relative;
 		display: flex;
-		padding: 0 10px;
+		padding: 0 4px;
 		border-bottom: 1px solid var(--color-rule);
 		overflow-x: auto;
+		scrollbar-width: none;
+		background:
+			linear-gradient(to right, var(--color-paper) 40%, transparent) left / 28px 100% local no-repeat,
+			linear-gradient(to left, var(--color-paper) 40%, transparent) right / 28px 100% local no-repeat,
+			linear-gradient(to right, rgb(0 0 0 / 0.16), transparent) left / 14px 100% scroll no-repeat,
+			linear-gradient(to left, rgb(0 0 0 / 0.16), transparent) right / 14px 100% scroll no-repeat,
+			var(--color-paper);
 	}
-	/* Les onglets se partagent la largeur de la fiche : un nom de sujet long passe à la ligne plutôt que de pousser le
-	   dernier onglet hors de la vue. Chacun garde au moins la largeur de son plus long mot (« communaux ») : en deçà, le
-	   nom débordait sur l'onglet voisin (le badge, lui, se coupe n'importe où et ne compte pas). */
+	/* Les onglets se partagent la largeur de la fiche ; un nom long passe à la ligne entre deux mots, jamais au milieu
+	   d'un mot (chaque onglet garde la largeur de son plus long mot). Quand même cela n'y tient pas (un petit
+	   téléphone), la barre défile de côté. Les marges sont au plus juste et la place en trop s'y ajoute : avec une
+	   police système large (DejaVu Sans sous Linux, Verdana), les cinq onglets tiennent sur bureau, où des marges de
+	   7 px les faisaient défiler de 28 px. */
 	.onglets button {
-		flex: 1 1 0;
+		flex: 1 1 auto;
 		min-width: min-content;
 		display: flex;
 		flex-direction: column;
 		align-items: flex-start;
 		text-align: left;
 		gap: 1px;
-		padding: 8px 10px 6px;
+		padding: 8px 4px 6px;
 		border: 0;
 		border-bottom: var(--rule-bar) solid transparent;
 		background: none;
@@ -258,20 +287,15 @@
 		color: var(--color-muted);
 		cursor: pointer;
 	}
-	/* Le badge de fraîcheur sous le nom passe lui aussi à la ligne, dans la largeur de son onglet, même au milieu
-	   d'un nom de service sans espace (« transport.opendata.ch »). */
-	.onglets button :global(.badge) {
-		white-space: normal;
-		overflow-wrap: anywhere;
-	}
-	/* Sur un petit téléphone, les marges se resserrent : quatre onglets y tiennent sans défiler. */
-	@media (max-width: 380px) {
-		.onglets {
-			padding: 0 4px;
-		}
-		.onglets button {
-			padding-inline: 5px;
-		}
+	/* Les badges de fraîcheur des sources de l'onglet choisi, sur une ligne sous la barre : sous chaque onglet, cinq
+	   colonnes de badges coupés au milieu des mots prenaient plus de 200 px. */
+	.sources {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 2px 12px;
+		margin: 0;
+		padding: 6px 14px 0;
+		font-size: 13px;
 	}
 	/*
 	 * Un élément ouvert (une Gare, un dossier) sur un téléphone, debout ou couché : l'adresse de l'hôtel de ville et les
@@ -283,10 +307,9 @@
 			display: none;
 		}
 	}
-	/* Jusqu'à la tablette, la colonne de la fiche est trop étroite pour un badge sous chaque onglet : coupé au milieu
-	   des mots, il prenait onze lignes au-dessus de l'élément (820 px). L'élément ouvert dit sa propre fraîcheur. */
+	/* Jusqu'à la tablette, la ligne des badges cède la place à l'élément ouvert, qui dit sa propre fraîcheur. */
 	@media (max-width: 1100px), (max-height: 500px) {
-		.avec-element .onglets button :global(.badge) {
+		.avec-element .sources {
 			display: none;
 		}
 	}

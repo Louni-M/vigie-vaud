@@ -6,6 +6,7 @@ export type DocumentCommun =
 	| Enveloppe
 	| EtatSources
 	| ImportConseils
+	| FichierIncidents
 	| IndexConseils
 	| ListeObjets
 	| ListeSeances
@@ -57,6 +58,10 @@ export interface Correction {
 	 * Communes à ajouter, en fin de liste, avec l'origine `correction`.
 	 */
 	ajouter?: NumeroOfs[];
+	/**
+	 * Pour un Incident (`polcant/<guid>`) que la règle des noms retient (motif `nom`) : la propriétaire a lu le communiqué sur vd.ch, son titre ne nomme personne, il est repris. Sans effet sur un avis de disparition, ni sur un titre que le masquage changerait (ADR 0021).
+	 */
+	reprendre?: boolean;
 	/**
 	 * La raison de la correction, pour qui la relit.
 	 */
@@ -174,6 +179,56 @@ export interface ImportConseils {
 	rattrapages?: {
 		[k: string]: Horodatage;
 	};
+}
+/**
+ * `incidents.json` : les Incidents des 90 derniers jours, du plus récent au plus ancien. L'historique git du
+ * dépôt de données garde les plus anciens. Réécrit seulement quand la liste ou les nombres de communiqués lus et
+ * non repris changent.
+ */
+export interface FichierIncidents {
+	/**
+	 * Version 1.
+	 */
+	version: 1;
+	/**
+	 * Heure du passage du cron qui a écrit le fichier (ISO 8601, UTC en Z).
+	 */
+	genere: string;
+	incidents: Incident[];
+	/**
+	 * Le nombre de communiqués lisibles du flux au dernier passage qui l'a lu ; 0 avant le premier.
+	 */
+	lus?: number;
+	/**
+	 * Parmi eux, ceux qui ne sont pas repris parce qu'ils pourraient nommer quelqu'un (avis de disparition, nom probable, lien qui ne suit pas le titre) : le site le dit, une omission n'est jamais muette.
+	 */
+	non_repris?: number;
+}
+/**
+ * Un Incident : un communiqué de la police cantonale vaudoise, réduit à son titre, sa date, son lien et les
+ * communes que nomme son titre (ADR 0006, ADR 0016). Jamais son texte.
+ */
+export interface Incident {
+	/**
+	 * Le `guid` du flux (« news-26822 »), stable d'un passage à l'autre.
+	 */
+	id: string;
+	/**
+	 * Titre du communiqué, espaces réduits ; un titre que le masquage changerait n'est jamais écrit (ADR 0007, ADR 0021).
+	 */
+	titre: string;
+	/**
+	 * Date de publication du communiqué (`pubDate`), en UTC.
+	 */
+	date: string;
+	/**
+	 * Le communiqué sur vd.ch.
+	 */
+	lien: string;
+	/**
+	 * Les communes que nomme le titre, dans leur ordre (ADR 0016) ; vide : l'Incident ne va qu'au fil du canton.
+	 */
+	communes: NumeroOfs[];
 }
 /**
  * `conseils/index.json` : chaque conseil importé, dans l'ordre de `sources.json`, et le nombre d'Objets du

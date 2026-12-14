@@ -168,6 +168,11 @@ export interface Rubrique {
 	portee: 'zone' | 'canton';
 	/** Sa fiche propre (son identifiant), qu'elle ouvre à la place d'un volet. */
 	fiche?: string;
+	/**
+	 * La clé des teintes de ses marques (« 7 derniers jours »), quand elles ne se lisent pas sans elle : la carte du
+	 * téléphone, où sa liste n'est pas visible, a alors un bandeau qui la nomme, la compte et donne cette clé.
+	 */
+	cle?: readonly { teinte: string; libelle: string }[];
 	/** Import dynamique, comme `localiser` : sa fonction de compte, une fois le chargement de ses données lancé. */
 	compteur(): Promise<Compter>;
 }

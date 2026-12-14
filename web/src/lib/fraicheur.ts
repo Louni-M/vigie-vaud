@@ -1,6 +1,6 @@
 // Badge de fraîcheur : de quand datent les données d'une source, ou pourquoi elles manquent. Un badge par source,
-// sans agrégat, sous le nom de chaque onglet et dans le volet de la couche (décisions de #2), sauf les sites des
-// communes, regroupés par plateforme dans le volet.
+// sans agrégat, sous la barre d'onglets pour l'onglet choisi (ADR 0021) et dans le volet de la couche (décisions
+// de #2), sauf les sites des communes, regroupés par plateforme dans le volet.
 import { SvelteMap } from 'svelte/reactivity';
 import { dateHeure, type EtatCouverture } from './couverture.js';
 import type { SorteFraicheur, Source } from './schema';
@@ -69,6 +69,23 @@ export function libelleBadge(
 		quand = `${PREFIXES[source.fraicheur]}${age(date, maintenant)}`;
 	}
 	return `${quand} · ${source.nom_court}`;
+}
+
+/**
+ * Libellé du badge d'une source que le cron n'arrive plus à lire : depuis quand, et le dernier import réussi (« flux
+ * injoignable depuis 3 j, dernier import il y a 4 j · Police cantonale »). Sans lui, un badge gris « mis à jour il y
+ * a 3 j » ne distinguait pas un flux silencieux d'un import cassé.
+ */
+export function libelleBadgeEnPanne(
+	source: Pick<Source, 'nom_court'>,
+	depuis: Date,
+	dernier: Date | null,
+	maintenant: Date
+): string {
+	const duree = age(depuis, maintenant);
+	const tete = duree.startsWith('il y a ') ? `flux injoignable depuis ${duree.slice('il y a '.length)}` : 'flux injoignable';
+	const suite = dernier ? `, dernier import ${age(dernier, maintenant)}` : '';
+	return `${tete}${suite} · ${source.nom_court}`;
 }
 
 /**

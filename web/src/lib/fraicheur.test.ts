@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { libelleBadge, libelleBadgeSites, messageEchec } from './fraicheur.js';
+import { libelleBadge, libelleBadgeEnPanne, libelleBadgeSites, messageEchec } from './fraicheur.js';
 
 /** Horloge fixée : 15 octobre 2026, 10 h UTC. */
 const maintenant = new Date('2026-10-15T10:00:00Z');
@@ -105,5 +105,20 @@ describe('message d’échec d’une source Direct', () => {
 
 	it('ne dit rien quand le navigateur a obtenu les données, même si le cron déclare la panne', () => {
 		expect(messageEchec(PERMIS, null, panne)).toBeNull();
+	});
+});
+
+describe('badge d’une source que le cron ne lit plus', () => {
+	const maintenant = new Date('2026-12-11T12:00:00Z');
+	const jours = (n: number) => new Date(maintenant.getTime() - n * 86_400_000);
+	const police = { nom_court: 'Police cantonale' };
+	it('dit depuis quand le flux est injoignable, et le dernier import réussi', () => {
+		expect(libelleBadgeEnPanne(police, jours(3), jours(4), maintenant)).toBe(
+			'flux injoignable depuis 3 j, dernier import il y a 4 j · Police cantonale'
+		);
+	});
+	it('sans import réussi, ou tout juste en panne', () => {
+		expect(libelleBadgeEnPanne(police, jours(1), null, maintenant)).toBe('flux injoignable depuis 1 j · Police cantonale');
+		expect(libelleBadgeEnPanne(police, maintenant, null, maintenant)).toBe('flux injoignable · Police cantonale');
 	});
 });

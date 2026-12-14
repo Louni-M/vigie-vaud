@@ -153,6 +153,14 @@
 					de l’import quotidien, et leurs coordonnées (adresse, téléphone, courriel) par «&nbsp;[coordonnées]&nbsp;»&nbsp;: ils
 					n’atteignent jamais le dépôt de données public. Les pétitions n’affichent pas leurs auteur·e·s.
 				</p>
+				<p>
+					Pour les incidents, le site ne reprend des communiqués de la police cantonale que leur titre, leur date et
+					leur lien&nbsp;: jamais leur texte. Un communiqué dont le titre ou le lien pourrait nommer une personne n’est
+					pas repris du tout, puisque le lien vers vd.ch répète le titre et ne peut pas être raccourci. Les avis de
+					disparition, de recherche de personne et de fugue reconnus à leur lien ou à leurs tournures ne sont pas
+					repris non plus&nbsp;; un avis qui ne nomme personne et qui est écrit autrement peut passer. Ils restent
+					sur vd.ch, où la police les retire quand la personne est retrouvée. Un communiqué signalé est retiré du site.
+				</p>
 
 				<h3 id="origine">Quelles données, d’où</h3>
 				<p>
