@@ -1,0 +1,120 @@
+$ cd web && node --import ./verify/ts.mjs verify/suivi-tableau.mjs
+mutate trains-une-lecture
+files web/src/lib/couches/trains/suivi.ts, web/src/lib/couches/trains/tableau.ts
+planted 88 edits, every one this command can make here.
+killed    75. The check failed on a planted defect.
+survived  13. The check passed with the defect in place.
+invalid   0. The edit left code that does not parse, so it was not run.
+score     75 of 88 caught of the defects that ran, 85.2%.
+
+survivors. Each is a defect the check did not notice.
+  web/src/lib/couches/trains/suivi.ts:49  operand: delete || s.demandeA === null
+  web/src/lib/couches/trains/tableau.ts:19  word: 'chargement' becomes 'echec'
+  web/src/lib/couches/trains/tableau.ts:19  word: 'chargement' becomes 'lu'
+  web/src/lib/couches/trains/tableau.ts:21  word: 'echec' becomes 'chargement'
+  web/src/lib/couches/trains/tableau.ts:21  word: 'echec' becomes 'lu'
+  web/src/lib/couches/trains/tableau.ts:23  word: 'lu' becomes 'chargement'
+  web/src/lib/couches/trains/tableau.ts:23  word: 'lu' becomes 'echec'
+  web/src/lib/couches/trains/tableau.ts:37  word: 'chargement' becomes 'echec'
+  web/src/lib/couches/trains/tableau.ts:37  word: 'chargement' becomes 'lu'
+  web/src/lib/couches/trains/tableau.ts:37  word: 'echec' becomes 'chargement'
+  web/src/lib/couches/trains/tableau.ts:37  word: 'echec' becomes 'lu'
+  web/src/lib/couches/trains/tableau.ts:37  word: 'lu' becomes 'chargement'
+  web/src/lib/couches/trains/tableau.ts:37  word: 'lu' becomes 'echec'
+
+next. Read each survivor: is it a gap in the check, or an edit that changes nothing? For a gap, add a case that fails with that defect in, then run this again. --min <percent> makes a lower score exit 1.
+
+What this cannot show. A survivor is a defect the check did not notice, or an edit that changes nothing a person could see (an equivalent defect). Only a reader can tell which.
+A count is about the defects planted and says nothing about the ones that were not.
+Edits are single and come from a fixed list, so a defect that needs two is not measured.
+The automatic edits read JavaScript and TypeScript. --edits takes a list of edits for any other language.
+
+every defect
+  killed    web/src/lib/couches/trains/suivi.ts:23  boolean: false becomes true. exit 2
+  killed    web/src/lib/couches/trains/suivi.ts:23  boolean: false becomes true. exit 2
+  killed    web/src/lib/couches/trains/suivi.ts:33  condition: s.arrete becomes true. exit 2
+  killed    web/src/lib/couches/trains/suivi.ts:33  condition: s.arrete becomes false. exit 1
+  killed    web/src/lib/couches/trains/suivi.ts:33  throw: delete throw new LectureRefusee('suivi arrêté');. exit 1
+  killed    web/src/lib/couches/trains/suivi.ts:34  condition: s.enVol becomes true. exit 2
+  killed    web/src/lib/couches/trains/suivi.ts:34  condition: s.enVol becomes false. exit 1
+  killed    web/src/lib/couches/trains/suivi.ts:34  throw: delete throw new LectureRefusee('une lecture est déjà en vol');. exit 1
+  killed    web/src/lib/couches/trains/suivi.ts:35  boolean: true becomes false. exit 1
+  killed    web/src/lib/couches/trains/suivi.ts:43  condition: !visible || s.arrete || s.enVol || !aRelire(s.derniereTentative, maintenant) becomes true. exit 1
+  killed    web/src/lib/couches/trains/suivi.ts:43  condition: !visible || s.arrete || s.enVol || !aRelire(s.derniereTentative, maintenant) becomes false. exit 1
+  killed    web/src/lib/couches/trains/suivi.ts:43  operand: delete !visible ||. exit 1
+  killed    web/src/lib/couches/trains/suivi.ts:43  operand: delete || s.arrete. exit 1
+  killed    web/src/lib/couches/trains/suivi.ts:43  operand: delete || s.enVol. exit 1
+  killed    web/src/lib/couches/trains/suivi.ts:43  operand: delete || !aRelire(s.derniereTentative, maintenant). exit 1
+  killed    web/src/lib/couches/trains/suivi.ts:43  logic: || becomes &&. exit 1
+  killed    web/src/lib/couches/trains/suivi.ts:43  logic: || becomes &&. exit 1
+  killed    web/src/lib/couches/trains/suivi.ts:43  logic: || becomes &&. exit 1
+  killed    web/src/lib/couches/trains/suivi.ts:49  condition: !s.enVol || s.demandeA === null becomes true. exit 1
+  killed    web/src/lib/couches/trains/suivi.ts:49  condition: !s.enVol || s.demandeA === null becomes false. exit 1
+  killed    web/src/lib/couches/trains/suivi.ts:49  operand: delete !s.enVol ||. exit 1
+  survived  web/src/lib/couches/trains/suivi.ts:49  operand: delete || s.demandeA === null
+  killed    web/src/lib/couches/trains/suivi.ts:49  logic: || becomes &&. exit 1
+  killed    web/src/lib/couches/trains/suivi.ts:49  compare: === becomes !==. exit 1
+  killed    web/src/lib/couches/trains/suivi.ts:49  throw: delete throw new LectureRefusee('aucune lecture en vol');. exit 1
+  killed    web/src/lib/couches/trains/suivi.ts:50  condition: s.arrete becomes true. exit 1
+  killed    web/src/lib/couches/trains/suivi.ts:50  condition: s.arrete becomes false. exit 1
+  killed    web/src/lib/couches/trains/suivi.ts:50  boolean: false becomes true. exit 1
+  killed    web/src/lib/couches/trains/suivi.ts:51  boolean: false becomes true. exit 1
+  killed    web/src/lib/couches/trains/suivi.ts:56  condition: !s.enVol becomes true. exit 1
+  killed    web/src/lib/couches/trains/suivi.ts:56  condition: !s.enVol becomes false. exit 1
+  killed    web/src/lib/couches/trains/suivi.ts:56  throw: delete throw new LectureRefusee('aucune lecture en vol');. exit 1
+  killed    web/src/lib/couches/trains/suivi.ts:57  condition: s.arrete becomes true. exit 1
+  killed    web/src/lib/couches/trains/suivi.ts:57  condition: s.arrete becomes false. exit 1
+  killed    web/src/lib/couches/trains/suivi.ts:57  boolean: false becomes true. exit 1
+  killed    web/src/lib/couches/trains/suivi.ts:58  boolean: false becomes true. exit 1
+  killed    web/src/lib/couches/trains/suivi.ts:62  boolean: true becomes false. exit 1
+  survived  web/src/lib/couches/trains/tableau.ts:19  word: 'chargement' becomes 'echec'
+  survived  web/src/lib/couches/trains/tableau.ts:19  word: 'chargement' becomes 'lu'
+  survived  web/src/lib/couches/trains/tableau.ts:21  word: 'echec' becomes 'chargement'
+  survived  web/src/lib/couches/trains/tableau.ts:21  word: 'echec' becomes 'lu'
+  survived  web/src/lib/couches/trains/tableau.ts:23  word: 'lu' becomes 'chargement'
+  survived  web/src/lib/couches/trains/tableau.ts:23  word: 'lu' becomes 'echec'
+  killed    web/src/lib/couches/trains/tableau.ts:25  word: 'chargement' becomes 'echec'. exit 1
+  killed    web/src/lib/couches/trains/tableau.ts:25  word: 'chargement' becomes 'lu'. exit 1
+  killed    web/src/lib/couches/trains/tableau.ts:28  word: 'lu' becomes 'chargement'. exit 1
+  killed    web/src/lib/couches/trains/tableau.ts:28  word: 'lu' becomes 'echec'. exit 1
+  killed    web/src/lib/couches/trains/tableau.ts:32  compare: === becomes !==. exit 1
+  killed    web/src/lib/couches/trains/tableau.ts:32  word: 'lu' becomes 'chargement'. exit 1
+  killed    web/src/lib/couches/trains/tableau.ts:32  word: 'lu' becomes 'echec'. exit 1
+  killed    web/src/lib/couches/trains/tableau.ts:32  word: 'echec' becomes 'chargement'. exit 1
+  killed    web/src/lib/couches/trains/tableau.ts:32  word: 'echec' becomes 'lu'. exit 1
+  survived  web/src/lib/couches/trains/tableau.ts:37  word: 'chargement' becomes 'echec'
+  survived  web/src/lib/couches/trains/tableau.ts:37  word: 'chargement' becomes 'lu'
+  survived  web/src/lib/couches/trains/tableau.ts:37  word: 'echec' becomes 'chargement'
+  survived  web/src/lib/couches/trains/tableau.ts:37  word: 'echec' becomes 'lu'
+  survived  web/src/lib/couches/trains/tableau.ts:37  word: 'lu' becomes 'chargement'
+  survived  web/src/lib/couches/trains/tableau.ts:37  word: 'lu' becomes 'echec'
+  killed    web/src/lib/couches/trains/tableau.ts:49  compare: === becomes !==. exit 1
+  killed    web/src/lib/couches/trains/tableau.ts:49  word: 'lu' becomes 'chargement'. exit 1
+  killed    web/src/lib/couches/trains/tableau.ts:49  word: 'lu' becomes 'echec'. exit 1
+  killed    web/src/lib/couches/trains/tableau.ts:49  logic: && becomes ||. exit 1
+  killed    web/src/lib/couches/trains/tableau.ts:49  compare: === becomes !==. exit 1
+  killed    web/src/lib/couches/trains/tableau.ts:49  logic: && becomes ||. exit 1
+  killed    web/src/lib/couches/trains/tableau.ts:49  arithmetic: - becomes +. exit 1
+  killed    web/src/lib/couches/trains/tableau.ts:49  compare: >= becomes >. exit 1
+  killed    web/src/lib/couches/trains/tableau.ts:49  number: 0 becomes 1. exit 1
+  killed    web/src/lib/couches/trains/tableau.ts:49  logic: && becomes ||. exit 1
+  killed    web/src/lib/couches/trains/tableau.ts:49  arithmetic: - becomes +. exit 1
+  killed    web/src/lib/couches/trains/tableau.ts:49  compare: < becomes <=. exit 1
+  killed    web/src/lib/couches/trains/tableau.ts:52  condition: t.etat !== 'lu' becomes true. exit 1
+  killed    web/src/lib/couches/trains/tableau.ts:52  condition: t.etat !== 'lu' becomes false. exit 1
+  killed    web/src/lib/couches/trains/tableau.ts:52  compare: !== becomes ===. exit 1
+  killed    web/src/lib/couches/trains/tableau.ts:52  word: 'lu' becomes 'chargement'. exit 1
+  killed    web/src/lib/couches/trains/tableau.ts:52  word: 'lu' becomes 'echec'. exit 1
+  killed    web/src/lib/couches/trains/tableau.ts:52  boolean: false becomes true. exit 1
+  killed    web/src/lib/couches/trains/tableau.ts:52  compare: === becomes !==. exit 1
+  killed    web/src/lib/couches/trains/tableau.ts:52  word: 'echec' becomes 'chargement'. exit 1
+  killed    web/src/lib/couches/trains/tableau.ts:52  word: 'echec' becomes 'lu'. exit 1
+  killed    web/src/lib/couches/trains/tableau.ts:54  word: 'lu' becomes 'chargement'. exit 1
+  killed    web/src/lib/couches/trains/tableau.ts:54  word: 'lu' becomes 'echec'. exit 1
+  killed    web/src/lib/couches/trains/tableau.ts:55  number: 0 becomes 1. exit 1
+  killed    web/src/lib/couches/trains/tableau.ts:67  compare: === becomes !==. exit 1
+  killed    web/src/lib/couches/trains/tableau.ts:67  logic: || becomes &&. exit 1
+  killed    web/src/lib/couches/trains/tableau.ts:67  arithmetic: - becomes +. exit 1
+  killed    web/src/lib/couches/trains/tableau.ts:67  compare: >= becomes >. exit 1
+  killed    web/src/lib/couches/trains/tableau.ts:67  logic: || becomes &&. exit 1
+  killed    web/src/lib/couches/trains/tableau.ts:67  compare: < becomes <=. exit 1

@@ -5,9 +5,9 @@
 	 * plus souvent : le registre vient de la chercher pour trouver la commune du dossier).
 	 */
 	import { untrack } from 'svelte';
-	import { resolve } from '$app/paths';
 	import DossierFiche from '#lib/components/DossierFiche.svelte';
 	import { ErreurApi } from '#lib/api.js';
+	import { PROCEDURE_PERMIS } from '#lib/labels.js';
 	import type { Contexte } from '#lib/registre/types.js';
 	import type { Dossier } from '#lib/types.js';
 	import { permis, SOURCE, type Parametres } from './donnees.svelte.js';
@@ -31,7 +31,7 @@
 				etat = 'erreur';
 				message =
 					e instanceof ErreurApi && e.hors_ligne
-						? 'Vous semblez hors ligne : les dossiers sont lus en direct sur le service du canton.'
+						? 'Vous semblez hors ligne : les dossiers sont lus en direct sur le service du canton.'
 						: `${e instanceof ErreurApi ? e.message : 'Le dossier n’a pas pu être chargé.'} Réessayez dans un instant.`;
 			}
 		);
@@ -43,14 +43,14 @@
 	<DossierFiche {d} />
 {:else if etat === 'chargement'}
 	<div class="squelette" aria-busy="true">
-		<p class="muted">Chargement du dossier n° {id} auprès du service du canton…</p>
+		<p class="muted">Chargement du dossier n°&nbsp;{id} auprès du service du canton…</p>
 		<span style:width="35%"></span>
 		<span style:width="70%" class="grand"></span>
 		<span style:width="95%"></span>
 		<span style:width="60%"></span>
 	</div>
 {:else if etat === 'absent'}
-	<p>Aucun dossier n° {id} dans la couche du canton (les n° CAMAC ont 5 ou 6 chiffres).</p>
+	<p>Aucun dossier n°&nbsp;{id} dans la couche du canton (les n°&nbsp;CAMAC ont 5 ou 6 chiffres).</p>
 {:else}
 	<p class="erreur" role="alert">
 		{message}
@@ -59,9 +59,9 @@
 {/if}
 
 <p class="source">
-	{SOURCE} depuis votre navigateur ; ce site ne les stocke pas. Sans foi publique : seule la FAO fait foi.
+	{SOURCE} depuis votre navigateur&nbsp;; ce site ne les stocke pas. Sans foi publique&nbsp;: seule la FAO fait foi.
 	L’emplacement est indicatif.
-	<a href={resolve('/enquete-publique')}>L’enquête publique : ce que prévoit la loi</a>
+	<a href={PROCEDURE_PERMIS} target="_blank" rel="noopener">L’enquête publique&nbsp;: ce que prévoit la loi</a>
 </p>
 
 <style>
@@ -74,18 +74,16 @@
 		display: block;
 		height: 14px;
 		border-radius: 7px;
-		background: var(--line);
+		background: var(--color-rule);
 	}
 	.squelette .grand {
 		height: 24px;
 	}
-	.muted {
-		color: var(--muted);
-	}
-	.erreur {
-		color: var(--erreur);
-	}
 	.source {
 		margin-top: 28px;
+	}
+	/* Les liens soulignés : au survol, le soulignement s'épaissit. */
+	.source a:hover {
+		text-decoration-thickness: var(--rule-bar, 2px);
 	}
 </style>

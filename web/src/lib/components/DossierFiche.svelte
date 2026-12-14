@@ -3,8 +3,8 @@
 	 * Fiche d'un dossier, affichée dans l'onglet Permis de sa commune (sous le fil rendu par le registre) : le titre
 	 * de la fiche commune est un h2, celui du dossier un h3.
 	 */
-	import { resolve } from '$app/paths';
-	import { STATUTS, natureLabel } from '#lib/labels.js';
+	import { typographier } from '#lib/almanach/typographie.js';
+	import { natureLabel, PROCEDURE_PERMIS, STATUTS } from '#lib/labels.js';
 	import { dateLongue } from '#lib/dates.js';
 	import type { Dossier } from '#lib/types.js';
 	import Compte from './Compte.svelte';
@@ -17,8 +17,8 @@
 	<p class="statut" style:--c={STATUTS[d.statut].couleur}>
 		<span class="pastille"></span>{STATUTS[d.statut].label}
 	</p>
-	<h3 class="titre">{natureLabel(d.nature)} · {d.commune}</h3>
-	<p class="desc">{d.description ?? 'Sans description'}</p>
+	<h3 class="titre">{natureLabel(d.nature)} · {typographier(d.commune)}</h3>
+	<p class="desc">{d.description ? typographier(d.description) : 'Sans description'}</p>
 
 	{#if d.statut === 'enquete'}
 		<p><Compte fin={d.fin} /></p>
@@ -29,7 +29,7 @@
 		<dd>du {dateLongue(d.debut)} au {dateLongue(d.fin)}</dd>
 		{#if d.decision}
 			<dt>Décision communale</dt>
-			<dd>{d.decision}{d.date_decision ? ` le ${dateLongue(d.date_decision)}` : ''}</dd>
+			<dd>{typographier(d.decision)}{d.date_decision ? ` le ${dateLongue(d.date_decision)}` : ''}</dd>
 		{/if}
 		<dt>N° CAMAC</dt>
 		<dd>{d.id}</dd>
@@ -43,14 +43,14 @@
 		<h4>Évolution suivie</h4>
 		<ul class="histo">
 			{#each d.historique as e (e.date)}
-				<li>{dateLongue(e.date)} : {e.statut ? STATUTS[e.statut].court : ''}{e.decision ? ` (${e.decision})` : ''}</li>
+				<li>{dateLongue(e.date)}&nbsp;: {e.statut ? STATUTS[e.statut].court : ''}{e.decision ? ` (${typographier(e.decision)})` : ''}</li>
 			{/each}
 		</ul>
 	{/if}
 
 	<p class="actions">
 		{#if d.url}
-			<a class="bouton" href={d.url} target="_blank" rel="noopener">Voir l’avis d’enquête officiel ↗</a>
+			<a class="bouton" href={d.url} target="_blank" rel="noopener">Voir l’avis d’enquête officiel&nbsp;<span aria-hidden="true">↗</span></a>
 		{/if}
 	</p>
 
@@ -58,15 +58,15 @@
 		<Consultation commune={d.commune} />
 	{:else if d.statut === 'procedure'}
 		<p class="note">
-			L’enquête publique est terminée : la Municipalité statue sur la demande.
-			<a href={resolve('/enquete-publique')}>Comment se déroule la procédure</a>
+			L’enquête publique est terminée&nbsp;: la Municipalité statue sur la demande.
+			<a href={PROCEDURE_PERMIS} target="_blank" rel="noopener">Comment se déroule la procédure</a>
 		</p>
 	{/if}
 	{#if d.statut === 'enquete' || d.statut === 'procedure'}
 		<p class="note">
 			L’État de Vaud propose un abonnement gratuit par courriel aux avis d’enquête publiés dans la FAO, autour
-			d’une adresse ou pour une commune :
-			<a href="https://www.vd.ch/prestation/sabonner-aux-avis-denquete" target="_blank" rel="noopener">InfoCamac ↗</a>
+			d’une adresse ou pour une commune&nbsp;:
+			<a href="https://www.vd.ch/prestation/sabonner-aux-avis-denquete" target="_blank" rel="noopener">InfoCamac&nbsp;<span aria-hidden="true">↗</span></a>
 		</p>
 	{/if}
 </article>
@@ -90,10 +90,15 @@
 		border-radius: 50%;
 		background: var(--c);
 	}
+	/* Un dossier ouvert : la description en serif, ses dates et numéros en lignes réglées. */
 	.titre {
 		margin: 0;
-		font-size: 20px;
+		font-size: var(--text-lg);
+		font-weight: 600;
+		letter-spacing: var(--tracking-display);
 		line-height: 1.25;
+		color: var(--color-ink);
+		text-wrap: balance;
 	}
 	h4 {
 		margin: 4px 0 0;
@@ -101,8 +106,10 @@
 	}
 	.desc {
 		margin: 0;
-		font-size: 16px;
-		line-height: 1.45;
+		font-family: var(--font-body);
+		font-size: 1.0625rem;
+		line-height: 1.5;
+		color: var(--color-ink);
 	}
 	p {
 		margin: 0;
@@ -110,12 +117,19 @@
 	dl {
 		display: grid;
 		grid-template-columns: max-content 1fr;
-		gap: 4px 14px;
+		gap: 0 var(--space-md);
 		margin: 0;
 		font-size: 14px;
 	}
+	dt,
+	dd {
+		padding-block: var(--space-2xs);
+		border-top: var(--rule-hair) solid var(--color-rule);
+	}
 	dt {
-		color: var(--muted);
+		padding-top: calc(var(--space-2xs) + 0.1em);
+		font-size: var(--text-xs);
+		color: var(--color-muted);
 	}
 	dd {
 		margin: 0;
@@ -134,8 +148,13 @@
 		display: none;
 	}
 	.note {
-		font-size: 14px;
+		font-family: var(--font-body);
+		font-size: 0.9375rem;
 		line-height: 1.45;
-		color: var(--muted);
+		color: var(--color-muted);
+	}
+	/* Les liens soulignés : au survol, le soulignement s'épaissit. */
+	.note a:hover {
+		text-decoration-thickness: var(--rule-bar, 2px);
 	}
 </style>

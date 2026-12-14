@@ -1,0 +1,424 @@
+/* Le système Almanach (#165), celui de tout le site : un manuel posé sur une ardoise pâle. L'encre est le marine du
+   site, le signal son orange, gardé rare. Polices du système : une police web ferait un destinataire de plus de
+   l'adresse IP des visiteurs.
+
+   Seule feuille globale du site : les jetons, la base (focus, liens, `.bouton`, `.lecteur-seul`…), puis les pages.
+   Une règle globale ne vise qu'un élément ou une classe partagée, jamais une classe propre à un composant : celui-ci
+   porte son aspect dans son propre style.
+
+   Une page s'y inscrit avec `<main class="almanach">` et un `<div class="cadre">` qui tient, dans l'ordre, l'en-tête
+   `.tete`, le sommaire, puis le reste de la page. Les règles des pages partent de `.almanach` : la feuille reste
+   chargée après une navigation vers une autre page, qu'elle ne doit pas toucher. Les règles sur les éléments (titres,
+   paragraphes, liens…) ne descendent pas dans les diagrammes (`.diagramme`), qui ont les leurs. */
+
+:root {
+	color-scheme: light;
+	--color-paper: oklch(95.5% 0.008 255);
+	--color-paper-2: oklch(92.5% 0.012 255);
+	--color-sheet: oklch(99% 0.003 255);
+	--color-ink: oklch(25% 0.045 257);
+	--color-ink-2: oklch(31% 0.03 257);
+	--color-muted: oklch(46% 0.025 257);
+	--color-rule: oklch(85% 0.014 255);
+	--color-rule-2: oklch(34.7% 0.073 257);
+	--color-accent: oklch(53.4% 0.168 38);
+	--color-accent-2: oklch(46% 0.15 38);
+	--color-accent-wash: oklch(94% 0.035 50);
+	--color-accent-ink: oklch(98.5% 0.006 60);
+	--color-focus: oklch(56.9% 0.202 260);
+	--font-display: system-ui, -apple-system, 'Segoe UI', sans-serif;
+	--font-body: 'Iowan Old Style', Charter, 'Bitstream Charter', 'Sitka Text', Cambria, Georgia, serif;
+	--font-outlier: ui-monospace, 'SF Mono', 'Cascadia Mono', Menlo, Consolas, monospace;
+	--radius-pill: 2px;
+	--rule-hair: 1px;
+	--rule-bar: 2px;
+	--tracking-display: -0.02em;
+	--space-3xs: 2px;
+	--space-2xs: 4px;
+	--space-xs: 8px;
+	--space-sm: 12px;
+	--space-md: 16px;
+	--space-lg: 24px;
+	--space-xl: 40px;
+	--space-2xl: 64px;
+	--space-3xl: 96px;
+	--text-xs: 0.8125rem;
+	--text-sm: 0.875rem;
+	--text-md: 1rem;
+	--text-lg: 1.25rem;
+	--text-body: 1.125rem;
+	--text-display: clamp(2.5rem, 4.5vw + 1rem, 4.75rem);
+	--text-section: clamp(1.875rem, 2vw + 1.1rem, 3rem);
+	--text-title: clamp(1.25rem, 0.6vw + 1rem, 1.5rem);
+	--text-lead: clamp(1.1875rem, 0.4vw + 1rem, 1.375rem);
+	--ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+	--ease-in: cubic-bezier(0.7, 0, 0.84, 0);
+	--ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+	--dur-micro: 120ms;
+	--dur-short: 220ms;
+	--container: 72rem;
+	--gutter: var(--space-2xl);
+	--rail: 13.5rem;
+	/* L'orange de l'enquête publique, et sa variante plus foncée pour le texte (contraste AA sur fond blanc). */
+	--color-enquete: #d9480f;
+	--color-enquete-texte: #b93d0b;
+	--color-erreur: #b02a00;
+	--size-header: 52px;
+}
+
+/* La base. */
+* {
+	box-sizing: border-box;
+}
+/* L'en-tête collant ne recouvre jamais l'élément qui reçoit le focus ou l'ancre visée. */
+html {
+	scroll-padding-top: calc(var(--size-header) + 8px);
+}
+/* Pas de délai de double-toucher sur les commandes, et un retour de toucher choisi : celui de l'état :active. */
+:is(a, button, input, select, label, summary, [role='tab']) {
+	touch-action: manipulation;
+	-webkit-tap-highlight-color: transparent;
+}
+html,
+body {
+	margin: 0;
+	background: var(--color-paper);
+	color: var(--color-ink);
+	font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+	-webkit-text-size-adjust: 100%;
+}
+a {
+	color: var(--color-rule-2);
+}
+:focus-visible {
+	outline: var(--rule-bar) solid var(--color-focus);
+	outline-offset: var(--space-3xs);
+}
+.bouton {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 6px;
+	min-height: 40px;
+	padding: 9px 14px;
+	border-radius: var(--radius-pill);
+	background: var(--color-rule-2);
+	color: #fff;
+	text-decoration: none;
+	font-weight: 600;
+	font-size: 14px;
+	border: 0;
+	cursor: pointer;
+}
+/* Survol et appui : seulement sur un bouton actif, qu'un bouton grisé ne fasse pas croire qu'il répond. */
+.bouton:not(:disabled):hover {
+	background: color-mix(in oklab, var(--color-rule-2), black 22%);
+}
+.bouton:not(:disabled):active {
+	background: color-mix(in oklab, var(--color-rule-2), black 35%);
+}
+@media (pointer: coarse) {
+	.bouton {
+		min-height: 44px;
+	}
+}
+.bouton.secondaire {
+	background: var(--color-sheet);
+	color: var(--color-rule-2);
+	box-shadow: inset 0 0 0 1px var(--color-rule-2);
+}
+.bouton.secondaire:not(:disabled):hover {
+	background: color-mix(in oklab, var(--color-rule-2), white 90%);
+	box-shadow: inset 0 0 0 2px var(--color-rule-2);
+}
+.bouton.secondaire:not(:disabled):active {
+	background: color-mix(in oklab, var(--color-rule-2), white 80%);
+}
+/* Texte lu par les lecteurs d'écran seulement (chargement, nom d'un signe, en-têtes d'un tableau replié). */
+.lecteur-seul {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	margin: -1px;
+	padding: 0;
+	overflow: hidden;
+	clip-path: inset(50%);
+	white-space: nowrap;
+	border: 0;
+}
+/* Le <main> visé par l'évitement prend le focus sans anneau : c'est un point d'arrivée, pas une commande. */
+#contenu:focus {
+	outline: none;
+}
+/* Une page simple, hors du système des pages : la page d'erreur, le renvoi de l'enquête publique. */
+.page {
+	max-width: 860px;
+	margin: 0 auto;
+	padding: 20px 16px 48px;
+}
+/* La ligne de source, sous un volet, un onglet ou une fiche. */
+.source {
+	font-size: 12px;
+	color: var(--color-muted);
+}
+/* Un texte en retrait et un message d'échec : la couleur seulement. Le composant garde la marge, qui dépend de la
+   place de la ligne. Une règle d'un composant (`.badge`, `p`…) l'emporte : il ne la pose pas sur le même élément. */
+.muted {
+	color: var(--color-muted);
+}
+.erreur {
+	color: var(--color-erreur);
+}
+
+/* Les pages. */
+.almanach {
+	display: block;
+	background: var(--color-paper);
+	color: var(--color-ink-2);
+	font-family: var(--font-body);
+	font-size: var(--text-body);
+	line-height: 1.6;
+}
+html:has(main.almanach),
+body:has(main.almanach) {
+	overflow-x: clip;
+}
+.almanach ::selection {
+	background: var(--color-accent-wash);
+	color: var(--color-ink);
+}
+.almanach .cadre {
+	max-width: var(--container);
+	margin-inline: auto;
+	padding: var(--space-2xl) var(--gutter) var(--space-3xl);
+}
+
+.almanach :is(h1, h2, h3):where(:not(.diagramme *)) {
+	margin: 0;
+	font-family: var(--font-display);
+	font-weight: 600;
+	letter-spacing: var(--tracking-display);
+	color: var(--color-ink);
+	overflow-wrap: break-word;
+	min-width: 0;
+	text-wrap: balance;
+	scroll-margin-top: calc(var(--size-header) + var(--space-lg));
+}
+.almanach p:where(:not(.diagramme *)) {
+	margin: var(--space-md) 0 0;
+	max-width: 65ch;
+	text-wrap: pretty;
+}
+/* Les paragraphes du texte courant, justifiés, avec césure. Pas ceux des cartes, encarts et listes, trop étroits, ni
+   sur téléphone : une colonne d'une quarantaine de signes s'y creuserait de blancs. */
+@media (min-width: 40rem) {
+	.almanach :is(.corps, .partie, .action) > p:where(:not(.diagramme *)) {
+		text-align: justify;
+		hyphens: auto;
+	}
+	/* Un trait d'union ajouté fausserait une adresse ou un nom de fichier. */
+	.almanach :is(.corps, .partie, .action) > p :is(a, code) {
+		hyphens: manual;
+	}
+}
+.almanach a:where(:not(.diagramme *)) {
+	color: var(--color-ink);
+	text-decoration-color: var(--color-accent);
+	text-decoration-thickness: var(--rule-hair);
+	text-underline-offset: 0.18em;
+}
+.almanach a:where(:not(.diagramme *)):hover {
+	text-decoration-thickness: var(--rule-bar);
+}
+/* Le soulignement s'épaissit d'un coup au survol : seuls transform et opacity s'animent. */
+.almanach code:where(:not(.diagramme *)) {
+	font-family: var(--font-outlier);
+	font-size: 0.85em;
+	overflow-wrap: anywhere;
+}
+.almanach strong:where(:not(.diagramme *)) {
+	font-weight: 600;
+	color: var(--color-ink);
+}
+.almanach svg:where(:not(.diagramme *)) {
+	fill: none;
+	stroke: currentColor;
+	stroke-width: 1.8;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+}
+.almanach .numero:where(:not(.diagramme *)) {
+	font-family: var(--font-outlier);
+	font-weight: 500;
+	font-variant-numeric: tabular-nums;
+	color: var(--color-accent);
+}
+
+/* L'en-tête : le titre et sa date, puis le filet d'encre sur toute la largeur. */
+.almanach .cadre > .tete {
+	padding-bottom: var(--space-lg);
+	border-bottom: var(--rule-bar) solid var(--color-rule-2);
+}
+.almanach h1 {
+	max-width: 16ch;
+	font-size: var(--text-display);
+	letter-spacing: -0.035em;
+	line-height: 0.98;
+}
+
+/* Les parties, numérotées comme dans le sommaire. Les noms de classes de la page ne descendent pas non plus dans
+   les diagrammes, qui peuvent avoir les leurs. */
+.almanach .partie:where(:not(.diagramme *)) {
+	margin-top: var(--space-3xl);
+}
+.almanach .partie > h2 {
+	display: flex;
+	align-items: baseline;
+	gap: var(--space-sm);
+	padding-top: var(--space-md);
+	border-top: var(--rule-bar) solid var(--color-rule-2);
+	font-size: var(--text-section);
+	line-height: 1.05;
+}
+.almanach .chapeau:where(:not(.diagramme *)) {
+	margin-top: var(--space-lg);
+	font-size: var(--text-lead);
+	line-height: 1.5;
+	color: var(--color-ink);
+}
+.almanach h3 {
+	margin-top: var(--space-2xl);
+	font-size: var(--text-title);
+	line-height: 1.2;
+}
+.almanach h3 + p {
+	margin-top: var(--space-sm);
+}
+
+/* Grand écran : le sommaire, s'il y en a un, en rail à gauche, du bas de l'en-tête au bas de la page ; le reste dans
+   la colonne de lecture. */
+@media (min-width: 60rem) {
+	.almanach .cadre:has(> .sommaire) {
+		display: grid;
+		grid-template-columns: var(--rail) minmax(0, 1fr);
+		column-gap: var(--space-2xl);
+	}
+	.almanach .cadre > .tete {
+		grid-column: 1 / -1;
+	}
+	.almanach .cadre > :not(.tete, .sommaire) {
+		grid-column: 2;
+	}
+}
+@media (max-width: 60rem) {
+	.almanach {
+		--gutter: var(--space-lg);
+	}
+}
+@media (max-width: 40rem) {
+	.almanach {
+		--gutter: var(--space-md);
+		--text-body: 1.0625rem;
+	}
+	.almanach .cadre {
+		padding-top: var(--space-xl);
+	}
+	.almanach .partie {
+		margin-top: var(--space-2xl);
+	}
+}
+
+/* Le mouvement : à l'écran seulement, et seulement si l'on n'a pas demandé de le réduire. Il part toujours d'un état
+   visible ; sans lui, la page est la même, immobile. */
+@media screen and (prefers-reduced-motion: no-preference) {
+	html:has(main.almanach) {
+		scroll-behavior: smooth;
+	}
+	.almanach h1 {
+		animation: almanach-monte 0.8s var(--ease-out) both;
+	}
+	/* Arrivé par le sommaire, l'intertitre se souligne une fois : un lavis sous le texte, déroulé de gauche à droite
+	   par transform. */
+	.almanach :is(h2, h3):target {
+		position: relative;
+		isolation: isolate;
+	}
+	.almanach :is(h2, h3):target::after {
+		content: '';
+		position: absolute;
+		z-index: -1;
+		left: 0;
+		right: 0;
+		bottom: 0;
+		height: 0.45em;
+		background: var(--color-accent-wash);
+		transform-origin: left;
+		animation: almanach-souligne 1.4s var(--ease-out) 0.3s both;
+	}
+}
+@keyframes almanach-monte {
+	from {
+		opacity: 0;
+		transform: translateY(0.6rem);
+	}
+	to {
+		opacity: 1;
+		transform: none;
+	}
+}
+@keyframes almanach-souligne {
+	from {
+		transform: scaleX(0);
+	}
+	to {
+		transform: none;
+	}
+}
+/* Les animations que plusieurs diagrammes partagent : une ligne qui monte en fondu, un trait qui se déplie. Chacun
+   les pose sous sa propre garde de mouvement réduit. */
+@keyframes monte {
+	from {
+		opacity: 0;
+		transform: translateY(0.5rem);
+	}
+	to {
+		opacity: 1;
+		transform: none;
+	}
+}
+@keyframes deplie {
+	from {
+		opacity: 0;
+		transform: scaleX(0);
+	}
+	to {
+		opacity: 1;
+		transform: none;
+	}
+}
+
+@media print {
+	.almanach {
+		background: none;
+		font-size: 11pt;
+	}
+	.almanach .cadre {
+		display: block;
+		max-width: none;
+		padding: 0;
+	}
+	.almanach .partie {
+		margin-top: var(--space-xl);
+	}
+	.almanach .partie > h2,
+	.almanach h3 {
+		break-after: avoid;
+	}
+	/* Les adresses courriel se lisent déjà dans le texte du lien. */
+	.almanach a[href^='http']::after {
+		content: ' (' attr(href) ')';
+		font-size: 0.85em;
+		color: var(--color-muted);
+		overflow-wrap: anywhere;
+	}
+}

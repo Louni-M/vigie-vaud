@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { libelleBadge, messageEchec } from './fraicheur.js';
+import { libelleBadge, libelleBadgeEnPanne, libelleBadgeSites, messageEchec } from './fraicheur.js';
 
 /** Horloge fixée : 15 octobre 2026, 10 h UTC. */
 const maintenant = new Date('2026-10-15T10:00:00Z');
@@ -25,12 +25,14 @@ describe('libellé du badge de fraîcheur', () => {
 
 	it('donne l’âge du dernier import réussi d’un conseil', () => {
 		expect(libelleBadge(gc, { derniere: ilYa(6 * 60 + 10), erreur: null }, maintenant)).toBe(
-			'importé il y a 6 h · Grand Conseil'
+			'mis à jour il y a 6 h · Grand Conseil'
 		);
 	});
 
-	it('dit le dernier import inconnu tant que import.json manque ou ne cite pas le conseil', () => {
-		expect(libelleBadge(gc, { derniere: null, erreur: null }, maintenant)).toBe('dernier import inconnu · Grand Conseil');
+	it('dit la dernière mise à jour inconnue tant que import.json manque ou ne cite pas le conseil', () => {
+		expect(libelleBadge(gc, { derniere: null, erreur: null }, maintenant)).toBe(
+			'dernière mise à jour inconnue · Grand Conseil'
+		);
 	});
 
 	it('passe des minutes aux heures puis aux jours', () => {
@@ -56,13 +58,35 @@ describe('libellé du badge de fraîcheur', () => {
 	});
 });
 
+describe('libellé du badge des sites d’une plateforme', () => {
+	it('donne le plus ancien des derniers imports quand tous les sites ont été importés', () => {
+		expect(libelleBadgeSites([ilYa(45), ilYa(11 * 60), ilYa(5)], maintenant)).toBe(
+			'mis à jour il y a 11 h · sites de 3\u00a0communes'
+		);
+	});
+
+	it('dit combien de sites ont été importés tant qu’il en manque', () => {
+		expect(libelleBadgeSites([ilYa(45), null, null], maintenant)).toBe(
+			'mis à jour il y a 45 min · 1\u00a0site de commune sur 3'
+		);
+	});
+
+	it('dit le dernier import inconnu tant qu’aucun site n’a été importé', () => {
+		expect(libelleBadgeSites([null, null], maintenant)).toBe('dernière mise à jour inconnue · sites de 2\u00a0communes');
+	});
+
+	it('accorde un site seul', () => {
+		expect(libelleBadgeSites([ilYa(2)], maintenant)).toBe('mis à jour il y a 2 min · site de 1\u00a0commune');
+	});
+});
+
 describe('message d’échec d’une source Direct', () => {
 	const PERMIS = 'Les permis n’ont pas pu être chargés';
 	// 12 h UTC = 14 h à Lausanne en octobre (heure d'été).
 	const panne = { etat: 'en_panne', depuis: '2026-10-12T12:00:00Z' } as const;
 
 	it('dit la panne constatée par la surveillance, avec sa date', () => {
-		expect(messageEchec(PERMIS, 'indisponible', panne)).toBe('Source en panne depuis le 12 oct., 14 h.');
+		expect(messageEchec(PERMIS, 'indisponible', panne)).toBe('Source en panne depuis le 12 oct., 14 h.');
 		expect(messageEchec(PERMIS, 'indisponible', { etat: 'en_panne', depuis: null })).toBe('Source en panne.');
 	});
 
@@ -81,5 +105,20 @@ describe('message d’échec d’une source Direct', () => {
 
 	it('ne dit rien quand le navigateur a obtenu les données, même si le cron déclare la panne', () => {
 		expect(messageEchec(PERMIS, null, panne)).toBeNull();
+	});
+});
+
+describe('badge d’une source que le cron ne lit plus', () => {
+	const maintenant = new Date('2026-12-11T12:00:00Z');
+	const jours = (n: number) => new Date(maintenant.getTime() - n * 86_400_000);
+	const police = { nom_court: 'Police cantonale' };
+	it('dit depuis quand le flux est injoignable, et le dernier import réussi', () => {
+		expect(libelleBadgeEnPanne(police, jours(3), jours(4), maintenant)).toBe(
+			'flux injoignable depuis 3 j, dernier import il y a 4 j · Police cantonale'
+		);
+	});
+	it('sans import réussi, ou tout juste en panne', () => {
+		expect(libelleBadgeEnPanne(police, jours(1), null, maintenant)).toBe('flux injoignable depuis 1 j · Police cantonale');
+		expect(libelleBadgeEnPanne(police, maintenant, null, maintenant)).toBe('flux injoignable · Police cantonale');
 	});
 });

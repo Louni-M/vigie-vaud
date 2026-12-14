@@ -1,5 +1,38 @@
 {
 	"$schema": "./schema/sources.schema.json",
+	"plateformes": [
+		{
+			"id": "i-web",
+			"nom": "i-web",
+			"editeur": "Innovative Web AG",
+			"variantes": [
+				{ "id": "seances", "marqueur": "icmsTablePastSitzungen", "niveaux": [["seances"]] }
+			]
+		},
+		{
+			"id": "quicksite",
+			"nom": "Quicksite",
+			"editeur": "eAdmin Solutions SA",
+			"variantes": [
+				{
+					"id": "ancienne",
+					"marqueur": "tplListDocumentSummary",
+					"niveaux": [["preavis", "seances"], ["seances"]]
+				},
+				{
+					"id": "coreapi",
+					"marqueur": "tplDeepsearch",
+					"niveaux": [["preavis", "seances"], ["seances"]]
+				},
+				{
+					"id": "conseil",
+					"marqueur": "tplCCIBPublicOrdreJour",
+					"niveaux": [["objets", "seances"], ["seances"]]
+				},
+				{ "id": "conseil-externe", "marqueur": "teaser-agenda", "niveaux": [["seances"]] }
+			]
+		}
+	],
 	"sources": [
 		{
 			"id": "camac-permis",
@@ -14,20 +47,21 @@
 			"fraicheur": "requete",
 			"couverture": { "communes": "canton", "mode": "api" },
 			"sonde": {
-				"url": "https://www.ogc.vd.ch/public/rest/services/OGC/wmsVD/MapServer/537/query?where=1%3D1&outFields=NO_CAMAC,NO_FAO,DATE_ENQUETE,NATURE,DESCRIPTION,DECISION_COMMUNALE,DATE_DECISION,URL,ETAT&returnGeometry=false&resultRecordCount=1&f=json",
+				"url": "https://www.ogc.vd.ch/public/services/OGC/wmsVD/MapServer/WMSServer?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetFeatureInfo&LAYERS=vd.demande_permis_construire&QUERY_LAYERS=vd.demande_permis_construire&STYLES=&CRS=CRS%3A84&BBOX=5.9%2C46.1%2C7.3%2C47&WIDTH=1&HEIGHT=1&I=0&J=0&INFO_FORMAT=application%2Fgeo%2Bjson&FEATURE_COUNT=2000&layerDefs=%7B%22vd.demande_permis_construire%22%3A%22ETAT%20IS%20NOT%20NULL%20AND%20SUBSTRING%28DATE_ENQUETE%20FROM%2010%20FOR%204%29%20%3E%3D%20%272000%27%20AND%20NO_CAMAC%20%3E%200%22%7D",
 				"delai": 20,
 				"champs": [
-					"NO_CAMAC",
-					"NO_FAO",
-					"DATE_ENQUETE",
-					"NATURE",
-					"DESCRIPTION",
-					"DECISION_COMMUNALE",
-					"DATE_DECISION",
-					"URL",
-					"ETAT"
+					"N° CAMAC",
+					"N° FAO",
+					"Date enquête",
+					"Nature",
+					"Description",
+					"Décision communale",
+					"Date décision",
+					"Avis d’enquête",
+					"Statut demande"
 				],
-				"jamais_vide": true
+				"jamais_vide": true,
+				"au_moins": 2000
 			}
 		},
 		{
@@ -44,23 +78,56 @@
 			"couverture": { "communes": "canton", "mode": "api" },
 			"limites": "surtout les routes cantonales ; les routes communales n'y figurent pas toujours",
 			"sonde": {
-				"url": "https://www.ogc.vd.ch/public/rest/services/OGC/wmsVD/MapServer/596/query?where=1%3D1&outFields=OBJECTID,NOM,RESTRICTION,RHRC,DATE_DEBUT,DATE_FIN,HEURE_DEBUT,HEURE_FIN,WEEK_END,TYPE,REMARQUE&returnGeometry=false&resultRecordCount=1&f=json",
+				"url": "https://www.ogc.vd.ch/public/services/OGC/wmsVD/MapServer/WMSServer?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetFeatureInfo&LAYERS=vd.circulation_restriction_actuelle&QUERY_LAYERS=vd.circulation_restriction_actuelle&STYLES=&CRS=CRS%3A84&BBOX=5.9%2C46.1%2C7.3%2C47&WIDTH=1&HEIGHT=1&I=0&J=0&INFO_FORMAT=application%2Fgeo%2Bjson&FEATURE_COUNT=1&layerDefs=%7B%22vd.circulation_restriction_actuelle%22%3A%22OBJECTID%20%3E%200%20AND%20DATE_DEBUT%20%3E%3D%20DATE%20%272000-01-01%27%22%7D",
 				"delai": 20,
 				"champs": [
 					"OBJECTID",
-					"NOM",
-					"RESTRICTION",
-					"RHRC",
-					"DATE_DEBUT",
-					"DATE_FIN",
-					"HEURE_DEBUT",
-					"HEURE_FIN",
-					"WEEK_END",
-					"TYPE",
-					"REMARQUE"
+					"Nom / Description",
+					"Restriction",
+					"N° RHRC",
+					"Date de début",
+					"Date de fin",
+					"Heure de début",
+					"Heure de fin",
+					"Fermeture durant le week-end",
+					"Type travaux / manifestation",
+					"Remarque"
 				],
 				"jamais_vide": true
 			}
+		},
+		{
+			"id": "transport-departs",
+			"nom": "Départs des gares (transport.opendata.ch)",
+			"nom_court": "transport.opendata.ch",
+			"attribution": {
+				"texte": "Horaire et temps réel : transport.opendata.ch, d'après opentransportdata.swiss",
+				"lien": "https://transport.opendata.ch/",
+				"licence": "Données ouvertes (opentransportdata.swiss)"
+			},
+			"voie_acces": "direct",
+			"fraicheur": "requete",
+			"couverture": { "communes": "canton", "mode": "api" },
+			"limites": "certains exploitants ne publient pas de retard en temps réel pour tous leurs trains",
+			"sonde": {
+				"url": "https://transport.opendata.ch/v1/stationboard?id=8501120&limit=3&transportations%5B%5D=train&fields%5B%5D=stationboard%2Fstop%2Fdeparture&fields%5B%5D=stationboard%2Fstop%2Fdelay&fields%5B%5D=stationboard%2Fcategory&fields%5B%5D=stationboard%2Fto",
+				"delai": 20,
+				"enregistrements": "stationboard",
+				"champs": ["stop", "category", "to"],
+				"jamais_vide": true
+			}
+		},
+		{
+			"id": "didok-gares",
+			"nom": "Points d'arrêt du répertoire Didok (data.sbb.ch)",
+			"nom_court": "Didok",
+			"attribution": {
+				"texte": "Points d'arrêt Didok, CFF / opentransportdata.swiss",
+				"lien": "https://data.sbb.ch/explore/dataset/dienststellen-gemass-opentransportdataswiss/",
+				"licence": "Données ouvertes des CFF (data.sbb.ch)"
+			},
+			"voie_acces": "preparee",
+			"fraicheur": "millesime"
 		},
 		{
 			"id": "swisstopo-fond",
@@ -147,6 +214,19 @@
 			"fraicheur": "millesime"
 		},
 		{
+			"id": "polcant-incidents",
+			"nom": "Communiqués de la Police cantonale vaudoise (flux RSS de vd.ch)",
+			"nom_court": "Police cantonale",
+			"attribution": {
+				"texte": "Communiqués de la Police cantonale vaudoise",
+				"lien": "https://www.vd.ch/djes/polcant/flux.rss",
+				"licence": "Communiqués officiels : titres et liens seulement"
+			},
+			"voie_acces": "cron",
+			"fraicheur": "import",
+			"limites": "publie après coup, et seulement les interventions qu'elle choisit de communiquer ; son flux ne garde que ses 30 derniers communiqués"
+		},
+		{
 			"id": "openparldata-vd",
 			"nom": "Grand Conseil (OpenParlData)",
 			"nom_court": "Grand Conseil",
@@ -199,13 +279,1365 @@
 			"voie_acces": "cron",
 			"fraicheur": "import",
 			"couverture": { "communes": [5938], "mode": "api" },
-			"conseil": { "body_key": "5938", "donne": ["seances"] },
+			"conseil": {
+				"body_key": "5938",
+				"donne": ["seances"],
+				"page": "https://www.yverdon-les-bains.ch/vie-politique/conseil-communal"
+			},
 			"sonde": {
 				"url": "https://api.openparldata.ch/v1/meetings/?body_key=5938&limit=1&fields=id,begin_date&client=vigie-vaud",
 				"delai": 20,
 				"champs": ["id", "begin_date"],
 				"enregistrements": "data",
 				"jamais_vide": true
+			}
+		},
+		{
+			"id": "site-5410",
+			"nom": "Conseil communal d'Ormont-Dessous (site de la commune)",
+			"nom_court": "Site d'Ormont-Dessous",
+			"attribution": {
+				"texte": "Commune d'Ormont-Dessous",
+				"lien": "https://www.ormont-dessous.ch/conseil-communal",
+				"licence": "Actes officiels (art. 5 LDA) : métadonnées et liens seulement"
+			},
+			"voie_acces": "cron",
+			"fraicheur": "import",
+			"couverture": { "communes": [5410], "mode": "non_couvert", "raison": "rien_en_ligne" },
+			"site": { "plateforme": "i-web" }
+		},
+		{
+			"id": "site-5414",
+			"nom": "Conseil communal de Villeneuve (site de la commune)",
+			"nom_court": "Site de Villeneuve",
+			"attribution": {
+				"texte": "Commune de Villeneuve",
+				"lien": "https://www.villeneuve.ch/conseilcommunal",
+				"licence": "Actes officiels (art. 5 LDA) : métadonnées et liens seulement"
+			},
+			"voie_acces": "cron",
+			"fraicheur": "import",
+			"couverture": { "communes": [5414], "mode": "scrape" },
+			"conseil": { "body_key": "5414", "donne": ["seances"] },
+			"site": {
+				"plateforme": "i-web",
+				"variante": "seances",
+				"seances": "https://www.villeneuve.ch/seance-ordre-du-jour-pv",
+				"membres": "https://www.villeneuve.ch/conseilcommunal"
+			}
+		},
+		{
+			"id": "site-5458",
+			"nom": "Conseil communal de Faoug (site de la commune)",
+			"nom_court": "Site de Faoug",
+			"attribution": {
+				"texte": "Commune de Faoug",
+				"lien": "https://www.faoug.ch/conseil-communal",
+				"licence": "Actes officiels (art. 5 LDA) : métadonnées et liens seulement"
+			},
+			"voie_acces": "cron",
+			"fraicheur": "import",
+			"couverture": { "communes": [5458], "mode": "scrape" },
+			"conseil": { "body_key": "5458", "donne": ["seances"] },
+			"site": {
+				"plateforme": "i-web",
+				"variante": "seances",
+				"seances": "https://www.faoug.ch/seances-a-venir"
+			}
+		},
+		{
+			"id": "site-5487",
+			"nom": "Conseil général de Lussery-Villars (site de la commune)",
+			"nom_court": "Site de Lussery-Villars",
+			"attribution": {
+				"texte": "Commune de Lussery-Villars",
+				"lien": "https://www.lussery-villars.ch/conseil-general",
+				"licence": "Actes officiels (art. 5 LDA) : métadonnées et liens seulement"
+			},
+			"voie_acces": "cron",
+			"fraicheur": "import",
+			"couverture": { "communes": [5487], "mode": "non_couvert", "raison": "preavis_seuls" },
+			"site": { "plateforme": "i-web" }
+		},
+		{
+			"id": "site-5493",
+			"nom": "Conseil général d'Orny (site de la commune)",
+			"nom_court": "Site d'Orny",
+			"attribution": {
+				"texte": "Commune d'Orny",
+				"lien": "https://www.orny.ch/conseil-general",
+				"licence": "Actes officiels (art. 5 LDA) : métadonnées et liens seulement"
+			},
+			"voie_acces": "cron",
+			"fraicheur": "import",
+			"couverture": { "communes": [5493], "mode": "non_couvert", "raison": "rien_en_ligne" },
+			"site": { "plateforme": "i-web" }
+		},
+		{
+			"id": "site-5514",
+			"nom": "Conseil communal de Bottens (site de la commune)",
+			"nom_court": "Site de Bottens",
+			"attribution": {
+				"texte": "Commune de Bottens",
+				"lien": "https://www.bottens.ch/conseilcommunal",
+				"licence": "Actes officiels (art. 5 LDA) : métadonnées et liens seulement"
+			},
+			"voie_acces": "cron",
+			"fraicheur": "import",
+			"couverture": { "communes": [5514], "mode": "scrape" },
+			"conseil": { "body_key": "5514", "donne": ["seances"] },
+			"site": {
+				"plateforme": "i-web",
+				"variante": "seances",
+				"seances": "https://www.bottens.ch/conseilgeneral"
+			}
+		},
+		{
+			"id": "site-5523",
+			"nom": "Conseil communal de Froideville (site de la commune)",
+			"nom_court": "Site de Froideville",
+			"attribution": {
+				"texte": "Commune de Froideville",
+				"lien": "https://www.froideville.ch/legislatif",
+				"licence": "Actes officiels (art. 5 LDA) : métadonnées et liens seulement"
+			},
+			"voie_acces": "cron",
+			"fraicheur": "import",
+			"couverture": { "communes": [5523], "mode": "scrape" },
+			"conseil": { "body_key": "5523", "donne": ["seances"] },
+			"site": {
+				"plateforme": "i-web",
+				"variante": "seances",
+				"seances": "https://www.froideville.ch/seances"
+			}
+		},
+		{
+			"id": "site-5529",
+			"nom": "Conseil général d'Oulens-sous-Echallens (site de la commune)",
+			"nom_court": "Site d'Oulens-sous-Echallens",
+			"attribution": {
+				"texte": "Commune d'Oulens-sous-Echallens",
+				"lien": "https://www.oulens.ch/conseilgeneral",
+				"licence": "Actes officiels (art. 5 LDA) : métadonnées et liens seulement"
+			},
+			"voie_acces": "cron",
+			"fraicheur": "import",
+			"couverture": { "communes": [5529], "mode": "non_couvert", "raison": "rien_en_ligne" },
+			"site": { "plateforme": "i-web" }
+		},
+		{
+			"id": "site-5568",
+			"nom": "Conseil communal de Sainte-Croix (site de la commune)",
+			"nom_court": "Site de Sainte-Croix",
+			"attribution": {
+				"texte": "Commune de Sainte-Croix",
+				"lien": "https://www.sainte-croix.ch/conseil-communal",
+				"licence": "Actes officiels (art. 5 LDA) : métadonnées et liens seulement"
+			},
+			"voie_acces": "cron",
+			"fraicheur": "import",
+			"couverture": { "communes": [5568], "mode": "non_couvert", "raison": "preavis_seuls" },
+			"site": { "plateforme": "i-web" }
+		},
+		{
+			"id": "site-5607",
+			"nom": "Conseil communal de Puidoux (site de la commune)",
+			"nom_court": "Site de Puidoux",
+			"attribution": {
+				"texte": "Commune de Puidoux",
+				"lien": "https://www.puidoux.ch/conseil",
+				"licence": "Actes officiels (art. 5 LDA) : métadonnées et liens seulement"
+			},
+			"voie_acces": "cron",
+			"fraicheur": "import",
+			"couverture": { "communes": [5607], "mode": "scrape" },
+			"conseil": { "body_key": "5607", "donne": ["seances"] },
+			"site": {
+				"plateforme": "i-web",
+				"variante": "seances",
+				"seances": "https://www.puidoux.ch/seances",
+				"membres": "https://www.puidoux.ch/conseil"
+			}
+		},
+		{
+			"id": "site-5634",
+			"nom": "Conseil communal d'Echichens (site de la commune)",
+			"nom_court": "Site d'Echichens",
+			"attribution": {
+				"texte": "Commune d'Echichens",
+				"lien": "https://www.echichens.ch/conseil",
+				"licence": "Actes officiels (art. 5 LDA) : métadonnées et liens seulement"
+			},
+			"voie_acces": "cron",
+			"fraicheur": "import",
+			"couverture": { "communes": [5634], "mode": "scrape" },
+			"conseil": { "body_key": "5634", "donne": ["seances"] },
+			"site": {
+				"plateforme": "i-web",
+				"variante": "seances",
+				"seances": "https://www.echichens.ch/seances"
+			}
+		},
+		{
+			"id": "site-5643",
+			"nom": "Conseil communal de Préverenges (site de la commune)",
+			"nom_court": "Site de Préverenges",
+			"attribution": {
+				"texte": "Commune de Préverenges",
+				"lien": "https://www.preverenges.ch/conseil",
+				"licence": "Actes officiels (art. 5 LDA) : métadonnées et liens seulement"
+			},
+			"voie_acces": "cron",
+			"fraicheur": "import",
+			"couverture": { "communes": [5643], "mode": "scrape" },
+			"conseil": { "body_key": "5643", "donne": ["seances"] },
+			"site": {
+				"plateforme": "i-web",
+				"variante": "seances",
+				"seances": "https://www.preverenges.ch/sitzung",
+				"membres": "https://www.preverenges.ch/conseil"
+			}
+		},
+		{
+			"id": "site-5649",
+			"nom": "Conseil communal de Tolochenaz (site de la commune)",
+			"nom_court": "Site de Tolochenaz",
+			"attribution": {
+				"texte": "Commune de Tolochenaz",
+				"lien": "https://www.tolochenaz.ch/conseilcommunal",
+				"licence": "Actes officiels (art. 5 LDA) : métadonnées et liens seulement"
+			},
+			"voie_acces": "cron",
+			"fraicheur": "import",
+			"couverture": { "communes": [5649], "mode": "scrape" },
+			"conseil": { "body_key": "5649", "donne": ["seances"] },
+			"site": {
+				"plateforme": "i-web",
+				"variante": "seances",
+				"seances": "https://www.tolochenaz.ch/sitzung",
+				"membres": "https://www.tolochenaz.ch/membreconseil"
+			}
+		},
+		{
+			"id": "site-5654",
+			"nom": "Conseil général de Vullierens (site de la commune)",
+			"nom_court": "Site de Vullierens",
+			"attribution": {
+				"texte": "Commune de Vullierens",
+				"lien": "https://www.vullierens.ch/conseil-general",
+				"licence": "Actes officiels (art. 5 LDA) : métadonnées et liens seulement"
+			},
+			"voie_acces": "cron",
+			"fraicheur": "import",
+			"couverture": { "communes": [5654], "mode": "scrape" },
+			"conseil": { "body_key": "5654", "donne": ["seances"] },
+			"site": {
+				"plateforme": "i-web",
+				"variante": "seances",
+				"seances": "https://www.vullierens.ch/seances",
+				"membres": "https://www.vullierens.ch/conseil-general"
+			}
+		},
+		{
+			"id": "site-5656",
+			"nom": "Conseil communal de Hautemorges (site de la commune)",
+			"nom_court": "Site de Hautemorges",
+			"attribution": {
+				"texte": "Commune de Hautemorges",
+				"lien": "https://www.hautemorges.ch/conseilcommunal",
+				"licence": "Actes officiels (art. 5 LDA) : métadonnées et liens seulement"
+			},
+			"voie_acces": "cron",
+			"fraicheur": "import",
+			"couverture": { "communes": [5656], "mode": "scrape" },
+			"conseil": { "body_key": "5656", "donne": ["seances"] },
+			"site": {
+				"plateforme": "i-web",
+				"variante": "seances",
+				"seances": "https://www.hautemorges.ch/seances",
+				"membres": "https://www.hautemorges.ch/conseilcommunal"
+			}
+		},
+		{
+			"id": "site-5674",
+			"nom": "Conseil général de Lovatens (site de la commune)",
+			"nom_court": "Site de Lovatens",
+			"attribution": {
+				"texte": "Commune de Lovatens",
+				"lien": "https://www.lovatens.ch/conseil-general",
+				"licence": "Actes officiels (art. 5 LDA) : métadonnées et liens seulement"
+			},
+			"voie_acces": "cron",
+			"fraicheur": "import",
+			"couverture": { "communes": [5674], "mode": "scrape" },
+			"conseil": { "body_key": "5674", "donne": ["seances"] },
+			"site": {
+				"plateforme": "i-web",
+				"variante": "seances",
+				"seances": "https://www.lovatens.ch/seances"
+			}
+		},
+		{
+			"id": "site-5704",
+			"nom": "Conseil communal de Begnins (site de la commune)",
+			"nom_court": "Site de Begnins",
+			"attribution": {
+				"texte": "Commune de Begnins",
+				"lien": "https://www.begnins.ch/conseil",
+				"licence": "Actes officiels (art. 5 LDA) : métadonnées et liens seulement"
+			},
+			"voie_acces": "cron",
+			"fraicheur": "import",
+			"couverture": { "communes": [5704], "mode": "scrape" },
+			"conseil": { "body_key": "5704", "donne": ["seances"] },
+			"site": {
+				"plateforme": "i-web",
+				"variante": "seances",
+				"seances": "https://www.begnins.ch/sitzung",
+				"membres": "https://www.begnins.ch/conseil"
+			}
+		},
+		{
+			"id": "site-5712",
+			"nom": "Conseil communal de Coppet (site de la commune)",
+			"nom_court": "Site de Coppet",
+			"attribution": {
+				"texte": "Commune de Coppet",
+				"lien": "https://www.coppet.ch/conseil",
+				"licence": "Actes officiels (art. 5 LDA) : métadonnées et liens seulement"
+			},
+			"voie_acces": "cron",
+			"fraicheur": "import",
+			"couverture": { "communes": [5712], "mode": "scrape" },
+			"conseil": { "body_key": "5712", "donne": ["seances"] },
+			"site": {
+				"plateforme": "i-web",
+				"variante": "seances",
+				"seances": "https://www.coppet.ch/seances",
+				"membres": "https://www.coppet.ch/conseil"
+			}
+		},
+		{
+			"id": "site-5727",
+			"nom": "Conseil communal de Saint-Cergue (site de la commune)",
+			"nom_court": "Site de Saint-Cergue",
+			"attribution": {
+				"texte": "Commune de Saint-Cergue",
+				"lien": "https://www.st-cergue.ch/conseil",
+				"licence": "Actes officiels (art. 5 LDA) : métadonnées et liens seulement"
+			},
+			"voie_acces": "cron",
+			"fraicheur": "import",
+			"couverture": { "communes": [5727], "mode": "non_couvert", "raison": "rien_en_ligne" },
+			"site": { "plateforme": "i-web" }
+		},
+		{
+			"id": "site-5747",
+			"nom": "Conseil général de Bofflens (site de la commune)",
+			"nom_court": "Site de Bofflens",
+			"attribution": {
+				"texte": "Commune de Bofflens",
+				"lien": "https://www.bofflens.ch/conseil-general",
+				"licence": "Actes officiels (art. 5 LDA) : métadonnées et liens seulement"
+			},
+			"voie_acces": "cron",
+			"fraicheur": "import",
+			"couverture": { "communes": [5747], "mode": "non_couvert", "raison": "rien_en_ligne" },
+			"site": { "plateforme": "i-web" }
+		},
+		{
+			"id": "site-5749",
+			"nom": "Conseil communal de Chavornay (site de la commune)",
+			"nom_court": "Site de Chavornay",
+			"attribution": {
+				"texte": "Commune de Chavornay",
+				"lien": "https://www.chavornay.ch/conseilcommunal",
+				"licence": "Actes officiels (art. 5 LDA) : métadonnées et liens seulement"
+			},
+			"voie_acces": "cron",
+			"fraicheur": "import",
+			"couverture": { "communes": [5749], "mode": "scrape" },
+			"conseil": { "body_key": "5749", "donne": ["seances"] },
+			"site": {
+				"plateforme": "i-web",
+				"variante": "seances",
+				"seances": "https://www.chavornay.ch/sitzung",
+				"membres": "https://www.chavornay.ch/conseilcommunal"
+			}
+		},
+		{
+			"id": "site-5764",
+			"nom": "Conseil communal de Vallorbe (site de la commune)",
+			"nom_court": "Site de Vallorbe",
+			"attribution": {
+				"texte": "Commune de Vallorbe",
+				"lien": "https://www.vallorbe.ch/conseilcommunal",
+				"licence": "Actes officiels (art. 5 LDA) : métadonnées et liens seulement"
+			},
+			"voie_acces": "cron",
+			"fraicheur": "import",
+			"couverture": { "communes": [5764], "mode": "scrape" },
+			"conseil": { "body_key": "5764", "donne": ["seances"] },
+			"site": {
+				"plateforme": "i-web",
+				"variante": "seances",
+				"seances": "https://www.vallorbe.ch/seances",
+				"membres": "https://www.vallorbe.ch/conseilcommunal"
+			}
+		},
+		{
+			"id": "site-5785",
+			"nom": "Conseil communal de Corcelles-le-Jorat (site de la commune)",
+			"nom_court": "Site de Corcelles-le-Jorat",
+			"attribution": {
+				"texte": "Commune de Corcelles-le-Jorat",
+				"lien": "https://www.corcelles-le-jorat.ch/conseil-communal",
+				"licence": "Actes officiels (art. 5 LDA) : métadonnées et liens seulement"
+			},
+			"voie_acces": "cron",
+			"fraicheur": "import",
+			"couverture": { "communes": [5785], "mode": "non_couvert", "raison": "rien_en_ligne" },
+			"site": { "plateforme": "i-web" }
+		},
+		{
+			"id": "site-5841",
+			"nom": "Conseil communal de Château-d'Oex (site de la commune)",
+			"nom_court": "Site de Château-d'Oex",
+			"attribution": {
+				"texte": "Commune de Château-d'Oex",
+				"lien": "https://www.chateaudoex-admin.ch/legislatif",
+				"licence": "Actes officiels (art. 5 LDA) : métadonnées et liens seulement"
+			},
+			"voie_acces": "cron",
+			"fraicheur": "import",
+			"couverture": { "communes": [5841], "mode": "scrape" },
+			"conseil": { "body_key": "5841", "donne": ["seances"] },
+			"site": {
+				"plateforme": "i-web",
+				"variante": "seances",
+				"seances": "https://www.chateaudoex-admin.ch/assemblees",
+				"membres": "https://www.chateaudoex-admin.ch/legislatif"
+			}
+		},
+		{
+			"id": "site-5851",
+			"nom": "Conseil général d'Allaman (site de la commune)",
+			"nom_court": "Site d'Allaman",
+			"attribution": {
+				"texte": "Commune d'Allaman",
+				"lien": "https://www.allaman.ch/conseil",
+				"licence": "Actes officiels (art. 5 LDA) : métadonnées et liens seulement"
+			},
+			"voie_acces": "cron",
+			"fraicheur": "import",
+			"couverture": { "communes": [5851], "mode": "scrape" },
+			"conseil": { "body_key": "5851", "donne": ["seances"] },
+			"site": {
+				"plateforme": "i-web",
+				"variante": "seances",
+				"seances": "https://www.allaman.ch/sitzung"
+			}
+		},
+		{
+			"id": "site-5855",
+			"nom": "Conseil général de Dully (site de la commune)",
+			"nom_court": "Site de Dully",
+			"attribution": {
+				"texte": "Commune de Dully",
+				"lien": "https://www.dully.ch/conseilgeneral",
+				"licence": "Actes officiels (art. 5 LDA) : métadonnées et liens seulement"
+			},
+			"voie_acces": "cron",
+			"fraicheur": "import",
+			"couverture": { "communes": [5855], "mode": "non_couvert", "raison": "preavis_seuls" },
+			"site": { "plateforme": "i-web" }
+		},
+		{
+			"id": "site-5883",
+			"nom": "Conseil communal de Corseaux (site de la commune)",
+			"nom_court": "Site de Corseaux",
+			"attribution": {
+				"texte": "Commune de Corseaux",
+				"lien": "https://www.corseaux.ch/conseil-communal",
+				"licence": "Actes officiels (art. 5 LDA) : métadonnées et liens seulement"
+			},
+			"voie_acces": "cron",
+			"fraicheur": "import",
+			"couverture": { "communes": [5883], "mode": "scrape" },
+			"conseil": { "body_key": "5883", "donne": ["seances"] },
+			"site": {
+				"plateforme": "i-web",
+				"variante": "seances",
+				"seances": "https://www.corseaux.ch/calendriers-des-seances",
+				"membres": "https://www.corseaux.ch/conseil-communal"
+			}
+		},
+		{
+			"id": "site-5892",
+			"nom": "Conseil communal de Blonay - Saint-Légier (site de la commune)",
+			"nom_court": "Site de Blonay - Saint-Légier",
+			"attribution": {
+				"texte": "Commune de Blonay - Saint-Légier",
+				"lien": "https://www.blonay-saint-legier.ch/conseil-communal",
+				"licence": "Actes officiels (art. 5 LDA) : métadonnées et liens seulement"
+			},
+			"voie_acces": "cron",
+			"fraicheur": "import",
+			"couverture": { "communes": [5892], "mode": "scrape" },
+			"conseil": { "body_key": "5892", "donne": ["seances"] },
+			"site": {
+				"plateforme": "i-web",
+				"variante": "seances",
+				"seances": "https://www.blonay-saint-legier.ch/seances",
+				"membres": "https://www.blonay-saint-legier.ch/conseil-communal"
+			}
+		},
+		{
+			"id": "site-5401",
+			"nom": "Conseil communal d'Aigle (site de la commune)",
+			"nom_court": "Site d'Aigle",
+			"attribution": {
+				"texte": "Commune d'Aigle",
+				"lien": "https://www.aigle.ch/N387/conseil-communal.html",
+				"licence": "Actes officiels (art. 5 LDA) : métadonnées et liens seulement"
+			},
+			"voie_acces": "cron",
+			"fraicheur": "import",
+			"couverture": { "communes": [5401], "mode": "scrape" },
+			"conseil": { "body_key": "5401", "donne": ["preavis", "seances"] },
+			"site": {
+				"plateforme": "quicksite",
+				"variante": "ancienne",
+				"seances": "https://www.aigle.ch/documents"
+			}
+		},
+		{
+			"id": "site-5402",
+			"nom": "Conseil communal de Bex (site de la commune)",
+			"nom_court": "Site de Bex",
+			"attribution": {
+				"texte": "Commune de Bex",
+				"lien": "https://www.bex.ch/N191/conseil-communal.html?M=16485",
+				"licence": "Actes officiels (art. 5 LDA) : métadonnées et liens seulement"
+			},
+			"voie_acces": "cron",
+			"fraicheur": "import",
+			"couverture": { "communes": [5402], "mode": "non_couvert", "raison": "forme_non_lue" },
+			"site": { "plateforme": "quicksite" }
+		},
+		{
+			"id": "site-5405",
+			"nom": "Conseil communal de Gryon (site de la commune)",
+			"nom_court": "Site de Gryon",
+			"attribution": {
+				"texte": "Commune de Gryon",
+				"lien": "https://www.gryon.ch",
+				"licence": "Actes officiels (art. 5 LDA) : métadonnées et liens seulement"
+			},
+			"voie_acces": "cron",
+			"fraicheur": "import",
+			"couverture": { "communes": [5405], "mode": "non_couvert", "raison": "rien_en_ligne" },
+			"site": { "plateforme": "quicksite" }
+		},
+		{
+			"id": "site-5409",
+			"nom": "Conseil communal d'Ollon (site de la commune)",
+			"nom_court": "Site d'Ollon",
+			"attribution": {
+				"texte": "Commune d'Ollon",
+				"lien": "https://www.ollon.ch/N698/conseil-communal.html",
+				"licence": "Actes officiels (art. 5 LDA) : métadonnées et liens seulement"
+			},
+			"voie_acces": "cron",
+			"fraicheur": "import",
+			"couverture": { "communes": [5409], "mode": "non_couvert", "raison": "forme_non_lue" },
+			"site": { "plateforme": "quicksite" }
+		},
+		{
+			"id": "site-5413",
+			"nom": "Conseil communal de Roche (site de la commune)",
+			"nom_court": "Site de Roche",
+			"attribution": {
+				"texte": "Commune de Roche",
+				"lien": "https://www.roche-vd.ch/N474/conseil-communal.html",
+				"licence": "Actes officiels (art. 5 LDA) : métadonnées et liens seulement"
+			},
+			"voie_acces": "cron",
+			"fraicheur": "import",
+			"couverture": { "communes": [5413], "mode": "scrape" },
+			"conseil": { "body_key": "5413", "donne": ["objets", "seances"] },
+			"site": {
+				"plateforme": "quicksite",
+				"variante": "conseil",
+				"seances": "https://www.roche-vd.ch/conseilcommunal/public/ordredujour/",
+				"membres": "https://www.roche-vd.ch/conseilcommunal/public/conseillers/"
+			}
+		},
+		{
+			"id": "site-5415",
+			"nom": "Conseil communal d'Yvorne (site de la commune)",
+			"nom_court": "Site d'Yvorne",
+			"attribution": {
+				"texte": "Commune d'Yvorne",
+				"lien": "https://www.yvorne.ch/N675/conseil-communal.html",
+				"licence": "Actes officiels (art. 5 LDA) : métadonnées et liens seulement"
+			},
+			"voie_acces": "cron",
+			"fraicheur": "import",
+			"couverture": { "communes": [5415], "mode": "scrape" },
+			"conseil": { "body_key": "5415", "donne": ["seances"] },
+			"site": {
+				"plateforme": "quicksite",
+				"variante": "coreapi",
+				"seances": "https://www.yvorne.ch/documents-conseil-communal?t=tagstext%3A'documents.Préavis'&M=1439",
+				"coreapi": {
+					"projet": "yvorne25",
+					"vue": "documentconseildates",
+					"noeud": 515,
+					"taille": 60,
+					"tri": "date_extid"
+				}
+			}
+		},
+		{
+			"id": "site-5431",
+			"nom": "Conseil général de Mollens (site de la commune)",
+			"nom_court": "Site de Mollens",
+			"attribution": {
+				"texte": "Commune de Mollens",
+				"lien": "https://www.mollensvd.ch/N527/conseil-general.html",
+				"licence": "Actes officiels (art. 5 LDA) : métadonnées et liens seulement"
+			},
+			"voie_acces": "cron",
+			"fraicheur": "import",
+			"couverture": { "communes": [5431], "mode": "scrape" },
+			"conseil": { "body_key": "5431", "donne": ["seances"] },
+			"site": {
+				"plateforme": "quicksite",
+				"variante": "coreapi",
+				"seances": "https://www.mollensvd.ch/N529/proces-verbaux.html",
+				"coreapi": {
+					"projet": "mollens25",
+					"vue": "documentconseil",
+					"noeud": 529,
+					"taille": 60,
+					"tri": "date_extid"
+				}
+			}
+		},
+		{
+			"id": "site-5474",
+			"nom": "Conseil général de La Chaux (Cossonay) (site de la commune)",
+			"nom_court": "Site de La Chaux (Cossonay)",
+			"attribution": {
+				"texte": "Commune de La Chaux (Cossonay)",
+				"lien": "https://www.lachaux.ch/N1006/conseil-general.html",
+				"licence": "Actes officiels (art. 5 LDA) : métadonnées et liens seulement"
+			},
+			"voie_acces": "cron",
+			"fraicheur": "import",
+			"couverture": { "communes": [5474], "mode": "scrape" },
+			"conseil": { "body_key": "5474", "donne": ["seances"] },
+			"site": {
+				"plateforme": "quicksite",
+				"variante": "coreapi",
+				"seances": "https://www.lachaux.ch/documents-conseil-general",
+				"coreapi": {
+					"projet": "lachaux25",
+					"vue": "documentconseildates",
+					"noeud": 692,
+					"taille": 60,
+					"tri": "date_extid"
+				}
+			}
+		},
+		{
+			"id": "site-5497",
+			"nom": "Conseil général de Pompaples (site de la commune)",
+			"nom_court": "Site de Pompaples",
+			"attribution": {
+				"texte": "Commune de Pompaples",
+				"lien": "https://www.pompaples.ch/N843/conseil-general.html",
+				"licence": "Actes officiels (art. 5 LDA) : métadonnées et liens seulement"
+			},
+			"voie_acces": "cron",
+			"fraicheur": "import",
+			"couverture": { "communes": [5497], "mode": "scrape" },
+			"conseil": { "body_key": "5497", "donne": ["preavis", "seances"] },
+			"site": {
+				"plateforme": "quicksite",
+				"variante": "coreapi",
+				"seances": "https://www.pompaples.ch/N667/documents.html?t=tagstext%3A'documents.préavis'",
+				"coreapi": {
+					"projet": "pompaples25",
+					"vue": "documentconseildates",
+					"noeud": 667,
+					"taille": 60,
+					"tri": "date_extid"
+				}
+			}
+		},
+		{
+			"id": "site-5512",
+			"nom": "Conseil communal de Bercher (site de la commune)",
+			"nom_court": "Site de Bercher",
+			"attribution": {
+				"texte": "Commune de Bercher",
+				"lien": "https://www.bercher-vd.ch/N786/conseil-communal.html",
+				"licence": "Actes officiels (art. 5 LDA) : métadonnées et liens seulement"
+			},
+			"voie_acces": "cron",
+			"fraicheur": "import",
+			"couverture": { "communes": [5512], "mode": "non_couvert", "raison": "rien_en_ligne" },
+			"site": { "plateforme": "quicksite" }
+		},
+		{
+			"id": "site-5521",
+			"nom": "Conseil communal d'Etagnières (site de la commune)",
+			"nom_court": "Site d'Etagnières",
+			"attribution": {
+				"texte": "Commune d'Etagnières",
+				"lien": "https://www.etagnieres.ch/N612/conseil-communal.html",
+				"licence": "Actes officiels (art. 5 LDA) : métadonnées et liens seulement"
+			},
+			"voie_acces": "cron",
+			"fraicheur": "import",
+			"couverture": { "communes": [5521], "mode": "non_couvert", "raison": "forme_non_lue" },
+			"site": { "plateforme": "quicksite" }
+		},
+		{
+			"id": "site-5531",
+			"nom": "Conseil général de Penthéréaz (site de la commune)",
+			"nom_court": "Site de Penthéréaz",
+			"attribution": {
+				"texte": "Commune de Penthéréaz",
+				"lien": "https://www.penthereaz.ch/N1208/conseil-general.html",
+				"licence": "Actes officiels (art. 5 LDA) : métadonnées et liens seulement"
+			},
+			"voie_acces": "cron",
+			"fraicheur": "import",
+			"couverture": { "communes": [5531], "mode": "non_couvert", "raison": "rien_en_ligne" },
+			"site": { "plateforme": "quicksite" }
+		},
+		{
+			"id": "site-5585",
+			"nom": "Conseil communal de Jouxtens-Mézery (site de la commune)",
+			"nom_court": "Site de Jouxtens-Mézery",
+			"attribution": {
+				"texte": "Commune de Jouxtens-Mézery",
+				"lien": "https://www.jouxtens-mezery.ch/N662/conseil-communal.html",
+				"licence": "Actes officiels (art. 5 LDA) : métadonnées et liens seulement"
+			},
+			"voie_acces": "cron",
+			"fraicheur": "import",
+			"couverture": { "communes": [5585], "mode": "scrape" },
+			"conseil": { "body_key": "5585", "donne": ["preavis", "seances"] },
+			"site": {
+				"plateforme": "quicksite",
+				"variante": "coreapi",
+				"seances": "https://www.jouxtens-mezery.ch/N524/preavis-municipaux.html",
+				"coreapi": {
+					"projet": "jouxtens25",
+					"vue": "documentconseil",
+					"noeud": 524,
+					"taille": 60,
+					"tri": "date_extid_desc_rank"
+				}
+			}
+		},
+		{
+			"id": "site-5621",
+			"nom": "Conseil général d'Aclens (site de la commune)",
+			"nom_court": "Site d'Aclens",
+			"attribution": {
+				"texte": "Commune d'Aclens",
+				"lien": "https://www.aclens.ch/N558/conseil-general.html",
+				"licence": "Actes officiels (art. 5 LDA) : métadonnées et liens seulement"
+			},
+			"voie_acces": "cron",
+			"fraicheur": "import",
+			"couverture": { "communes": [5621], "mode": "scrape" },
+			"conseil": { "body_key": "5621", "donne": ["preavis", "seances"] },
+			"site": {
+				"plateforme": "quicksite",
+				"variante": "coreapi",
+				"seances": "https://www.aclens.ch/N560/documents-du-conseil-general.html",
+				"coreapi": {
+					"projet": "aclens26",
+					"vue": "documentconseildates",
+					"noeud": 560,
+					"taille": 100,
+					"tri": "date_extid"
+				}
+			}
+		},
+		{
+			"id": "site-5636",
+			"nom": "Conseil communal d'Etoy (site de la commune)",
+			"nom_court": "Site d'Etoy",
+			"attribution": {
+				"texte": "Commune d'Etoy",
+				"lien": "https://www.etoy.ch/N1741/conseil-communal.html",
+				"licence": "Actes officiels (art. 5 LDA) : métadonnées et liens seulement"
+			},
+			"voie_acces": "cron",
+			"fraicheur": "import",
+			"couverture": { "communes": [5636], "mode": "scrape" },
+			"conseil": { "body_key": "5636", "donne": ["preavis", "seances"] },
+			"site": {
+				"plateforme": "quicksite",
+				"variante": "coreapi",
+				"seances": "https://www.etoy.ch/N604/preavis-et-decisions.html",
+				"coreapi": {
+					"projet": "etoy26",
+					"vue": "documentconseilyears",
+					"noeud": 604,
+					"taille": 500,
+					"tri": "date_extid_desc_doctag_rank"
+				}
+			}
+		},
+		{
+			"id": "site-5639",
+			"nom": "Conseil général de Lully (site de la commune)",
+			"nom_court": "Site de Lully",
+			"attribution": {
+				"texte": "Commune de Lully",
+				"lien": "https://www.lully.ch/N990/conseil-general.html",
+				"licence": "Actes officiels (art. 5 LDA) : métadonnées et liens seulement"
+			},
+			"voie_acces": "cron",
+			"fraicheur": "import",
+			"couverture": { "communes": [5639], "mode": "scrape" },
+			"conseil": { "body_key": "5639", "donne": ["preavis", "seances"] },
+			"site": {
+				"plateforme": "quicksite",
+				"variante": "coreapi",
+				"seances": "https://www.lully.ch/N522/documents-du-conseil-general.html",
+				"coreapi": {
+					"projet": "lully25",
+					"vue": "documentconseildates",
+					"noeud": 522,
+					"taille": 60,
+					"tri": "date_extid"
+				}
+			}
+		},
+		{
+			"id": "site-5673",
+			"nom": "Conseil général de Hermenches (site de la commune)",
+			"nom_court": "Site de Hermenches",
+			"attribution": {
+				"texte": "Commune de Hermenches",
+				"lien": "https://www.hermenches.ch/N529/conseil-general.html",
+				"licence": "Actes officiels (art. 5 LDA) : métadonnées et liens seulement"
+			},
+			"voie_acces": "cron",
+			"fraicheur": "import",
+			"couverture": { "communes": [5673], "mode": "scrape" },
+			"conseil": { "body_key": "5673", "donne": ["preavis", "seances"] },
+			"site": {
+				"plateforme": "quicksite",
+				"variante": "coreapi",
+				"seances": "https://www.hermenches.ch/N532/preavis-extraits-de-pv.html",
+				"coreapi": {
+					"projet": "hermenches25",
+					"vue": "documentconseildates",
+					"noeud": 532,
+					"taille": 60,
+					"tri": "date_extid"
+				}
+			}
+		},
+		{
+			"id": "site-5707",
+			"nom": "Conseil communal de Chavannes-de-Bogis (site de la commune)",
+			"nom_court": "Site de Chavannes-de-Bogis",
+			"attribution": {
+				"texte": "Commune de Chavannes-de-Bogis",
+				"lien": "https://www.chavannes-de-bogis.ch/N591/conseil-communal.html",
+				"licence": "Actes officiels (art. 5 LDA) : métadonnées et liens seulement"
+			},
+			"voie_acces": "cron",
+			"fraicheur": "import",
+			"couverture": { "communes": [5707], "mode": "scrape" },
+			"conseil": { "body_key": "5707", "donne": ["preavis", "seances"] },
+			"site": {
+				"plateforme": "quicksite",
+				"variante": "coreapi",
+				"seances": "https://www.chavannes-de-bogis.ch/N593/documents-du-conseil-communal.html",
+				"coreapi": {
+					"projet": "chavannesbogis25",
+					"vue": "documentconseildates",
+					"noeud": 593,
+					"taille": 60,
+					"tri": "date_extid"
+				}
+			}
+		},
+		{
+			"id": "site-5711",
+			"nom": "Conseil communal de Commugny (site de la commune)",
+			"nom_court": "Site de Commugny",
+			"attribution": {
+				"texte": "Commune de Commugny",
+				"lien": "https://www.commugny.ch/conseil_communal",
+				"licence": "Actes officiels (art. 5 LDA) : métadonnées et liens seulement"
+			},
+			"voie_acces": "cron",
+			"fraicheur": "import",
+			"couverture": { "communes": [5711], "mode": "non_couvert", "raison": "forme_non_lue" },
+			"site": { "plateforme": "quicksite" }
+		},
+		{
+			"id": "site-5714",
+			"nom": "Conseil communal de Crassier (site de la commune)",
+			"nom_court": "Site de Crassier",
+			"attribution": {
+				"texte": "Commune de Crassier",
+				"lien": "https://www.crassier.ch/N590/conseil-communal.html",
+				"licence": "Actes officiels (art. 5 LDA) : métadonnées et liens seulement"
+			},
+			"voie_acces": "cron",
+			"fraicheur": "import",
+			"couverture": { "communes": [5714], "mode": "scrape" },
+			"conseil": { "body_key": "5714", "donne": ["preavis", "seances"] },
+			"site": {
+				"plateforme": "quicksite",
+				"variante": "coreapi",
+				"seances": "https://www.crassier.ch/N650/documents-du-conseil-communal.html",
+				"coreapi": {
+					"projet": "crassier25",
+					"vue": "documentconseildates",
+					"noeud": 650,
+					"taille": 60,
+					"tri": "date_extid"
+				}
+			}
+		},
+		{
+			"id": "site-5715",
+			"nom": "Conseil communal de Duillier (site de la commune)",
+			"nom_court": "Site de Duillier",
+			"attribution": {
+				"texte": "Commune de Duillier",
+				"lien": "https://www.duillier.ch/N528/conseil-communal.html",
+				"licence": "Actes officiels (art. 5 LDA) : métadonnées et liens seulement"
+			},
+			"voie_acces": "cron",
+			"fraicheur": "import",
+			"couverture": { "communes": [5715], "mode": "scrape" },
+			"conseil": { "body_key": "5715", "donne": ["preavis", "seances"] },
+			"site": {
+				"plateforme": "quicksite",
+				"variante": "coreapi",
+				"seances": "https://www.duillier.ch/N543/preavis-municipaux.html",
+				"coreapi": [
+					{
+						"projet": "duillier25",
+						"vue": "documentconseil",
+						"noeud": 543,
+						"taille": 60,
+						"tri": "date_extid_desc_doctag_rank"
+					},
+					{
+						"projet": "duillier25",
+						"vue": "documentconseil",
+						"noeud": 720,
+						"taille": 60,
+						"tri": "date_extid"
+					}
+				]
+			}
+		},
+		{
+			"id": "site-5717",
+			"nom": "Conseil communal de Founex (site de la commune)",
+			"nom_court": "Site de Founex",
+			"attribution": {
+				"texte": "Commune de Founex",
+				"lien": "https://www.founex.ch/N1487/conseil-communal.html",
+				"licence": "Actes officiels (art. 5 LDA) : métadonnées et liens seulement"
+			},
+			"voie_acces": "cron",
+			"fraicheur": "import",
+			"couverture": { "communes": [5717], "mode": "scrape" },
+			"conseil": { "body_key": "5717", "donne": ["preavis", "seances"] },
+			"site": {
+				"plateforme": "quicksite",
+				"variante": "coreapi",
+				"seances": "https://www.founex.ch/N640/documents.html",
+				"coreapi": {
+					"projet": "founex25",
+					"vue": "documentconseildates",
+					"noeud": 640,
+					"taille": 60,
+					"tri": "date_extid"
+				}
+			}
+		},
+		{
+			"id": "site-5719",
+			"nom": "Conseil communal de Gingins (site de la commune)",
+			"nom_court": "Site de Gingins",
+			"attribution": {
+				"texte": "Commune de Gingins",
+				"lien": "https://www.gingins.ch/N532/conseil-communal.html",
+				"licence": "Actes officiels (art. 5 LDA) : métadonnées et liens seulement"
+			},
+			"voie_acces": "cron",
+			"fraicheur": "import",
+			"couverture": { "communes": [5719], "mode": "scrape" },
+			"conseil": { "body_key": "5719", "donne": ["seances"] },
+			"site": {
+				"plateforme": "quicksite",
+				"variante": "coreapi",
+				"seances": "https://www.gingins.ch/documents-conseil-communal",
+				"coreapi": {
+					"projet": "gingins24",
+					"vue": "documentconseil",
+					"noeud": 850,
+					"taille": 60,
+					"tri": "date_extid"
+				}
+			}
+		},
+		{
+			"id": "site-5720",
+			"nom": "Conseil communal de Givrins (site de la commune)",
+			"nom_court": "Site de Givrins",
+			"attribution": {
+				"texte": "Commune de Givrins",
+				"lien": "https://www.givrins.ch/N541/conseil-communal.html",
+				"licence": "Actes officiels (art. 5 LDA) : métadonnées et liens seulement"
+			},
+			"voie_acces": "cron",
+			"fraicheur": "import",
+			"couverture": { "communes": [5720], "mode": "non_couvert", "raison": "forme_non_lue" },
+			"site": { "plateforme": "quicksite" }
+		},
+		{
+			"id": "site-5723",
+			"nom": "Conseil communal de Mies (site de la commune)",
+			"nom_court": "Site de Mies",
+			"attribution": {
+				"texte": "Commune de Mies",
+				"lien": "https://www.mies.ch/N2398/conseil-communal.html",
+				"licence": "Actes officiels (art. 5 LDA) : métadonnées et liens seulement"
+			},
+			"voie_acces": "cron",
+			"fraicheur": "import",
+			"couverture": { "communes": [5723], "mode": "scrape" },
+			"conseil": { "body_key": "5723", "donne": ["preavis", "seances"] },
+			"site": {
+				"plateforme": "quicksite",
+				"variante": "coreapi",
+				"seances": "https://www.mies.ch/documents-conseil-communal",
+				"coreapi": {
+					"projet": "mies24",
+					"vue": "documentconseildates",
+					"noeud": 984,
+					"taille": 60,
+					"tri": "date_extid"
+				}
+			}
+		},
+		{
+			"id": "site-5726",
+			"nom": "Conseil communal de La Rippe (site de la commune)",
+			"nom_court": "Site de La Rippe",
+			"attribution": {
+				"texte": "Commune de La Rippe",
+				"lien": "https://www.larippe.ch/N922/le-conseil-communal.html",
+				"licence": "Actes officiels (art. 5 LDA) : métadonnées et liens seulement"
+			},
+			"voie_acces": "cron",
+			"fraicheur": "import",
+			"couverture": { "communes": [5726], "mode": "non_couvert", "raison": "preavis_seuls" },
+			"site": { "plateforme": "quicksite" }
+		},
+		{
+			"id": "site-5728",
+			"nom": "Conseil général de Signy-Avenex (site de la commune)",
+			"nom_court": "Site de Signy-Avenex",
+			"attribution": {
+				"texte": "Commune de Signy-Avenex",
+				"lien": "https://www.signy.ch/N533/conseil-general.html",
+				"licence": "Actes officiels (art. 5 LDA) : métadonnées et liens seulement"
+			},
+			"voie_acces": "cron",
+			"fraicheur": "import",
+			"couverture": { "communes": [5728], "mode": "scrape" },
+			"conseil": { "body_key": "5728", "donne": ["preavis", "seances"] },
+			"site": {
+				"plateforme": "quicksite",
+				"variante": "coreapi",
+				"seances": "https://www.signy.ch/preavis-municipaux",
+				"coreapi": {
+					"projet": "signy25",
+					"vue": "documentconseildates",
+					"noeud": 2617,
+					"taille": 30,
+					"tri": "date_extid"
+				}
+			}
+		},
+		{
+			"id": "site-5730",
+			"nom": "Conseil communal de Trélex (site de la commune)",
+			"nom_court": "Site de Trélex",
+			"attribution": {
+				"texte": "Commune de Trélex",
+				"lien": "https://www.trelex.ch/N524/conseil-communal.html",
+				"licence": "Actes officiels (art. 5 LDA) : métadonnées et liens seulement"
+			},
+			"voie_acces": "cron",
+			"fraicheur": "import",
+			"couverture": { "communes": [5730], "mode": "scrape" },
+			"conseil": { "body_key": "5730", "donne": ["preavis", "seances"] },
+			"site": {
+				"plateforme": "quicksite",
+				"variante": "coreapi",
+				"seances": "https://www.trelex.ch/documents-conseil-communal?t=tagstext%3A'documents.Préavis'&M=895",
+				"coreapi": {
+					"projet": "trelex",
+					"vue": "documentconseil",
+					"noeud": 757,
+					"taille": 60,
+					"tri": "date_extid"
+				}
+			}
+		},
+		{
+			"id": "site-5754",
+			"nom": "Conseil général de Juriens (site de la commune)",
+			"nom_court": "Site de Juriens",
+			"attribution": {
+				"texte": "Commune de Juriens",
+				"lien": "https://www.juriens.ch/N910/conseil-general.html",
+				"licence": "Actes officiels (art. 5 LDA) : métadonnées et liens seulement"
+			},
+			"voie_acces": "cron",
+			"fraicheur": "import",
+			"couverture": { "communes": [5754], "mode": "scrape" },
+			"conseil": { "body_key": "5754", "donne": ["preavis", "seances"] },
+			"site": {
+				"plateforme": "quicksite",
+				"variante": "coreapi",
+				"seances": "https://www.juriens.ch/N586/preavis-municipaux.html",
+				"coreapi": [
+					{
+						"projet": "juriens25",
+						"vue": "documentconseil",
+						"noeud": 586,
+						"taille": 60,
+						"tri": "date_extid"
+					},
+					{
+						"projet": "juriens25",
+						"vue": "documentconseil",
+						"noeud": 959,
+						"taille": 60,
+						"tri": "date_extid"
+					}
+				]
+			}
+		},
+		{
+			"id": "site-5798",
+			"nom": "Conseil général de Ropraz (site de la commune)",
+			"nom_court": "Site de Ropraz",
+			"attribution": {
+				"texte": "Commune de Ropraz",
+				"lien": "https://www.ropraz.ch/N829/conseil-general.html",
+				"licence": "Actes officiels (art. 5 LDA) : métadonnées et liens seulement"
+			},
+			"voie_acces": "cron",
+			"fraicheur": "import",
+			"couverture": { "communes": [5798], "mode": "scrape" },
+			"conseil": { "body_key": "5798", "donne": ["preavis", "seances"] },
+			"site": {
+				"plateforme": "quicksite",
+				"variante": "coreapi",
+				"seances": "https://www.ropraz.ch/documents-du-conseil",
+				"coreapi": {
+					"projet": "ropraz26",
+					"vue": "documentconseil",
+					"noeud": 748,
+					"taille": 200,
+					"tri": "date_extid_desc_rank"
+				}
+			}
+		},
+		{
+			"id": "site-5799",
+			"nom": "Conseil communal de Servion (site de la commune)",
+			"nom_court": "Site de Servion",
+			"attribution": {
+				"texte": "Commune de Servion",
+				"lien": "https://www.servion.ch/N671/conseil-communal.html",
+				"licence": "Actes officiels (art. 5 LDA) : métadonnées et liens seulement"
+			},
+			"voie_acces": "cron",
+			"fraicheur": "import",
+			"couverture": { "communes": [5799], "mode": "scrape" },
+			"conseil": { "body_key": "5799", "donne": ["preavis", "seances"] },
+			"site": {
+				"plateforme": "quicksite",
+				"variante": "coreapi",
+				"seances": "https://www.servion.ch/documents-conseil-communal",
+				"coreapi": {
+					"projet": "servion24",
+					"vue": "documentconseil",
+					"noeud": 1342,
+					"taille": 60,
+					"tri": "date_extid"
+				}
+			}
+		},
+		{
+			"id": "site-5805",
+			"nom": "Conseil communal d'Oron (site de la commune)",
+			"nom_court": "Site d'Oron",
+			"attribution": {
+				"texte": "Commune d'Oron",
+				"lien": "https://www.oron.ch/N724/conseil-communal.html",
+				"licence": "Actes officiels (art. 5 LDA) : métadonnées et liens seulement"
+			},
+			"voie_acces": "cron",
+			"fraicheur": "import",
+			"couverture": { "communes": [5805], "mode": "scrape" },
+			"conseil": { "body_key": "5805", "donne": ["preavis", "seances"] },
+			"site": {
+				"plateforme": "quicksite",
+				"variante": "coreapi",
+				"seances": "https://www.oron.ch/documents-conseil",
+				"coreapi": {
+					"projet": "oron25",
+					"vue": "documentconseildates",
+					"noeud": 727,
+					"taille": 60,
+					"tri": "date_extid_asc_rank"
+				}
+			}
+		},
+		{
+			"id": "site-5813",
+			"nom": "Conseil général de Chevroux (site de la commune)",
+			"nom_court": "Site de Chevroux",
+			"attribution": {
+				"texte": "Commune de Chevroux",
+				"lien": "https://www.chevroux.ch/N561/conseil-general.html",
+				"licence": "Actes officiels (art. 5 LDA) : métadonnées et liens seulement"
+			},
+			"voie_acces": "cron",
+			"fraicheur": "import",
+			"couverture": { "communes": [5813], "mode": "scrape" },
+			"conseil": { "body_key": "5813", "donne": ["preavis", "seances"] },
+			"site": {
+				"plateforme": "quicksite",
+				"variante": "coreapi",
+				"seances": "https://www.chevroux.ch/N564/documents-du-conseil.html",
+				"coreapi": {
+					"projet": "chevroux25",
+					"vue": "documentconseildates",
+					"noeud": 564,
+					"taille": 80,
+					"tri": "date_extid"
+				}
+			}
+		},
+		{
+			"id": "site-5854",
+			"nom": "Conseil général de Burtigny (site de la commune)",
+			"nom_court": "Site de Burtigny",
+			"attribution": {
+				"texte": "Commune de Burtigny",
+				"lien": "https://www.burtigny.ch/N1038/conseil-general.html",
+				"licence": "Actes officiels (art. 5 LDA) : métadonnées et liens seulement"
+			},
+			"voie_acces": "cron",
+			"fraicheur": "import",
+			"couverture": { "communes": [5854], "mode": "non_couvert", "raison": "forme_non_lue" },
+			"site": { "plateforme": "quicksite" }
+		},
+		{
+			"id": "site-5860",
+			"nom": "Conseil communal de Perroy (site de la commune)",
+			"nom_court": "Site de Perroy",
+			"attribution": {
+				"texte": "Commune de Perroy",
+				"lien": "https://www.perroy.ch/N960/conseil-communal.html",
+				"licence": "Actes officiels (art. 5 LDA) : métadonnées et liens seulement"
+			},
+			"voie_acces": "cron",
+			"fraicheur": "import",
+			"couverture": { "communes": [5860], "mode": "non_couvert", "raison": "forme_non_lue" },
+			"site": { "plateforme": "quicksite" }
+		},
+		{
+			"id": "site-5861",
+			"nom": "Conseil communal de Rolle (site de la commune)",
+			"nom_court": "Site de Rolle",
+			"attribution": {
+				"texte": "Commune de Rolle",
+				"lien": "https://www.rolle.ch/N285/conseil-communal.html",
+				"licence": "Actes officiels (art. 5 LDA) : métadonnées et liens seulement"
+			},
+			"voie_acces": "cron",
+			"fraicheur": "import",
+			"couverture": { "communes": [5861], "mode": "scrape" },
+			"conseil": { "body_key": "5861", "donne": ["preavis", "seances"] },
+			"site": {
+				"plateforme": "quicksite",
+				"variante": "coreapi",
+				"seances": "https://www.rolle.ch/N1246/documents-du-conseil.html",
+				"coreapi": {
+					"projet": "rolle",
+					"vue": "documentconseil",
+					"noeud": 1246,
+					"taille": 50,
+					"tri": "date_extid"
+				}
+			}
+		},
+		{
+			"id": "site-5886",
+			"nom": "Conseil communal de Montreux (site de la commune)",
+			"nom_court": "Site de Montreux",
+			"attribution": {
+				"texte": "Commune de Montreux",
+				"lien": "https://www.conseilmontreux.ch/",
+				"licence": "Actes officiels (art. 5 LDA) : métadonnées et liens seulement"
+			},
+			"voie_acces": "cron",
+			"fraicheur": "import",
+			"couverture": { "communes": [5886], "mode": "scrape" },
+			"conseil": { "body_key": "5886", "donne": ["objets", "seances"] },
+			"site": {
+				"plateforme": "quicksite",
+				"variante": "conseil",
+				"seances": "https://www.conseilmontreux.ch/conseilcommunal/public/ordredujour/",
+				"membres": "https://www.conseilmontreux.ch/conseilcommunal/public/conseillers/"
+			}
+		},
+		{
+			"id": "site-5890",
+			"nom": "Conseil communal de Vevey (site de la commune)",
+			"nom_court": "Site de Vevey",
+			"attribution": {
+				"texte": "Commune de Vevey",
+				"lien": "https://www.vevey.ch/vie-politique/conseil-communal/seances-passees-et-videos",
+				"licence": "Actes officiels (art. 5 LDA) : métadonnées et liens seulement"
+			},
+			"voie_acces": "cron",
+			"fraicheur": "import",
+			"couverture": { "communes": [5890], "mode": "scrape" },
+			"conseil": { "body_key": "5890", "donne": ["seances"] },
+			"site": {
+				"plateforme": "quicksite",
+				"variante": "conseil-externe",
+				"seances": "https://www.vevey.ch/vie-politique/conseil-communal/seances-passees-et-videos"
 			}
 		}
 	]

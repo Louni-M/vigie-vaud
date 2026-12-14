@@ -1,0 +1,134 @@
+# made by 100x verify mutate
+# command: cd web && pnpm -s exec vitest run --project serveur src/lib/api.test.ts -t "lecture|appel"
+# defect: web/src/lib/api.ts:116 word: 'FieldName' becomes 'FieldGeometry'
+# exit: 1
+# digest: e9bd1e3382b46dba
+FAIL  lecture-wms. a planted defect made the check fail at web/src/lib/api.ts:116: word: 'FieldName' becomes 'FieldGeometry' (exit 1)
+RUN  v5.1.2 <project>/web
+
+ ❯ |serveur| src/lib/api.test.ts (18 tests | 4 failed | 8 skipped) 59ms
+   ❯ la lecture d’une réponse du WMS (4)
+     × lit les champs sous leurs alias, « Null » comme null, et le point en longitude et latitude 10ms
+     × lit une polyligne en ses chemins, et une valeur hors CDATA avec ses entités XML 3ms
+     × rend une géométrie vide comme absente 1ms
+     × rend une liste vide pour une réponse sans entité, et rejette ce qui n’est pas une réponse du WMS 1ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 4 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |serveur| src/lib/api.test.ts > la lecture d’une réponse du WMS > lit les champs sous leurs alias, « Null » comme null, et le point en longitude et latitude
+AssertionError: expected [ { champs: { '': null }, …(1) } ] to deeply equal [ { champs: { …(4) }, …(1) } ]
+
+- Expected
++ Received
+
+@@ -1,12 +1,9 @@
+  [
+    {
+      "champs": {
+-       "Avis d’enquête": "https://x/?a=1&b=2",
+-       "Description": null,
+-       "N° CAMAC": "12",
+-       "OBJECTID": "7",
++       "": null,
+      },
+      "geometrie": {
+        "point": [
+          6.5,
+          46.5,
+
+ ❯ src/lib/api.test.ts:95:31
+     93|    { champs: { OBJECTID: 7, 'N° CAMAC': 12, 'Avis d’enquête': 'https:/…
+     94|   ]);
+     95|   expect(lireReponseWms(xml)).toEqual([
+       |                               ^
+     96|    {
+     97|     champs: { OBJECTID: '7', 'N° CAMAC': '12', 'Avis d’enquête': 'http…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/4]⎯
+
+ FAIL  |serveur| src/lib/api.test.ts > la lecture d’une réponse du WMS > lit une polyligne en ses chemins, et une valeur hors CDATA avec ses entités XML
+AssertionError: expected [ Array(1) ] to deeply equal [ { …(2) } ]
+
+- Expected
++ Received
+
+@@ -1,9 +1,9 @@
+  [
+    {
+      "champs": {
+-       "OBJECTID": "10&#X0;<",
++       "": "10&#X0;<",
+      },
+      "geometrie": {
+        "lignes": [
+          [
+            [
+
+ ❯ src/lib/api.test.ts:106:31
+    104|   const xml = xmlWms('c', [{ champs: { OBJECTID: 1 }, lignes: [[[6, 46…
+    105|    .replace('<![CDATA[1]]>', '&#49;&#x30;&#X0;&lt;');
+    106|   expect(lireReponseWms(xml)).toEqual([
+       |                               ^
+    107|    { champs: { OBJECTID: '10&#X0;<' }, geometrie: { lignes: [[[6, 46],…
+    108|   ]);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/4]⎯
+
+ FAIL  |serveur| src/lib/api.test.ts > la lecture d’une réponse du WMS > rend une géométrie vide comme absente
+AssertionError: expected [ { champs: { '': '1' }, …(1) } ] to deeply equal [ { champs: { OBJECTID: '1' }, …(1) } ]
+
+- Expected
++ Received
+
+  [
+    {
+      "champs": {
+-       "OBJECTID": "1",
++       "": "1",
+      },
+      "geometrie": null,
+    },
+  ]
+
+ ❯ src/lib/api.test.ts:116:31
+    114|    '<esri_wms:FieldGeometry></esri_wms:FieldGeometry>'
+    115|   );
+    116|   expect(lireReponseWms(xml)).toEqual([{ champs: { OBJECTID: '1' }, ge…
+       |                               ^
+    117|  });
+    118|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/4]⎯
+
+ FAIL  |serveur| src/lib/api.test.ts > la lecture d’une réponse du WMS > rend une liste vide pour une réponse sans entité, et rejette ce qui n’est pas une réponse du WMS
+AssertionError: expected [ { …(2) } ] to deeply equal [ { champs: { …(2) }, …(1) } ]
+
+- Expected
++ Received
+
+  [
+    {
+      "champs": {
+-       "Description": "ServiceException",
+-       "OBJECTID": "1",
++       "": "ServiceException",
+      },
+      "geometrie": null,
+    },
+  ]
+
+ ❯ src/lib/api.test.ts:125:32
+    123|   // Une description qui cite le mot n'est pas une exception.
+    124|   const cite = xmlWms('c', [{ champs: { OBJECTID: 1, Description: 'Ser…
+    125|   expect(lireReponseWms(cite)).toEqual([{ champs: { OBJECTID: '1', Des…
+       |                                ^
+    126|  });
+    127| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/4]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  4 failed | 6 passed | 8 skipped (18)
+   Start at  20:46:03
+   Duration  332ms (transform 41%, tests 35%, import 21%, worker 3%)

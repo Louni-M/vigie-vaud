@@ -1,18 +1,23 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import { delaiDepasse } from './chargement.js';
+import { delaiExpire, sansReponse } from '#tests/sans-reponse.js';
 import {
+	dateHeure,
 	deduireCouverture,
 	libelleCellule,
 	libelleCommunes,
 	libelleEtat,
 	libelleLimites,
-	libellePaire
+	libellePaire,
+	libellePlateforme
 } from './couverture.js';
-import { chargerEtatSources, lienPannes, lireEtatSources } from './etat-sources.js';
+import { chargerEtatSources, lienIssuePlateforme, lienPannes, lireEtatSources } from './etat-sources.js';
 import type { CoucheInscrite } from './registre/types.js';
 import { COUCHES } from './registre/couches.js';
-import type { EtatSource, EtatSources, Source } from './schema.js';
-import { SOURCES } from './sources.js';
+import type { EtatSource, EtatSources, Plateforme, RaisonNonCouvert, Source } from './schema.js';
+import { PLATEFORMES, SOURCES } from './sources.js';
 import communesJ0 from '../../static/communes.json';
+import { avecSources, sourceNonCouverte, sourceSite } from '#tests/faux-conseils.js';
 
 const MAINTENANT = new Date('2026-10-12T14:30:00Z');
 const COMMUNES = [{ bfs: 5586 }, { bfs: 5590 }, { bfs: 5889 }];
@@ -34,8 +39,6 @@ const couche = (id: string, sources: string[], onglet = true): CoucheInscrite =>
 	nom: id,
 	sources,
 	permanente: !onglet,
-	activeParDefaut: true,
-	icone: { signe: id, couleur: '#000' },
 	composants: onglet ? { Carte: charger, Onglet: charger } : { Carte: charger }
 });
 
@@ -94,10 +97,12 @@ describe('Couverture déduite', () => {
 		expect(deduire(etat({ camac: panne })).etat('camac')).toEqual({ etat: 'en_panne', depuis: '2026-10-12T12:17:00Z' });
 	});
 
-	it("dit la surveillance interrompue quand le dernier passage du cron date de plus de 2 h", () => {
+	it("dit la surveillance interrompue quand le dernier passage du cron date de plus de 8 h", () => {
 		const e = etat({ camac: disponible }, '2026-10-12T12:30:00Z');
-		expect(deduire(e, new Date('2026-10-12T14:30:00Z')).etat('camac')).toEqual({ etat: 'disponible' });
-		expect(deduire(e, new Date('2026-10-12T14:30:01Z')).etat('camac')).toEqual({ etat: 'surveillance_interrompue' });
+		// 7 h 48 sans passage, le plus long écart observé : l'état reste lu.
+		expect(deduire(e, new Date('2026-10-12T20:18:00Z')).etat('camac')).toEqual({ etat: 'disponible' });
+		expect(deduire(e, new Date('2026-10-12T20:30:00Z')).etat('camac')).toEqual({ etat: 'disponible' });
+		expect(deduire(e, new Date('2026-10-12T20:30:01Z')).etat('camac')).toEqual({ etat: 'surveillance_interrompue' });
 	});
 
 	it("dit non surveillée une source sans bloc sonde, même sans état lisible", () => {
@@ -237,7 +242,7 @@ describe('grisage de la carte', () => {
 		expect(c.grisees('conseils')).toEqual([5590]);
 	});
 
-	it('grise, avec les couches inscrites, toutes les communes sauf Lausanne et Yverdon au volet Conseils, et rien ailleurs', () => {
+	it('grise, avec les couches inscrites, toutes les communes sauf Lausanne, Yverdon et les 46 communes scrapées couvertes (19 i-web, 27 Quicksite) au volet Conseils, et rien ailleurs', () => {
 		const c = deduireCouverture({
 			sources: SOURCES,
 			etat: etat({ 'camac-permis': panne, 'openparldata-5586': panne }),
@@ -247,10 +252,16 @@ describe('grisage de la carte', () => {
 		});
 		expect(communesJ0).toHaveLength(300);
 		const grisees = c.grisees('conseils');
-		expect(grisees).toHaveLength(298);
+		expect(grisees).toHaveLength(300 - 2 - 46);
 		expect(grisees).not.toContain(5586);
 		expect(grisees).not.toContain(5938);
+		expect(grisees).not.toContain(5643); // Préverenges, i-web
+		expect(grisees).toContain(5568); // Sainte-Croix, i-web non couverte
+		expect(grisees).toContain(5410); // Ormont-Dessous, i-web sans page des Séances
 		expect(grisees).toContain(5624); // Bussigny
+		expect(grisees).not.toContain(5717); // Founex, Quicksite
+		expect(grisees).not.toContain(5886); // Montreux, module Conseil de Quicksite
+		expect(grisees).toContain(5726); // La Rippe, Quicksite non couverte (préavis seuls)
 		expect(c.grisees('permis')).toEqual([]);
 		expect(c.grisees('routes')).toEqual([]);
 		expect(c.grisees('hotels-de-ville')).toEqual([]);
@@ -279,12 +290,15 @@ describe('Couverture des conseils déclarés dans sources.json', () => {
 		expect(couvertes('openparldata-vd')).toEqual([]);
 	});
 
-	it('couvre Lausanne et Yverdon par une couche des trois conseils, et grise toutes les autres communes', () => {
-		expect(conseils.map((s) => s.id)).toEqual(['openparldata-vd', 'openparldata-5586', 'openparldata-5938']);
+	it('couvre Lausanne, Yverdon et les 46 communes scrapées couvertes, et grise toutes les autres communes', () => {
+		expect(conseils.slice(0, 3).map((s) => s.id)).toEqual(['openparldata-vd', 'openparldata-5586', 'openparldata-5938']);
+		expect(conseils).toHaveLength(3 + 19 + 27);
 		expect(c.couvre('conseils', 5586)).toBe(true);
 		expect(c.couvre('conseils', 5938)).toBe(true);
+		expect(c.couvre('conseils', 5643)).toBe(true);
 		expect(c.couvre('conseils', 5590)).toBe(false);
-		expect(c.grisees('conseils')).toHaveLength(298);
+		expect(c.couvre('conseils', 5568)).toBe(false);
+		expect(c.grisees('conseils')).toHaveLength(300 - 2 - 46);
 	});
 });
 
@@ -299,14 +313,116 @@ describe('tableau de la page Couverture : une colonne par couche', () => {
 	});
 	const cellule = (couche: string, bfs: number, charge = true) => libelleCellule(c.cellule(couche, bfs), charge);
 
-	it('a une colonne par couche qui a une Couverture, dans l’ordre du registre : Permis, Conseils et Routes', () => {
-		expect(c.colonnes.map((x) => x.nom)).toEqual(['Permis', 'Conseils', 'Routes']);
+	it('a une colonne par couche qui a une Couverture, dans l’ordre du registre : Permis, Conseils, Routes et Trains', () => {
+		expect(c.colonnes.map((x) => x.nom)).toEqual(['Permis', 'Conseils', 'Routes', 'Trains']);
 	});
 
 	it('donne pour Conseils la paire du conseil communal à Lausanne et à Yverdon, « Non couvert » à Bussigny', () => {
 		expect(cellule('conseils', 5586)).toEqual(['API · disponible']);
 		expect(cellule('conseils', 5938)).toEqual(['API · séances seulement · disponible']);
 		expect(cellule('conseils', 5624)).toEqual(['Non couvert']);
+	});
+
+	describe('commune scrapée : son site est sondé par le cron, sans bloc sonde', () => {
+		const site = sourceSite();
+		const avecSite = (sources: Record<string, EtatSource>) =>
+			deduireCouverture({
+				sources: avecSources(SOURCES, site),
+				etat: etat(sources),
+				couches: COUCHES.map((x) => (x.id === 'conseils' ? { ...x, sources: [...new Set([...x.sources, site.id])] } : x)),
+				communes: communesJ0,
+				maintenant: MAINTENANT
+			});
+
+		it('donne « Scrapé · séances seulement · disponible » à une commune sondée avec succès', () => {
+			const d = avecSite({ ...tous, 'site-5643': disponible });
+			expect(libelleCellule(d.cellule('conseils', 5643))).toEqual(['Scrapé · séances seulement · disponible']);
+		});
+
+		it('dit depuis quand une commune dont la sonde échoue est en panne', () => {
+			const panne: EtatSource = {
+				etat: 'en_panne',
+				depuis: '2026-10-12T05:17:00Z',
+				derniere_sonde: '2026-10-12T05:47:00Z',
+				dernier_succes: '2026-10-11T05:17:00Z',
+				echecs_consecutifs: 2,
+				motif: 'marqueur absent'
+			};
+			const d = avecSite({ ...tous, 'site-5643': panne });
+			expect(libelleCellule(d.cellule('conseils', 5643))).toEqual([
+				'Scrapé · séances seulement · en panne depuis le 12 oct., 7 h 17'
+			]);
+			// La fiche de sa plateforme, faute d'encart, dit ce que la sonde a mesuré.
+			expect(d.plateformes[0].communes.find((x) => x.source.id === 'site-5643')?.sonde).toEqual(panne);
+			// Une panne ne grise rien.
+			expect(d.couvre('conseils', 5643)).toBe(true);
+		});
+
+		it("dit l'état inconnu d'une commune pas encore sondée", () => {
+			const { 'site-5643': _, ...sansPreverenges } = tous;
+			expect(libelleCellule(avecSite(sansPreverenges).cellule('conseils', 5643))).toEqual([
+				'Scrapé · séances seulement · inconnu'
+			]);
+		});
+
+		it("ne surveille pas une source communale sans conseil (commune non couverte d'une plateforme retenue)", () => {
+			const d = deduireCouverture({
+				sources: [sourceSite({ conseil: null })],
+				etat: etat({}),
+				couches: [couche('conseils', ['site-5643'])],
+				communes: COMMUNES,
+				maintenant: MAINTENANT
+			});
+			expect(d.etat('site-5643')).toEqual({ etat: 'non_surveillee' });
+		});
+
+		it.each([
+			[['objets', 'seances'], 'Scrapé · disponible'],
+			[['preavis', 'seances'], 'Scrapé · séances et préavis · disponible']
+		] as const)('donne le niveau d’une commune scrapée seulement s’il manque quelque chose (%j)', (donne, cellule) => {
+			const niveau = sourceSite({ conseil: { body_key: '5643', donne: [...donne] } });
+			const d = deduireCouverture({
+				sources: avecSources(SOURCES, niveau),
+				etat: etat({ ...tous, 'site-5643': disponible }),
+				couches: COUCHES.map((x) => (x.id === 'conseils' ? { ...x, sources: [...new Set([...x.sources, niveau.id])] } : x)),
+				communes: communesJ0,
+				maintenant: MAINTENANT
+			});
+			expect(libelleCellule(d.cellule('conseils', 5643))).toEqual([cellule]);
+		});
+	});
+
+	describe('commune non couverte d’une plateforme retenue', () => {
+		const d = (raison: RaisonNonCouvert = 'preavis_seuls') => {
+			const nonCouverte = sourceNonCouverte(raison);
+			return deduireCouverture({
+				sources: avecSources(SOURCES, nonCouverte),
+				etat: etat(tous),
+				couches: COUCHES.map((x) => (x.id === 'conseils' ? { ...x, sources: [...new Set([...x.sources, nonCouverte.id])] } : x)),
+				communes: communesJ0,
+				maintenant: MAINTENANT
+			});
+		};
+
+		it.each([
+			['preavis_seuls', 'Non couvert · préavis seuls'],
+			['rien_en_ligne', 'Non couvert · rien en ligne'],
+			['demande_commune', 'Non couvert · à la demande de la commune'],
+			['refus_robots', 'Non couvert · le site refuse les robots'],
+			['nouveau_site', 'Non couvert · nouveau site pas encore lu'],
+			['forme_non_lue', 'Non couvert · forme pas encore lue']
+		] as const)('donne sa raison dans la cellule (%s), les autres restent « Non couvert »', (raison, libelle) => {
+			expect(libelleCellule(d(raison).cellule('conseils', 5568))).toEqual([libelle]);
+			expect(libelleCellule(d(raison).cellule('conseils', 5624))).toEqual(['Non couvert']);
+		});
+
+		it('ne couvre pas sa commune : elle est grisée au volet Conseils, et sans encart de source', () => {
+			const c = d();
+			expect(c.couvre('conseils', 5568)).toBe(false);
+			expect(c.grisees('conseils')).toContain(5568);
+			expect(c.grisees('conseils')).toHaveLength(300 - 2 - 46);
+			expect(c.sources.map((s) => s.source.id)).not.toContain('site-5568');
+		});
 	});
 
 	it('donne pour Permis la paire de la CAMAC partout', () => {
@@ -337,18 +453,36 @@ describe('encarts de la page Couverture : un par source', () => {
 	const c = deduireCouverture({ sources: SOURCES, etat: null, couches: COUCHES, communes: communesJ0, maintenant: MAINTENANT });
 	const encart = (id: string) => c.sources.find((s) => s.source.id === id)!;
 
-	it('a un encart par source des couches Permis, Conseils et Routes, Grand Conseil compris', () => {
+	it('a un encart par source des couches Permis, Conseils, Routes et Trains, Grand Conseil compris', () => {
+		// Les communes scrapées n'ont pas d'encart : elles sont dans la fiche de leur plateforme.
 		expect(c.sources.map((s) => s.source.id)).toEqual([
 			'camac-permis',
 			'openparldata-vd',
 			'openparldata-5586',
 			'openparldata-5938',
-			'dgmr-restrictions'
+			'dgmr-restrictions',
+			'didok-gares',
+			'transport-departs'
+		]);
+	});
+
+	it('a les fiches i-web et Quicksite des communes déclarées dans sources.json, couvertes et non couvertes', () => {
+		const d = deduireCouverture({
+			sources: SOURCES,
+			etat: null,
+			couches: COUCHES,
+			communes: communesJ0,
+			plateformes: PLATEFORMES,
+			maintenant: MAINTENANT
+		});
+		expect(d.plateformes.map((p) => libellePlateforme(p, false))).toEqual([
+			'i-web : 19\u00a0communes couvertes, 9\u00a0non couvertes',
+			'Quicksite : 27\u00a0communes couvertes, 11\u00a0non couvertes'
 		]);
 	});
 
 	it('donne à l’encart de la DGMR tout le canton et sa ligne Limites', () => {
-		expect(libelleCommunes(encart('dgmr-restrictions'), 300)).toBe('300 communes sur 300');
+		expect(libelleCommunes(encart('dgmr-restrictions'), 300)).toBe('300\u00a0communes sur\u00a0300');
 		expect(libelleLimites(encart('dgmr-restrictions').source)).toBe(
 			'Publie surtout les routes cantonales ; les routes communales n’y figurent pas toujours.'
 		);
@@ -356,8 +490,8 @@ describe('encarts de la page Couverture : un par source', () => {
 
 	it('dit « Porte sur le canton » pour une source sans Couverture, et le nombre de communes sinon', () => {
 		expect(libelleCommunes(encart('openparldata-vd'), 300)).toBe('Porte sur le canton');
-		expect(libelleCommunes(encart('openparldata-5586'), 300)).toBe('1 commune sur 300');
-		expect(libelleCommunes(encart('camac-permis'), 300)).toBe('300 communes sur 300');
+		expect(libelleCommunes(encart('openparldata-5586'), 300)).toBe('1\u00a0commune sur\u00a0300');
+		expect(libelleCommunes(encart('camac-permis'), 300)).toBe('300\u00a0communes sur\u00a0300');
 	});
 
 	it('donne une ligne Limites à une source qui en déclare, et aucune sinon', () => {
@@ -405,22 +539,122 @@ describe('source DGMR déclarée dans sources.json', () => {
 	});
 });
 
+describe('fiche par plateforme de la page Couverture', () => {
+	const IWEB: Plateforme = {
+		id: 'i-web',
+		nom: 'i-web',
+		editeur: 'Innovative Web AG',
+		variantes: [{ id: 'seances', marqueur: 'icmsTablePastSitzungen', niveaux: [['seances']] }]
+	};
+	const QUICKSITE: Plateforme = { ...IWEB, id: 'quicksite', nom: 'Quicksite', editeur: 'Quicksite AG' };
+	const preverenges = sourceSite();
+	const blonay = sourceSite({
+		id: 'site-5892',
+		nom: 'Conseil communal de Blonay - Saint-Légier (site de la commune)',
+		nom_court: 'Site de Blonay - Saint-Légier',
+		attribution: { ...preverenges.attribution, lien: 'https://www.blonay-saint-legier.ch/conseil-communal' },
+		couverture: { communes: [5892], mode: 'scrape' },
+		conseil: { body_key: '5892', donne: ['preavis', 'seances'] }
+	});
+	const sainteCroix = sourceNonCouverte('preavis_seuls');
+	const aigle = sourceSite({
+		id: 'site-5401',
+		nom_court: 'Site d’Aigle',
+		couverture: { communes: [5401], mode: 'scrape' },
+		conseil: { body_key: '5401', donne: ['seances'] },
+		site: { plateforme: 'quicksite', variante: 'seances', seances: 'https://www.aigle.ch/conseil' }
+	});
+	const panne: EtatSource = {
+		etat: 'en_panne',
+		depuis: '2026-10-12T05:17:00Z',
+		derniere_sonde: '2026-10-12T05:47:00Z',
+		dernier_succes: '2026-10-11T05:17:00Z',
+		echecs_consecutifs: 2,
+		motif: 'marqueur absent'
+	};
+	// Les sources réelles sans leurs communes scrapées, pour que la fiche ne compte que celles du test.
+	const reelles = SOURCES.filter((x) => !x.site);
+	const communes = (...s: Source[]) =>
+		deduireCouverture({
+			sources: [...reelles, ...s],
+			etat: etat(Object.fromEntries([...reelles.map((x) => [x.id, disponible]), ['site-5643', panne], ['site-5892', disponible]])),
+			couches: COUCHES.map((x) => (x.id === 'conseils' ? { ...x, sources: [...x.sources, ...s.map((y) => y.id)] } : x)),
+			communes: communesJ0,
+			plateformes: [IWEB, QUICKSITE],
+			maintenant: MAINTENANT
+		});
+	const c = communes(preverenges, blonay, sainteCroix, aigle);
+	const iweb = c.plateformes.find((p) => p.id === 'i-web')!;
+
+	it('a une fiche par plateforme, dans l’ordre de la section plateformes', () => {
+		expect(c.plateformes.map((p) => p.nom)).toEqual(['i-web', 'Quicksite']);
+	});
+
+	it('compte les communes couvertes, en panne et non couvertes : « i-web : 2 communes couvertes, 1 en panne »', () => {
+		expect(libellePlateforme(iweb)).toBe('i-web : 2\u00a0communes couvertes, 1 en panne, 1\u00a0non couverte');
+		expect(libellePlateforme(c.plateformes[1])).toBe('Quicksite : 1\u00a0commune couverte, aucune en panne');
+		// Tant que l'état des sources n'est pas chargé, la fiche ne compte pas les pannes.
+		expect(libellePlateforme(iweb, false)).toBe('i-web : 2\u00a0communes couvertes, 1\u00a0non couverte');
+	});
+
+	it('liste ses communes avec leur paire, leur dernière sonde et le lien vers leur site', () => {
+		expect(iweb.communes.map((x) => [x.source.id, x.bfs, libelleCellule([x])[0]])).toEqual([
+			['site-5643', 5643, 'Scrapé · séances seulement · en panne depuis le 12 oct., 7 h 17'],
+			['site-5892', 5892, 'Scrapé · séances et préavis · disponible'],
+			['site-5568', 5568, 'Non couvert · préavis seuls']
+		]);
+		expect(iweb.communes[0].sonde).toEqual(panne);
+		expect(iweb.communes[2].sonde).toBeNull();
+		expect(iweb.communes[1].source.attribution.lien).toBe('https://www.blonay-saint-legier.ch/conseil-communal');
+	});
+
+	it('mène à l’issue panne-source de la plateforme, par son nom, quand une commune est en panne', () => {
+		const url = new URL(lienIssuePlateforme(iweb)!);
+		expect(url.searchParams.get('q')).toBe('is:issue is:open label:panne-source in:title "Panne : i-web"');
+		expect(lienIssuePlateforme(c.plateformes[1])).toBeNull();
+		const quicksite = new URL(lienPannes(aigle, [IWEB, QUICKSITE]));
+		expect(quicksite.searchParams.get('q')).toBe('is:issue is:open label:panne-source in:title "Panne : Quicksite"');
+	});
+
+	it('remplace l’encart de chaque commune scrapée ; les sources OpenParlData gardent le leur', () => {
+		expect(c.sources.map((s) => s.source.id)).toEqual([
+			'camac-permis',
+			'openparldata-vd',
+			'openparldata-5586',
+			'openparldata-5938',
+			'dgmr-restrictions',
+			'didok-gares',
+			'transport-departs'
+		]);
+	});
+
+	it('n’a aucune fiche sans commune déclarée sur une plateforme', () => {
+		expect(communes().plateformes).toEqual([]);
+	});
+});
+
 describe("libellé d'une paire (source, commune)", () => {
 	it('suit les formats « API · disponible », « Scrapé · en panne depuis le … » et « Non couvert »', () => {
 		expect(libellePaire({ mode: 'api', etat: { etat: 'disponible' } })).toBe('API · disponible');
 		// 12 h UTC = 14 h à Lausanne en octobre (heure d'été).
 		expect(libellePaire({ mode: 'scrape', etat: { etat: 'en_panne', depuis: '2026-10-12T12:00:00Z' } })).toBe(
-			'Scrapé · en panne depuis le 12 oct., 14 h'
+			'Scrapé · en panne depuis le 12 oct., 14 h'
 		);
 		expect(libellePaire({ mode: 'non_couvert', etat: null })).toBe('Non couvert');
 	});
 
 	it('nomme chacun des autres états, et donne les minutes de la panne quand il y en a', () => {
-		expect(libelleEtat({ etat: 'en_panne', depuis: '2026-12-01T07:47:00Z' })).toBe('en panne depuis le 1 déc., 8 h 47');
+		expect(libelleEtat({ etat: 'en_panne', depuis: '2026-12-01T07:47:00Z' })).toBe('en panne depuis le 1 déc., 8 h 47');
 		expect(libelleEtat({ etat: 'en_panne', depuis: null })).toBe('en panne');
 		expect(libelleEtat({ etat: 'surveillance_interrompue' })).toBe('surveillance interrompue');
 		expect(libelleEtat({ etat: 'non_surveillee' })).toBe('non surveillée');
 		expect(libelleEtat({ etat: 'inconnu' })).toBe('inconnu');
+	});
+
+	it('ne coupe pas l’heure en fin de ligne : espaces insécables autour du « h »', () => {
+		expect(dateHeure('2026-12-01T07:47:00Z')).toBe('1 déc., 8\u00a0h\u00a047');
+		expect(dateHeure('2026-10-12T12:05:00Z')).toBe('12 oct., 14\u00a0h\u00a005');
+		expect(dateHeure('2026-10-12T12:00:00Z')).toBe('12 oct., 14\u00a0h');
 	});
 });
 
@@ -441,9 +675,32 @@ describe("chargement de l'état des sources", () => {
 		expect(url.searchParams.get('q')).toBe('is:issue is:open label:panne-source in:title "Panne : Source camac"');
 	});
 
-	it('donne null si le fichier est absent, illisible ou injoignable', async () => {
-		expect(await chargerEtatSources(async () => reponse('Not found', 404), 'https://d')).toBeNull();
-		expect(await chargerEtatSources(async () => reponse('{', 200), 'https://d')).toBeNull();
-		expect(await chargerEtatSources(() => Promise.reject(new TypeError('réseau')), 'https://d')).toBeNull();
+	it("mène à l'issue panne-source de sa plateforme pour une commune scrapée", () => {
+		const url = new URL(lienPannes(sourceSite()));
+		expect(url.searchParams.get('q')).toBe('is:issue is:open label:panne-source in:title "Panne : i-web"');
+	});
+
+	it('rejette si le fichier est absent, illisible, injoignable ou d’une version inconnue, pour être relu', async () => {
+		await expect(chargerEtatSources(async () => reponse('Not found', 404), 'https://d')).rejects.toThrow('HTTP 404');
+		await expect(chargerEtatSources(async () => reponse('Erreur', 503), 'https://d')).rejects.toThrow('HTTP 503');
+		await expect(chargerEtatSources(async () => reponse('{', 200), 'https://d')).rejects.toThrow();
+		await expect(chargerEtatSources(() => Promise.reject(new TypeError('réseau')), 'https://d')).rejects.toThrow('réseau');
+		await expect(chargerEtatSources(async () => reponse({ version: 2 }), 'https://d')).rejects.toThrow('version');
+	});
+
+	it('rejette quand le dépôt de données ne répond pas à temps', async () => {
+		const delai = delaiExpire();
+		try {
+			await expect(chargerEtatSources(sansReponse, 'https://d')).rejects.toSatisfy(delaiDepasse);
+			expect(delai).toHaveBeenCalledWith(20_000);
+		} finally {
+			vi.restoreAllMocks();
+		}
+	});
+
+	it('relit le fichier sans se fier au cache du navigateur', async () => {
+		const f = vi.fn(async (_e: RequestInfo | URL, _i?: RequestInit) => reponse(etat({ camac: disponible })));
+		await chargerEtatSources(f, 'https://d');
+		expect(f).toHaveBeenCalledWith('https://d/etat-sources.json', expect.objectContaining({ cache: 'no-cache' }));
 	});
 });

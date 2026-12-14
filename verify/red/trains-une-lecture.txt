@@ -1,0 +1,8 @@
+# made by 100x verify mutate
+# command: cd web && node --import ./verify/ts.mjs verify/suivi-tableau.mjs
+# defect: web/src/lib/couches/trains/suivi.ts:23 boolean: false becomes true
+# exit: 2
+# digest: 971b7bd471f2e74a
+FAIL  trains-une-lecture. a planted defect made the check fail at web/src/lib/couches/trains/suivi.ts:23: boolean: false becomes true (exit 2)
+The model cannot be read.
+  init threw: une lecture est déjà en vol

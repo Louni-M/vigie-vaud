@@ -4,12 +4,15 @@
 	 * badges et, pour une commune que la couche ne couvre pas, « Non couvert » en tête ; il remonte l'onglet quand on
 	 * change de fiche. Le conseil est lu dans `conseils/index.json`.
 	 *
-	 * Commune dont le conseil est couvert : le nom du conseil (et, s'il ne donne que ses Séances, « OpenParlData ne
-	 * donne que ses séances »), l'en-tête de séance, « Objets récents », « Séances passées », puis, après un
-	 * séparateur, « Au Grand Conseil ». Commune non couverte : « Au Grand Conseil » seul, sous « Non couvert ».
+	 * Commune dont le conseil est couvert : le nom du conseil (et, s'il ne donne que ses Séances, la note « Séances
+	 * seulement : les objets sont sur le site de la commune › », `noteDeNiveau`), l'en-tête de séance, « Objets récents »
+	 * (aussi pour un conseil en séances seulement dont l'archive garde des Objets, `listeDesObjets`), « Séances
+	 * passées », puis, après un séparateur, « Au Grand Conseil ». Commune non couverte : « Au Grand Conseil » seul, sous « Non couvert » ; une
+	 * commune scrapée passée non couverte garde sous sa raison ce qui a déjà été importé, que l'index liste encore.
 	 *
 	 * Fiche du Grand Conseil : l'en-tête de séance, « Objets récents » avec les puces « Tous · Nomment une commune ·
-	 * Sans commune », « Séances passées », aux mêmes longueurs que dans l'onglet d'une commune.
+	 * Sans commune » (la puce choisie est un réglage de la couche, dans l'adresse), « Séances passées », aux mêmes
+	 * longueurs que dans l'onglet d'une commune.
 	 *
 	 * Une ligne d'Objet ou de Séance, et un point de l'en-tête lié à un Objet, ouvrent l'élément par le registre, dans
 	 * cet onglet (`?c=`).
@@ -20,12 +23,14 @@
 	import AuGrandConseil from './AuGrandConseil.svelte';
 	import { FICHE_GRAND_CONSEIL } from './cles.js';
 	import { conseils } from './donnees.js';
-	import { coucheConseils } from './index.js';
+	import { coucheConseils, type ParametresConseils } from './index.js';
 	import ObjetsRecents from './ObjetsRecents.svelte';
+	import { SOURCES } from '#lib/sources.js';
 	import SeancesPassees from './SeancesPassees.svelte';
+	import { listeDesObjets, noteDeNiveau } from './source.js';
 	import TeteSeance from './TeteSeance.svelte';
 
-	let { ctx }: { ctx: Contexte<undefined> } = $props();
+	let { ctx }: { ctx: Contexte<ParametresConseils> } = $props();
 
 	// Le registre ne monte l'onglet que pour une fiche ouverte, et le remonte pour une autre.
 	const commune = untrack(() => ctx.commune);
@@ -49,15 +54,29 @@
 	{#if grandConseil}
 		{#if conseil}
 			<TeteSeance {conseil} {ouvrir} />
-			<ObjetsRecents {conseil} {ouvrir} puces communes={ctx.communes} />
-			<SeancesPassees {conseil} {ouvrir} />
+			<ObjetsRecents
+				{conseil}
+				{ouvrir}
+				puce={ctx.parametres.objets}
+				choisir={(objets) => ctx.regler({ objets })}
+				communes={ctx.communes}
+				niveau={3}
+			/>
+			<SeancesPassees {conseil} {ouvrir} niveau={3} />
 		{/if}
 	{:else}
 		{#if conseil}
+			{@const source = SOURCES.find((s) => s.id === conseil.source)}
+			{@const note = source && noteDeNiveau(source)}
 			<h3>{conseil.nom}</h3>
-			{#if !conseil.donne.includes('objets')}<p class="note">OpenParlData ne donne que ses séances.</p>{/if}
+			{#if note}
+				<p class="note">
+					{note.niveau}&nbsp;:
+					{#if note.lien}<a href={note.lien} target="_blank" rel="noopener">{note.suite}</a>{:else}{note.suite}{/if}
+				</p>
+			{/if}
 			<TeteSeance {conseil} {ouvrir} />
-			{#if conseil.donne.includes('objets')}<ObjetsRecents {conseil} {ouvrir} />{/if}
+			{#if listeDesObjets(conseil)}<ObjetsRecents {conseil} {ouvrir} />{/if}
 			{#if conseil.donne.includes('seances')}<SeancesPassees {conseil} {ouvrir} />{/if}
 			<hr />
 		{/if}
@@ -80,16 +99,15 @@
 	hr {
 		margin: 22px 0 12px;
 		border: 0;
-		border-top: 2px solid var(--line);
+		border-top: 2px solid var(--color-rule);
 	}
 	.note {
 		margin: 2px 0 6px;
 		font-size: 13px;
-		color: var(--muted);
+		color: var(--color-muted);
 	}
 	.erreur {
 		margin: 0;
-		color: var(--erreur);
 	}
 	.petit {
 		margin-left: 6px;

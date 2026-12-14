@@ -1,16 +1,16 @@
 import { causeEchec, retenterUneFois } from '#lib/api.js';
+import { memoPromesse } from '#lib/chargement.js';
 import { inscrireEtat, type CauseEchec, type EtatSourceExecution } from '#lib/fraicheur.js';
 import { getCommunes, getLimites } from '#lib/socle/communes.js';
 import { creerClientDgmr, type EntiteDgmr } from './dgmr.js';
 import type { EtatRestriction } from './etats.js';
-import { instant } from './horaires.js';
 import { rattacher, type CommuneLimitee, type Passage } from './rattachement.js';
 import { sorteDe, type Sorte } from './sortes.js';
 import { lignesDe, longueur, milieu, type Point } from './trace.js';
 
 /**
  * Module de données de la couche Routes, partagé par ses composants : les restrictions de circulation de la DGMR,
- * en cours (596) et à venir (595), lues en direct depuis le navigateur pour tout le canton, sans emprise.
+ * en cours et à venir (deux couches du WMS du canton), lues en direct depuis le navigateur pour tout le canton, sans emprise.
  * Chaque état n'est demandé qu'une fois par visite, pour tous les usages. Les restrictions sont ensuite
  * rattachées à leurs communes par leur tracé, une fois chargées les limites des communes (voie Préparée).
  */
@@ -50,11 +50,11 @@ export interface Restriction {
 	lignes: Point[][];
 	/** Longueur du tracé, en mètres. */
 	longueur: number;
-	/** Point à mi-longueur du tracé : sa position sur la carte et dans le fil. */
+	/** Point à mi-longueur du tracé : sa position sur la carte. */
 	milieu: Point;
 	/**
 	 * Les communes que parcourt le tracé, de la plus grande longueur à la plus petite (la première est celle de sa
-	 * fiche et du fil) ; `null` tant que les limites des communes ne sont pas chargées.
+	 * fiche) ; `null` tant que les limites des communes ne sont pas chargées.
 	 */
 	communes: Passage[] | null;
 }
@@ -98,7 +98,7 @@ export interface DonneesRoutes {
 	 * avec leurs communes dès que les limites sont là ; celles qui ne parcourent alors aucune commune sont écartées.
 	 */
 	readonly restrictions: Restriction[];
-	/** Les restrictions de cet état (596 en cours, 595 à venir) ont été lues : sans elles, rien n'en est dit. */
+	/** Les restrictions de cet état (couche en cours, couche à venir) ont été lues : sans elles, rien n'en est dit. */
 	chargee(etat: EtatRestriction): boolean;
 	/** Les restrictions ont leurs communes : les limites des communes sont chargées. */
 	readonly rattache: boolean;
@@ -115,21 +115,14 @@ export interface DonneesRoutes {
 	rattachees(): Promise<Restriction[]>;
 	/**
 	 * Une restriction et ses communes, par son `OBJECTID` : celle déjà chargée sans nouvelle requête à la DGMR,
-	 * sinon demandée à la 596 et à la 595 par `OBJECTID IN (…)`, sans tout charger. `null` si la DGMR ne la publie ni
+	 * sinon demandée aux deux couches par `OBJECTID IN (…)`, sans tout charger. `null` si la DGMR ne la publie ni
 	 * en cours ni à venir ; rejette si la DGMR n'a pas pu être interrogée (la source passe alors en erreur) ou les
 	 * limites des communes chargées.
 	 */
 	restriction(id: number): Promise<Restriction | null>;
 	/**
-	 * Pour le fil : les restrictions rattachées qui commencent le jour `jour` (AAAA-MM-JJ) ou après, à venir
-	 * comprises, par `OBJECTID` croissant. La 596 n'est demandée que pour `DATE_DEBUT >= jour`, la 595 en entier ;
-	 * un état déjà chargé en entier sert sans nouvelle requête. Rejette si l'une des deux échoue (la source passe
-	 * alors en erreur), ou si les limites des communes n'ont pas pu être chargées.
-	 */
-	depuis(jour: string): Promise<Restriction[]>;
-	/**
 	 * État de la source DGMR : heure de la dernière consultation réussie, échec, nouvel essai. Toute lecture de la DGMR
-	 * le met à jour, celle de la carte comme celles du fil et d'un lien vers une restriction.
+	 * le met à jour, celle de la carte comme celle d'un lien vers une restriction.
 	 */
 	readonly source: EtatSourceExecution;
 }
@@ -139,16 +132,8 @@ export interface DonneesRoutes {
  * promesse ; un échec est oublié, pour être redemandé au prochain appel. `demandee(cle)` : en cours ou réussie.
  */
 function retenue<K, T>(g: (cle: K) => Promise<T>): ((cle: K) => Promise<T>) & { demandee(cle: K): boolean } {
-	const promesses = new Map<K, Promise<T>>();
-	function obtenir(cle: K): Promise<T> {
-		let p = promesses.get(cle);
-		if (!p) {
-			promesses.set(cle, (p = g(cle)));
-			p.catch(() => promesses.delete(cle));
-		}
-		return p;
-	}
-	return Object.assign(obtenir, { demandee: (cle: K) => promesses.has(cle) });
+	const promesses = memoPromesse<K>();
+	return Object.assign((cle: K) => promesses(cle, () => g(cle)), { demandee: promesses.demandee });
 }
 
 export interface Options {
@@ -170,7 +155,7 @@ export function creerDonneesRoutes({ fetch: f, maintenant = () => new Date() }: 
 	let erreur = $state<CauseEchec | null>(null);
 
 	/**
-	 * Une lecture de la DGMR, quel que soit l'usage (carte, fil, lien vers une restriction) : son échec met la source
+	 * Une lecture de la DGMR, quel que soit l'usage (carte, liste, lien vers une restriction) : son échec met la source
 	 * en erreur ou hors ligne, sa réussite la rétablit. Les limites des communes n'en sont pas : elles ne viennent
 	 * pas de la DGMR.
 	 */
@@ -237,12 +222,12 @@ export function creerDonneesRoutes({ fetch: f, maintenant = () => new Date() }: 
 		})
 	);
 
-	/* ---- Les deux états : une panne de l'un, même de la seule 595, met la source en erreur. ---- */
+	/* ---- Les deux états : une panne de l'un, même de la seule couche à venir, met la source en erreur. ---- */
 
 	const charger = retenue<void, Restriction[]>(() =>
 		suivie(
 			Promise.allSettled([chargerEtat('en_cours'), chargerEtat('a_venir')]).then((resultats) => {
-				// Après le premier affichage des restrictions : les limites ne retardent ni la carte ni le fil.
+				// Après le premier affichage des restrictions : les limites ne retardent pas la carte.
 				chargerLimites().catch(() => {});
 				const echec = resultats.find((r) => r.status === 'rejected');
 				if (echec) throw echec.reason;
@@ -257,7 +242,7 @@ export function creerDonneesRoutes({ fetch: f, maintenant = () => new Date() }: 
 		return restrictions;
 	}
 
-	/* ---- Une restriction : celle déjà chargée, sinon demandée par son OBJECTID à la 596 et à la 595. ---- */
+	/* ---- Une restriction : celle déjà chargée, sinon demandée par son OBJECTID aux deux couches. ---- */
 
 	/** Restrictions trouvées par leur `OBJECTID` hors du chargement complet (lien partagé), gardées pour la visite. */
 	const parId = new Map<number, Restriction | null>();
@@ -283,32 +268,6 @@ export function creerDonneesRoutes({ fetch: f, maintenant = () => new Date() }: 
 		return restrictions.find((x) => x.id === id) ?? { ...r, communes: communesDe(r, communes!) };
 	}
 
-	/* ---- Le fil : ce qui a commencé depuis son premier jour, et tout l'à venir. ---- */
-
-	/** La 596 réduite au fil, par premier jour, gardée pour la visite ; un échec est oublié. */
-	const reduite = retenue((jour: string) =>
-		avecRetente('en_cours', `DATE_DEBUT >= DATE '${jour}'`).then((es) =>
-			es.flatMap((e) => versRestriction(e, 'en_cours') ?? [])
-		)
-	);
-
-	function enCoursDepuis(jour: string): Promise<Restriction[]> {
-		// La carte l'a déjà demandée en entier (ou est en train de le faire) : le fil s'en sert.
-		if (chargerEtat.demandee('en_cours')) return chargerEtat('en_cours').then(() => lues.en_cours);
-		return reduite(jour);
-	}
-
-	async function depuis(jour: string): Promise<Restriction[]> {
-		const [enCours] = await suivie(Promise.all([enCoursDepuis(jour), chargerEtat('a_venir')]));
-		// Comme pour la carte : les limites ne retardent pas la lecture de la DGMR.
-		await chargerLimites();
-		const cs = communes!;
-		// La date telle qu'écrite par la DGMR, sans conversion de fuseau.
-		return reunir(enCours, lues.a_venir)
-			.filter((r) => instant(r.dateDebut).jour >= jour)
-			.map((r) => ({ ...r, communes: communesDe(r, cs) }));
-	}
-
 	return {
 		get restrictions() {
 			return restrictions;
@@ -320,7 +279,6 @@ export function creerDonneesRoutes({ fetch: f, maintenant = () => new Date() }: 
 		charger,
 		rattachees,
 		restriction,
-		depuis,
 		source: {
 			get derniere() {
 				return derniere;

@@ -5,13 +5,15 @@ export type DocumentCommun =
 	| Corrections
 	| Enveloppe
 	| EtatSources
-	| FilConseils
 	| ImportConseils
+	| FichierIncidents
 	| IndexConseils
 	| ListeObjets
 	| ListeSeances
+	| MembresConseil
 	| Objet
 	| RattachementsCommune
+	| Retraits
 	| Seance
 	| FichierSources;
 export type NumeroOfs = number;
@@ -22,16 +24,23 @@ export type NumeroOfs = number;
 export type Corrections = Correction[];
 export type EtatSonde = 'disponible' | 'en_panne';
 export type Horodatage = string;
-export type CleElement = string;
 export type CleConseil = string;
-export type SorteElement = 'objet' | 'seance';
-export type DonneeConseil = 'objets' | 'seances';
+export type DonneeConseil = 'objets' | 'preavis' | 'seances';
+export type CleElement = string;
 export type DateSeance = string;
 export type SorteContributeur = 'personne' | 'groupe';
 export type Lien = string;
+/**
+ * `retraits.json`, à la racine du dépôt de données : les corrections par élément des retraits, écrites à la
+ * main et appliquées après le masquage, à chaque import comme au rattrapage, pour tous les conseils. Sans
+ * enveloppe : le cron ne l'écrit jamais.
+ */
+export type Retraits = Retrait[];
 export type VoieAcces = 'direct' | 'cron' | 'worker' | 'preparee';
 export type SorteFraicheur = 'donnee' | 'requete' | 'millesime' | 'import';
-export type ModeCouverture = 'api' | 'scrape';
+export type ModeCouverture = 'api' | 'scrape' | 'non_couvert';
+export type RaisonNonCouvert =
+	'preavis_seuls' | 'rien_en_ligne' | 'demande_commune' | 'refus_robots' | 'nouveau_site' | 'forme_non_lue';
 
 /**
  * Une correction de rattachement écrite à la main dans `corrections.json` (ADR 0016).
@@ -49,6 +58,10 @@ export interface Correction {
 	 * Communes à ajouter, en fin de liste, avec l'origine `correction`.
 	 */
 	ajouter?: NumeroOfs[];
+	/**
+	 * Pour un Incident (`polcant/<guid>`) que la règle des noms retient (motif `nom`) : la propriétaire a lu le communiqué sur vd.ch, son titre ne nomme personne, il est repris. Sans effet sur un avis de disparition, ni sur un titre que le masquage changerait (ADR 0021).
+	 */
+	reprendre?: boolean;
 	/**
 	 * La raison de la correction, pour qui la relit.
 	 */
@@ -80,10 +93,16 @@ export interface EtatSources {
 	 */
 	genere: string;
 	/**
-	 * Seules les sources qui ont un bloc `sonde` y figurent.
+	 * Les sources qui ont un bloc `sonde`, et les sources communales sondées (bloc `site` et conseil), qui y figurent dès leur première sonde, faite une fois par jour juste avant leur import.
 	 */
 	sources: {
 		[k: string]: EtatSource;
+	};
+	/**
+	 * Les réseaux (/24) bloqués pour le robot communal et pas encore testés de nouveau ; absent quand il n'y en a aucun.
+	 */
+	reseaux?: {
+		[k: string]: EtatReseau;
 	};
 }
 /**
@@ -107,53 +126,27 @@ export interface EtatSource {
 	 */
 	echecs_consecutifs: number;
 	/**
-	 * Cause courte du dernier échec (« HTTP 503 », « délai dépassé »…).
+	 * Cause courte du dernier échec (« HTTP 503 », « délai dépassé », « marqueur absent »…).
 	 */
 	motif: string | null;
 }
 /**
- * `conseils/fil.json` : les Objets et les Séances de tous les conseils datés des 21 derniers jours (heure de
- * Suisse, marge pour des imports manqués) ou après, donc toutes les Séances à venir, du plus récent au plus ancien.
- * Le site filtre lui-même sur sa fenêtre.
+ * Un réseau que le robot communal a cessé de lire après une 429, une 503, une connexion refusée ou un délai
+ * dépassé. Au passage suivant (ou après `jusqu_a`), une seule sonde le teste avant les autres.
  */
-export interface FilConseils {
+export interface EtatReseau {
 	/**
-	 * Version 1.
+	 * Heure du blocage.
 	 */
-	version: 1;
+	depuis: string;
 	/**
-	 * Heure du passage du cron qui a écrit le fichier (ISO 8601, UTC en Z).
+	 * Fin du blocage demandée par `Retry-After` ; `null` : la fin du passage du blocage.
 	 */
-	genere: string;
-	entrees: EntreeFil[];
-}
-/**
- * Un Objet ou une Séance, à la forme d'une entrée du fil cantonal.
- */
-export interface EntreeFil {
-	cle: CleElement;
-	conseil: CleConseil;
-	sorte: SorteElement;
+	jusqu_a: Horodatage | null;
 	/**
-	 * Objet : son type brut. Séance : `null`.
+	 * Ce qui a bloqué le réseau (« HTTP 429 », « délai dépassé »…).
 	 */
-	type: string | null;
-	/**
-	 * Objet : jour de dépôt, sinon de sa première étape datée. Séance : son jour, avec l'heure quand la source la donne.
-	 */
-	date: string;
-	/**
-	 * Objet : son titre masqué. Séance : son nom brut (le site compose le sien).
-	 */
-	titre: string;
-	/**
-	 * Conseil communal : sa commune. Grand Conseil : les communes rattachées à l'Objet, dans l'ordre du rattachement ; aucune pour une Séance.
-	 */
-	communes: NumeroOfs[];
-	/**
-	 * Séance : nombre de points de l'ordre du jour. Objet : `null`.
-	 */
-	points: number | null;
+	motif: string;
 }
 /**
  * `conseils/import.json` : l'heure du dernier import réussi de chaque conseil, importé à part. C'est la
@@ -174,6 +167,68 @@ export interface ImportConseils {
 	conseils: {
 		[k: string]: Horodatage;
 	};
+	/**
+	 * Par clé de conseil scrapé, l'heure de son premier import réussi : l'issue `a-verifier` compte 9 mois depuis ce jour tant que l'archive du conseil n'a aucune Séance. Absent quand il n'y en a pas : les conseils d'OpenParlData n'y figurent pas.
+	 */
+	premiers?: {
+		[k: string]: Horodatage;
+	};
+	/**
+	 * Par clé de conseil, l'heure de son dernier rattrapage réussi (relecture de tout l'historique, lancée à la main : rattrapage ciblé d'une plateforme ou d'une commune scrapée, ou rattrapage d'OpenParlData). Un conseil jamais rattrapé n'y figure pas ; absent quand il n'y en a aucun.
+	 */
+	rattrapages?: {
+		[k: string]: Horodatage;
+	};
+}
+/**
+ * `incidents.json` : les Incidents des 90 derniers jours, du plus récent au plus ancien. L'historique git du
+ * dépôt de données garde les plus anciens. Réécrit seulement quand la liste ou les nombres de communiqués lus et
+ * non repris changent.
+ */
+export interface FichierIncidents {
+	/**
+	 * Version 1.
+	 */
+	version: 1;
+	/**
+	 * Heure du passage du cron qui a écrit le fichier (ISO 8601, UTC en Z).
+	 */
+	genere: string;
+	incidents: Incident[];
+	/**
+	 * Le nombre de communiqués lisibles du flux au dernier passage qui l'a lu ; 0 avant le premier.
+	 */
+	lus?: number;
+	/**
+	 * Parmi eux, ceux qui ne sont pas repris parce qu'ils pourraient nommer quelqu'un (avis de disparition, nom probable, lien qui ne suit pas le titre) : le site le dit, une omission n'est jamais muette.
+	 */
+	non_repris?: number;
+}
+/**
+ * Un Incident : un communiqué de la police cantonale vaudoise, réduit à son titre, sa date, son lien et les
+ * communes que nomme son titre (ADR 0006, ADR 0016). Jamais son texte.
+ */
+export interface Incident {
+	/**
+	 * Le `guid` du flux (« news-26822 »), stable d'un passage à l'autre.
+	 */
+	id: string;
+	/**
+	 * Titre du communiqué, espaces réduits ; un titre que le masquage changerait n'est jamais écrit (ADR 0007, ADR 0021).
+	 */
+	titre: string;
+	/**
+	 * Date de publication du communiqué (`pubDate`), en UTC.
+	 */
+	date: string;
+	/**
+	 * Le communiqué sur vd.ch.
+	 */
+	lien: string;
+	/**
+	 * Les communes que nomme le titre, dans leur ordre (ADR 0016) ; vide : l'Incident ne va qu'au fil du canton.
+	 */
+	communes: NumeroOfs[];
 }
 /**
  * `conseils/index.json` : chaque conseil importé, dans l'ordre de `sources.json`, et le nombre d'Objets du
@@ -342,6 +397,45 @@ export interface LigneSeance {
 	 * Nombre de points de l'ordre du jour.
 	 */
 	points: number;
+	/**
+	 * Les documents d'une Séance sans points, que sa ligne montre à la place du nombre de points. Absent pour une Séance avec points ou sans documents.
+	 */
+	documents?: DocumentObjet[];
+}
+export interface DocumentObjet {
+	/**
+	 * Nom du document, sinon sa catégorie.
+	 */
+	titre: string | null;
+	date: string | null;
+	/**
+	 * Le document chez la source (PDF, page ou vidéo).
+	 */
+	lien: string;
+}
+/**
+ * `conseils/<conseil>/membres.json` : les élu·e·s connu·e·s d'un conseil scrapé, que le masquage épargne
+ * (ADR 0007) : vu·e·s sur la page des membres du conseil ou comme contributeur·rice·s d'un Objet autre qu'une
+ * pétition. La liste ne fait que s'allonger : un nom qui disparaît de la page y reste. Publique, en clair, sans
+ * limite de durée. Les conseils d'OpenParlData n'en ont pas : leurs élu·e·s connu·e·s sont tiré·e·s de l'archive.
+ */
+export interface MembresConseil {
+	/**
+	 * Version 1.
+	 */
+	version: 1;
+	/**
+	 * Heure du passage du cron qui a écrit le fichier (ISO 8601, UTC en Z).
+	 */
+	genere: string;
+	/**
+	 * Le conseil (`body_key` en minuscules : le n° OFS de la commune).
+	 */
+	conseil: string;
+	/**
+	 * Noms complets, « Prénom Nom », triés sans tenir compte des accents ni de la casse.
+	 */
+	membres: string[];
 }
 /**
  * `conseils/<conseil>/objets/<numéro>.json` : un Objet d'un conseil, normalisé depuis OpenParlData. Sa clé est
@@ -357,9 +451,9 @@ export interface Objet {
 	 */
 	genere: string;
 	/**
-	 * Identifiant de l'Objet dans OpenParlData.
+	 * Identifiant de l'Objet dans OpenParlData ; `null` pour un Objet scrapé.
 	 */
-	id: number;
+	id: number | null;
 	/**
 	 * Numéro que lui donne le conseil (`26_INT_140`, `POS25/115`).
 	 */
@@ -414,17 +508,6 @@ export interface Etape {
 	 */
 	libelle: string;
 }
-export interface DocumentObjet {
-	/**
-	 * Nom du document, sinon sa catégorie.
-	 */
-	titre: string | null;
-	date: string | null;
-	/**
-	 * Le document chez la source (PDF, page ou vidéo).
-	 */
-	lien: string;
-}
 /**
  * `conseils/communes/<ofs>.json` (« Au Grand Conseil ») : les Objets du Grand Conseil rattachés à la commune,
  * par date de dernière étape décroissante. Écrit seulement s'il y en a au moins un.
@@ -442,6 +525,33 @@ export interface RattachementsCommune {
 	objets: LigneObjet[];
 }
 /**
+ * Une correction par élément (ADR 0007), écrite à la main dans `retraits.json` pour un retrait : le texte
+ * corrigé d'un champ d'un élément de l'archive, que le cron réapplique à chaque import et à chaque rattrapage. Le
+ * nom retiré n'y figure jamais.
+ */
+export interface Retrait {
+	/**
+	 * Clé de l'Objet (`5586/POS25-115`) ou de la Séance (`5586/2026-10-20`).
+	 */
+	element: string;
+	/**
+	 * Le champ corrigé : `titre` (d'un Objet), `nom` (d'une Séance), `point:<n>` (titre du n-ième point de l'ordre du jour d'une Séance, à partir de 1) ou `document:<lien>` (titre du document qui a ce lien).
+	 */
+	cible: string;
+	/**
+	 * Pour un `point:<n>` seulement : HMAC-SHA256, en hexadécimal, du titre d'origine du point, sous la clé secrète du dépôt de données (`RETRAITS_CLE`, ADR 0007). Le cron corrige chaque point qui a cette empreinte, au rang `<n>` ou ailleurs si la source a inséré ou retiré des points. Absente : le point au rang `<n>`.
+	 */
+	empreinte?: string | null;
+	/**
+	 * Le texte qui remplace celui de la source, sans le nom retiré.
+	 */
+	texte: string;
+	/**
+	 * Jour du retrait.
+	 */
+	date: string;
+}
+/**
  * `conseils/<conseil>/seances/<AAAA-MM-JJ>.json` : une Séance d'un conseil. Sa clé est `<conseil>/<jour>`.
  */
 export interface Seance {
@@ -454,9 +564,9 @@ export interface Seance {
 	 */
 	genere: string;
 	/**
-	 * Identifiant de la Séance dans OpenParlData.
+	 * Identifiant de la Séance dans OpenParlData ; `null` pour une Séance scrapée.
 	 */
-	id: number;
+	id: number | null;
 	/**
 	 * Jour, heure locale comprise quand la source la donne (`2026-10-01T20:00`).
 	 */
@@ -467,6 +577,10 @@ export interface Seance {
 	nom: string;
 	lien: Lien | null;
 	ordre_du_jour: PointOrdreDuJour[];
+	/**
+	 * Documents de la Séance (ordre du jour, procès-verbal…), titres masqués. Absent quand il n'y en a pas : Lausanne et Yverdon n'en ont pas.
+	 */
+	documents?: DocumentObjet[];
 }
 export interface PointOrdreDuJour {
 	/**
@@ -492,7 +606,63 @@ export interface PointOrdreDuJour {
  */
 export interface FichierSources {
 	$schema?: string | null;
+	/**
+	 * Les plateformes retenues, que citent les blocs `site` des sources communales.
+	 */
+	plateformes?: Plateforme[];
+	/**
+	 * Les réseaux ralentis à la main pour le robot communal.
+	 */
+	reseaux?: ReseauRalenti[];
 	sources: Source[];
+}
+/**
+ * Une plateforme retenue : le logiciel d'un éditeur sur lequel tournent les sites de plusieurs communes.
+ */
+export interface Plateforme {
+	/**
+	 * Identifiant cité par le bloc `site` des sources (`i-web`).
+	 */
+	id: string;
+	/**
+	 * Nom affiché par la page Couverture et l'À propos.
+	 */
+	nom: string;
+	editeur: string;
+	/**
+	 * @minItems 1
+	 */
+	variantes: [Variante, ...Variante[]];
+}
+export interface Variante {
+	/**
+	 * Identifiant de la variante dans sa plateforme (`seances`).
+	 */
+	id: string;
+	/**
+	 * Marqueur que la sonde cherche sur la page de liste des Séances d'une commune.
+	 */
+	marqueur: string;
+	/**
+	 * Les niveaux que la variante permet : chacun est un `conseil.donne` qu'une commune de cette variante peut déclarer (`["seances"]` : séances seulement ; `["preavis", "seances"]` : séances et préavis).
+	 *
+	 * @minItems 1
+	 */
+	niveaux: [[DonneeConseil, ...DonneeConseil[]], ...[DonneeConseil, ...DonneeConseil[]][]];
+}
+/**
+ * Un réseau que le robot communal lit plus lentement que 5 s par requête : un ralentissement décidé à la main,
+ * après un blocage. Rien ne s'adapte tout seul.
+ */
+export interface ReseauRalenti {
+	/**
+	 * Le /24 (IPv6 : /64) des sites concernés, « 195.65.10.0/24 ».
+	 */
+	reseau: string;
+	/**
+	 * Secondes, au moins, entre deux requêtes vers ce réseau (5 s ailleurs, ou le `Crawl-delay` d'un site s'il est plus grand).
+	 */
+	intervalle: number;
 }
 export interface Source {
 	/**
@@ -523,6 +693,10 @@ export interface Source {
 	 * Le conseil que donne la source, importé par le cron.
 	 */
 	conseil?: Conseil | null;
+	/**
+	 * Le site d'une commune scrapée. Avec un bloc `conseil`, le cron lit le conseil sur ce site au lieu d'OpenParlData. Une commune non couverte d'une plateforme retenue y déclare sa plateforme.
+	 */
+	site?: Site | null;
 }
 export interface Attribution {
 	/**
@@ -534,16 +708,21 @@ export interface Attribution {
 }
 export interface CouvertureDeclaree {
 	/**
-	 * « canton » (les 300 communes) ou la liste des n° OFS des communes couvertes.
+	 * « canton » (les 300 communes) ou la liste des n° OFS des communes couvertes ; en `non_couvert`, la commune d'une plateforme retenue que Vigie Vaud ne lit pas.
 	 */
 	communes: 'canton' | [NumeroOfs, ...NumeroOfs[]];
 	mode: ModeCouverture;
+	/**
+	 * Pourquoi une commune d'une plateforme retenue n'est pas couverte : obligatoire en `non_couvert`, interdite ailleurs. Les phrases de la Couverture et de l'onglet ne s'écrivent que côté site.
+	 */
+	raison?: RaisonNonCouvert | null;
 }
 /**
  * Requête de vérification envoyée par le cron, sans conserver de données.
  *
  * Une seule requête GET par passage, sans nouvel essai. La réponse doit être un objet JSON dont une clé
- * (`enregistrements`) liste les enregistrements ; elle doit donc rester légère (un enregistrement suffit).
+ * (`enregistrements`) liste les enregistrements ; elle doit donc rester légère : un enregistrement suffit, sauf pour
+ * une sonde qui vérifie un plafond (`au_moins`).
  */
 export interface Sonde {
 	url: Lien;
@@ -563,9 +742,14 @@ export interface Sonde {
 	 * Une réponse sans enregistrement compte comme un échec.
 	 */
 	jamais_vide?: boolean;
+	/**
+	 * Enregistrements que doit compter une réponse non vide : moins compte comme un échec. Pour un service qui tronque ses réponses sans le dire, la sonde demande autant d'enregistrements que son plafond : si le plafond baisse, la sonde échoue.
+	 */
+	au_moins?: number | null;
 }
 /**
- * Un conseil exposé par OpenParlData. Le cron importe chaque source qui a ce bloc.
+ * Un conseil importé par le cron : exposé par OpenParlData, ou lu sur le site de sa commune quand la source a un
+ * bloc `site`. Le cron importe chaque source qui a ce bloc.
  */
 export interface Conseil {
 	/**
@@ -573,13 +757,74 @@ export interface Conseil {
 	 */
 	body_key: string;
 	/**
-	 * Ce que le conseil donne : ses Objets, ses Séances, ou les deux.
+	 * Ce que le conseil donne : ses Objets, ses Séances, ou les deux ; `preavis` : ses préavis seulement, parmi ses Objets. Pour une commune scrapée, c'est son niveau, déclaré d'après sa variante, jamais déduit de l'import : `objets` + `seances` (« objets et séances »), `preavis` + `seances` (« séances et préavis ») ou `seances` (« séances seulement »).
 	 *
 	 * @minItems 1
 	 */
 	donne: [DonneeConseil, ...DonneeConseil[]];
 	/**
+	 * Page du conseil sur le site de sa commune, vers laquelle renvoie la note de niveau d'un conseil qui ne donne pas tout et n'a pas de bloc `site` (Yverdon) ; une commune scrapée renvoie à `site.seances`.
+	 */
+	page?: Lien | null;
+	/**
 	 * `group_id` des Séances à importer : celui du Grand Conseil écarte les Séances du Conseil d'État.
 	 */
 	groupe?: number | null;
+}
+/**
+ * Le site d'une commune scrapée : sa plateforme, sa variante et ses pages. Le cron le lit par le robot communal.
+ * Une commune non couverte d'une plateforme retenue n'y déclare que sa plateforme.
+ */
+export interface Site {
+	/**
+	 * Identifiant de la plateforme, déclarée dans `plateformes`.
+	 */
+	plateforme: string;
+	/**
+	 * Identifiant de la variante, déclarée dans sa plateforme ; obligatoire avec un bloc `conseil`.
+	 */
+	variante?: string | null;
+	/**
+	 * Page de liste des Séances, relue en entier à chaque import ; c'est aussi la page sondée. Obligatoire avec un bloc `conseil`.
+	 */
+	seances?: Lien | null;
+	/**
+	 * Page de liste des Objets ou des préavis, selon la variante.
+	 */
+	objets?: Lien | null;
+	/**
+	 * Page des membres du conseil, en HTML ; absente si le site n'en a pas.
+	 */
+	membres?: Lien | null;
+	/**
+	 * Paramètres de la recherche `coreapi` d'un site Quicksite de nouvelle génération, dont la page `seances` est vide et remplie par le navigateur. Une commune qui sépare ses préavis et ses procès-verbaux en deux pages, chacune avec sa recherche, en déclare la liste (une recherche par nœud), lue recherche après recherche.
+	 */
+	coreapi?: Coreapi | [Coreapi, Coreapi, ...Coreapi[]] | null;
+}
+/**
+ * La recherche `coreapi` d'une page Quicksite de nouvelle génération : les attributs `data-elasticsearch-*` de
+ * sa section `tplDeepsearch`, et le projet de son script. Le cron demande le fragment HTML de cette recherche
+ * (`/coreapi/elasticsearch/projects/<projet>/<vue>/search?…`), page par page, au lieu de la page elle-même.
+ */
+export interface Coreapi {
+	/**
+	 * Projet du site (`founex25`).
+	 */
+	projet: string;
+	/**
+	 * Vue de la recherche (`documentconseildates`).
+	 */
+	vue: string;
+	/**
+	 * Nœud de la page des documents (`data-elasticsearch-node`).
+	 */
+	noeud: number;
+	/**
+	 * Documents par page de résultats (`data-elasticsearch-pagesize`).
+	 */
+	taille: number;
+	/**
+	 * Tri des résultats (`date_extid`).
+	 */
+	tri: string;
 }

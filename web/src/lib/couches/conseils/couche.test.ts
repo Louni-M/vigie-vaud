@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { commune } from '#tests/faux-canton.js';
+import { avecSources, sourceSite } from '#tests/faux-conseils.js';
+import { SOURCES } from '#lib/sources.js';
+import { messageIntrouvable } from './cles.js';
+import { COUCHES } from '#lib/registre/couches.js';
+import { clesEnDouble, ecrireUrl, lireUrl } from '#lib/registre/url.js';
 import { coucheConseils } from './index.js';
 
 describe('couche Conseils', () => {
@@ -11,6 +16,36 @@ describe('couche Conseils', () => {
 		['5938/2026-10-01', 'Yverdon-les-Bains', 'Séance du 1er octobre 2026 – Yverdon-les-Bains – Vigie Vaud']
 	])('titre l’élément %s, ouvert dans la fiche %s, par sa clé seule', (cle, fiche, attendu) => {
 		expect(coucheConseils.titre?.(cle, fiche)).toBe(attendu);
+	});
+});
+
+describe('puce des Objets du Grand Conseil dans l’adresse', () => {
+	const codec = coucheConseils.codec!;
+	const lire = (requete: string) => codec.lire(new URLSearchParams(requete));
+
+	it('montre tous les Objets sans rien écrire par défaut', () => {
+		expect(lire('')).toEqual({ objets: 'tous' });
+		expect(codec.ecrire({ objets: 'tous' })).toEqual([]);
+		expect(ecrireUrl(COUCHES, lireUrl(COUCHES, new URLSearchParams()))).toBe('');
+	});
+
+	it.each([
+		['avec', 'communes=avec'],
+		['sans', 'communes=sans']
+	] as const)('écrit et relit la puce « %s »', (objets, requete) => {
+		expect(new URLSearchParams(codec.ecrire({ objets })).toString()).toBe(requete);
+		expect(lire(requete)).toEqual({ objets });
+	});
+
+	it('ignore une valeur inconnue', () => {
+		expect(lire('communes=toutes')).toEqual({ objets: 'tous' });
+	});
+
+	it('garde la puce à côté de l’élément ouvert, et ne prend aucune clé déjà prise', () => {
+		const etat = lireUrl(COUCHES, new URLSearchParams('c=vd/26_INT_140&communes=sans'));
+		expect(etat.ouvert).toEqual({ couche: 'conseils', element: 'vd/26_INT_140' });
+		expect(ecrireUrl(COUCHES, etat)).toBe('?c=vd/26_INT_140&communes=sans');
+		expect(clesEnDouble(COUCHES)).toEqual([]);
 	});
 });
 
@@ -36,6 +71,25 @@ describe('élément introuvable', () => {
 		['n’importe quoi', 'Aucun objet n° n’importe quoi dans les données d’OpenParlData.']
 	])('%s', (cle, attendu) => {
 		expect(coucheConseils.introuvable?.(cle)).toBe(attendu);
+	});
+
+	it.each([
+		['5643/2026-09-11', 'Aucune séance le 11 septembre 2026 au Conseil communal de Préverenges dans les données du site de Préverenges.'],
+		['5643/12-2026', 'Aucun objet n° 12/2026 au Conseil communal de Préverenges dans les données du site de Préverenges.']
+	])('nomme le site de la commune d’un conseil scrapé : %s', (cle, attendu) => {
+		expect(messageIntrouvable(cle, avecSources(SOURCES, sourceSite()))).toBe(attendu);
+	});
+
+	it('met l’apostrophe typographique au site d’une commune en voyelle', () => {
+		const aigle = sourceSite({
+			id: 'site-5401',
+			nom: "Conseil communal d'Aigle (site de la commune)",
+			nom_court: "Site d'Aigle",
+			conseil: { body_key: '5401', donne: ['seances'] }
+		});
+		expect(messageIntrouvable('5401/2026-10-06', [aigle])).toBe(
+			'Aucune séance le 6 octobre 2026 au Conseil communal d’Aigle dans les données du site d’Aigle.'
+		);
 	});
 });
 

@@ -19,3 +19,19 @@ __pycache__/
 .env
 .env.*
 !.env.example
+
+# Brouillons du script de préparation des sources (pipeline/preparation_sources.py), relus avant la PR.
+brouillon-sources-*.json
+
+# Configuration locale de Claude Code (skills, worktrees, launch.json) : jamais versionnée.
+/.claude/
+.context/compound-engineering/
+/.compound-engineering/
+
+# Plans et idéations de Compound Engineering : des documents de travail locaux, jamais versionnés.
+/docs/plans/
+/docs/ideation/
+
+# Dossier de travail de 100x (prompt, captures, juges, rapport) : local, jamais versionné. Le registre de vérification
+# qu'il tient, lui, vit dans verify/ et web/verify/.
+/.100x/

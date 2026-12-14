@@ -1,10 +1,21 @@
-import { appelArcgis, aUneSuite, MAPSERVER, PAGE, type NomService, type ReponseArcgis } from '#lib/api.js';
+import {
+	adresseWms,
+	appelWms,
+	chercherSansTroncature,
+	ErreurApi,
+	fileDAttente,
+	renommer,
+	type EntiteWms,
+	type NomService
+} from '#lib/api.js';
+import { ALIAS, COUCHES } from './champs.js';
 import type { EtatRestriction } from './etats.js';
 import type { Geometrie } from './trace.js';
 
 /**
- * Client minimal des restrictions de circulation de la DGMR, sur le MapServer de l'État de Vaud : 596 (en cours) et
- * 595 (à venir), deux filtres par date d'une même table.
+ * Client minimal des restrictions de circulation de la DGMR, sur le WMS de l'État de Vaud : deux couches,
+ * `vd.circulation_restriction_actuelle` (en cours) et `vd.circulation_restriction_future` (à venir), deux filtres par
+ * date d'une même table. Le transport (appel `GetFeatureInfo`, lecture, découpage) est celui de `api.ts`.
  *
  * Le site ne stocke ni ne rediffuse aucune donnée de la DGMR (norme DCG 8401) : c'est le navigateur du visiteur
  * qui interroge directement www.ogc.vd.ch. Ce module refuse donc de s'exécuter ailleurs que dans le navigateur
@@ -12,27 +23,9 @@ import type { Geometrie } from './trace.js';
  * zone affichée.
  */
 
-/** Le numéro des restrictions de chaque état dans le MapServer : 596 en cours, 595 à venir. */
-const NUMEROS: Record<EtatRestriction, number> = { en_cours: 596, a_venir: 595 };
+export type AttributsDgmr = Record<keyof typeof ALIAS, string | number | null>;
 
-/** Les 11 champs que lit le site (ceux que vérifie la sonde de `sources.json`). Ni `ENTITE` ni `ARRDT`. */
-export const CHAMPS = [
-	'OBJECTID',
-	'NOM',
-	'RESTRICTION',
-	'RHRC',
-	'DATE_DEBUT',
-	'DATE_FIN',
-	'HEURE_DEBUT',
-	'HEURE_FIN',
-	'WEEK_END',
-	'TYPE',
-	'REMARQUE'
-] as const;
-
-export type AttributsDgmr = Record<(typeof CHAMPS)[number], string | number | null>;
-
-/** Une restriction telle que la DGMR la renvoie en GeoJSON. */
+/** Une restriction, ses champs sous leurs noms, sa géométrie en GeoJSON WGS84. */
 export interface EntiteDgmr {
 	properties: AttributsDgmr;
 	geometry: Geometrie | null;
@@ -42,36 +35,56 @@ const DGMR: NomService = { sujet: 'La DGMR', complement: 'de la DGMR' };
 
 type Fetch = typeof fetch;
 
+/**
+ * Une date de la DGMR telle que le WMS l'écrit, « 22.09.2026 » ou « 14.12.2026 07:00:00 », en millisecondes : ses
+ * composantes codées comme de l'UTC, sans conversion de fuseau, comme l'ancienne API REST les rendait. `null` si
+ * elle est vide ou illisible.
+ */
+export function dateDgmr(s: string | null): number | null {
+	const m = s?.match(/^(\d{2})\.(\d{2})\.(\d{4})(?: (\d{2}):(\d{2})(?::(\d{2}))?)?$/);
+	if (!m) return null;
+	const [, j, mo, a, h = '0', mi = '0', se = '0'] = m;
+	return Date.UTC(Number(a), Number(mo) - 1, Number(j), Number(h), Number(mi), Number(se));
+}
+
+/** Une date écrite qui ne se lit pas rejette la réponse : sinon la restriction daterait du 1er janvier 1970. */
+function dateLue(s: string | null): number | null {
+	const d = dateDgmr(s);
+	if (d === null && s !== null) throw new ErreurApi(`Réponse illisible ${DGMR.complement} : date « ${s} ».`);
+	return d;
+}
+
+function versEntite(e: EntiteWms): EntiteDgmr {
+	const p: AttributsDgmr = renommer(e, ALIAS, DGMR);
+	p.OBJECTID = Number(p.OBJECTID);
+	p.DATE_DEBUT = dateLue(p.DATE_DEBUT as string | null);
+	p.DATE_FIN = dateLue(p.DATE_FIN as string | null);
+	const lignes = e.geometrie && 'lignes' in e.geometrie ? e.geometrie.lignes : [];
+	const geometry: Geometrie | null =
+		lignes.length === 0
+			? null
+			: lignes.length === 1
+				? { type: 'LineString', coordinates: lignes[0] }
+				: { type: 'MultiLineString', coordinates: lignes };
+	return { properties: p, geometry };
+}
+
 export interface ClientDgmr {
 	/**
-	 * Toutes les restrictions de l'état `etat` (la 596 en cours, la 595 à venir) qui répondent à `where` (SQL
-	 * ArcGIS : `1=1`, `OBJECTID IN (…)`, `DATE_DEBUT >= DATE 'AAAA-MM-JJ'`), en WGS84, pages de 2000 suivies jusqu'au
-	 * bout. Rejette par `ErreurApi`.
+	 * Toutes les restrictions de l'état `etat` (en cours ou à venir) qui répondent à `where` (SQL ArcGIS, sur les noms
+	 * de champs : `1=1`, `OBJECTID IN (…)`, `DATE_DEBUT >= DATE 'AAAA-MM-JJ'`), en WGS84, sans troncature. Rejette par
+	 * `ErreurApi`.
 	 * Le service compare `DATE '…'` à la date telle qu'écrite, minuit compris, sans conversion de fuseau (vérifié
-	 * sur la 596 le 18.10.2026).
+	 * sur l'API REST le 18.10.2026, et sur le WMS le 9.12.2026).
 	 */
 	chercher(etat: EtatRestriction, where: string): Promise<EntiteDgmr[]>;
 }
 
 export function creerClientDgmr(f: Fetch): ClientDgmr {
+	const tour = fileDAttente();
 	async function chercher(etat: EtatRestriction, where: string): Promise<EntiteDgmr[]> {
-		const toutes: EntiteDgmr[] = [];
-		for (let offset = 0; ; offset += PAGE) {
-			const p = new URLSearchParams({
-				where,
-				outFields: CHAMPS.join(','),
-				orderByFields: 'OBJECTID',
-				outSR: '4326',
-				geometryPrecision: '6',
-				resultOffset: String(offset),
-				resultRecordCount: String(PAGE),
-				f: 'geojson'
-			});
-			const r = await appelArcgis<ReponseArcgis<EntiteDgmr>>(f, DGMR, `${MAPSERVER}/${NUMEROS[etat]}/query?${p}`);
-			toutes.push(...(r.features ?? []));
-			if (!aUneSuite(r)) return toutes;
-		}
+		const es = await chercherSansTroncature((w) => tour(() => appelWms(f, DGMR, adresseWms(COUCHES[etat], w))), where);
+		return es.map(versEntite);
 	}
-
 	return { chercher };
 }

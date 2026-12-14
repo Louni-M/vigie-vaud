@@ -1,88 +1,106 @@
 <script lang="ts">
 	/*
 	 * Coquille de la carte, commune à `/` et à `/commune/<slug>` : elle garde la carte montée pendant la
-	 * navigation. Rail des couches à gauche, volet posé sur la carte (celui d'une couche, ou le fil cantonal, ouvert à
-	 * l'arrivée), recherche flottante en haut, et la fiche ouverte en colonne à droite : celle d'une commune, ou une
-	 * fiche propre (`/grand-conseil`).
+	 * navigation. Le panneau posé sur la carte montre le sommaire à l'arrivée, ou la rubrique qu'on y a ouverte ; sur
+	 * bureau, la feuille d'une rubrique sort en bulle de sa ligne au sommaire et recouvre la feuille précédente
+	 * (`registre/bulle`). La recherche flotte au-dessus, et la fiche ouverte prend une colonne à droite : celle d'une
+	 * commune, ou une fiche propre (`/grand-conseil`). La carte dessine la rubrique ouverte, ou l'onglet de la fiche
+	 * commune ouverte, en plus des hôtels de ville et du marqueur du Grand Conseil (`registre/dessin`) ; le grisage suit
+	 * la même couche.
 	 * Les pages du groupe ne portent que le <head>.
 	 *
-	 * Sur téléphone (requête `telephone`), une seule vue plein écran à la fois, choisie dans la barre Carte · Fil ·
-	 * Couches · Fiche : la vue Fil rend le fil cantonal, la vue Couches empile les volets de toutes les couches, et ce
-	 * qu'on ouvre depuis la carte ou le fil s'affiche d'abord en aperçu, en bas de la carte. L'arrivée sur une fiche
-	 * (`/commune/<slug>`, `/grand-conseil`) se fait dans la vue Fiche. Le grisage d'une couche n'y suit pas le volet
-	 * ouvert : « Voir sur la carte », en tête de son volet, le montre sur la carte (`grisage-mobile`). Toucher la
-	 * recherche de la vue Carte ouvre la Recherche plein écran, qui masque tout le reste et se referme sur la carte
-	 * telle qu'on l'a laissée.
+	 * La rubrique ouverte et la vue du téléphone sont dans l'adresse (`volet=routes`, `affichage=carte`), tenues par le
+	 * registre : le précédent et le suivant du navigateur les rétablissent.
+	 *
+	 * Sur téléphone (requête `telephone`), une seule vue plein écran à la fois, choisie dans la barre du bas : le
+	 * panneau, la carte ou la fiche ; ce qu'on ouvre depuis la carte ou une liste s'affiche d'abord en aperçu, en bas de
+	 * la carte. L'arrivée sur une fiche (`/commune/<slug>`, `/grand-conseil`) se fait dans la vue Fiche, sauf si
+	 * l'adresse en nomme une autre. Toucher la recherche de la vue Carte ouvre la Recherche plein écran, qui masque tout
+	 * le reste et se referme sur la carte telle qu'on l'a laissée.
 	 */
 	import { tick, untrack } from 'svelte';
-	import { fly } from 'svelte/transition';
+	import '#lib/almanach/almanach.css';
+	import { fade, fly, type TransitionConfig } from 'svelte/transition';
 	import { MediaQuery } from 'svelte/reactivity';
-	import { goto } from '$app/navigation';
+	import { afterNavigate } from '$app/navigation';
 	import { resolve } from '$app/paths';
-	import { navigating, page } from '$app/state';
+	import { navigating } from '$app/state';
 	import Map, { CALQUE_REPERE } from '#lib/socle/Map.svelte';
 	import Recherche from '#lib/socle/Recherche.svelte';
 	import { COUCHES } from '#lib/registre/couches.js';
 	import { resultatsCouches } from '#lib/registre/recherche.js';
 	import { ancre } from '#lib/registre/recouvrement.js';
-	import { creerRegistre, fournirRegistre, FIL, type VueCarte } from '#lib/registre/registre.svelte.js';
-	import Fil from '#lib/fil/Fil.svelte';
-	import { creerChargementFil } from '#lib/fil/chargement.svelte.js';
+	import { creerRegistre, fournirRegistre, SOMMAIRE, type VueCarte } from '#lib/registre/registre.svelte.js';
+	import { navigateurSvelteKit } from '#lib/registre/navigateur.js';
 	import { sourcesCarte } from '#lib/registre/attribution.js';
-	import Rail from '#lib/registre/Rail.svelte';
+	import { clicSimple } from '#lib/registre/liens.js';
+	import { rubriqueAVolet, rubriquesDuSommaire } from '#lib/registre/rubriques.js';
+	import { bulleEntree, bulleSortie, entreeDessous } from '#lib/registre/bulle.js';
+	import Sommaire from '#lib/registre/Sommaire.svelte';
 	import Volet from '#lib/registre/Volet.svelte';
 	import FicheOuverte from '#lib/registre/FicheOuverte.svelte';
 	import Apercu from '#lib/registre/Apercu.svelte';
+	import Bandeau from '#lib/registre/Bandeau.svelte';
 	import Grisage from '#lib/registre/Grisage.svelte';
-	import { grisageApres, type GrisageMobile } from '#lib/registre/grisage-mobile.js';
 	import { couvertureCourante } from '#lib/couverture-courante.svelte.js';
 	import {
 		TELEPHONE,
-		affichageApres,
-		affichageArrivee,
 		decalageAuDessus,
 		recherchePleine,
 		texteApresRecherche,
-		type Affichage,
-		type FinRecherche,
-		type Ouverture
+		type FinRecherche
 	} from '#lib/socle/telephone.js';
+	import { suivreSaisie } from '#lib/socle/saisie.js';
+	import { margeDuPanneau } from '#lib/socle/marge.js';
 	import { attributionHtml, source } from '#lib/sources.js';
 	import type { Resultat } from '#lib/types.js';
 	import type { LayoutProps } from './$types';
 
 	let { data, children }: LayoutProps = $props();
 
-	const registre = creerRegistre(COUCHES, () => data.communes);
-	/** Entrées du fil cantonal, lues à sa première ouverture et gardées pendant la visite. */
-	const fil = creerChargementFil(COUCHES);
+	const registre = creerRegistre(COUCHES, () => data.communes, navigateurSvelteKit());
 	let carte: ReturnType<typeof Map> | undefined = $state();
 
 	/* ---- Téléphone ---- */
 
 	const telephone = new MediaQuery(TELEPHONE, false);
-	const ouverture = $derived<Ouverture>({
-		fiche: !registre.fiche
-			? null
-			: 'commune' in registre.fiche
-				? `commune:${registre.fiche.commune}`
-				: `fiche:${registre.fiche.fiche}`,
-		element: registre.ouvert ? `${registre.ouvert.couche}:${registre.ouvert.element}` : null
-	});
-	/** Vue plein écran affichée sur téléphone ; n'entre pas dans l'adresse. */
-	let affichage = $state<Affichage>(affichageArrivee(untrack(() => ouverture)));
-	let ouvertureAvant: Ouverture = untrack(() => ouverture);
-	$effect(() => {
-		const apres = ouverture;
-		untrack(() => {
-			affichage = affichageApres(affichage, ouvertureAvant, apres);
-			ouvertureAvant = apres;
-		});
-	});
+	/**
+	 * Vue plein écran affichée sur téléphone, tenue par le registre : elle est dans l'adresse, et change avec ce qui
+	 * s'ouvre (`affichageApres`).
+	 */
+	const affichage = $derived(registre.affichage);
+	/** Mouvement réduit : les entrées de l'aperçu et de la colonne ne glissent pas, elles apparaissent en fondu court. */
+	const mouvementReduit = new MediaQuery('(prefers-reduced-motion: reduce)', false);
+	const entree = (node: Element, glisse: { x?: number; y?: number }) =>
+		mouvementReduit.current ? fade(node, { duration: 120 }) : fly(node, { ...glisse, duration: 200 });
 
 	let zoneCarte: HTMLElement | undefined = $state();
 	let recherche: HTMLElement | undefined = $state();
+	let composantRecherche: ReturnType<typeof Recherche> | undefined = $state();
 	let apercu: HTMLElement | undefined = $state();
+	let colonne: HTMLElement | undefined = $state();
+	let volet: HTMLElement | undefined = $state();
+
+	/**
+	 * Sur bureau, le panneau couvre la gauche de la carte : elle centre ses vues dans le reste, jusqu'au bord de la
+	 * fiche ouverte. Sur téléphone, il n'est pas sur la carte. Quand il reste trop peu de carte à côté de lui (tablette,
+	 * fiche ouverte), la marge est nulle : une commune cadrée dans une bande étroite dézoomerait jusqu'au canton.
+	 */
+	let margeCarte = $state(0);
+	$effect(() => {
+		const v = volet;
+		if (!v) return void (margeCarte = 0);
+		const mesurer = () => {
+			const marge = v.offsetLeft + v.offsetWidth;
+			margeCarte = zoneCarte ? margeDuPanneau(zoneCarte.clientWidth, marge) : marge;
+		};
+		mesurer();
+		const observateur = new ResizeObserver(mesurer);
+		observateur.observe(v);
+		// La colonne de la fiche, ouverte ou fermée, change la largeur de la carte sans toucher au panneau.
+		if (zoneCarte) observateur.observe(zoneCarte);
+		return () => observateur.disconnect();
+	});
 	/** Place prise en bas de la carte par l'aperçu d'un dossier, tant qu'il n'est pas affiché. */
 	const APERCU_DOSSIER = 170;
 
@@ -103,23 +121,20 @@
 		vueCanton: () => carte?.vueCanton(),
 		cadrer: (emprise, anime, parDefaut) => carte?.cadrer(emprise, anime, parDefaut)
 	};
-	registre.brancherAdresse(() => (carte ? vueCarte : undefined));
+	registre.brancherAdresse(
+		() => (carte ? vueCarte : undefined),
+		() => telephone.current
+	);
 	fournirRegistre(registre);
 
-	// Une couche activée ou désactivée depuis une autre vue (fondu) n'est redessinée qu'au retour sur la carte.
+	// Une couche dessinée ou remplacée depuis une autre vue (fondu) n'est redessinée qu'au retour sur la carte.
 	$effect(() => {
 		if (affichage === 'carte') untrack(() => registre.map)?.triggerRepaint();
 	});
 
-	/** Le fil n'est monté qu'à son premier passage sur la vue Fil, qui le charge ; il reste monté ensuite. */
-	let filVu = $state(false);
-	$effect(() => {
-		if (affichage === 'fil') filVu = true;
-	});
-
 	/** « Voir la fiche › » de l'aperçu : la vue Fiche, le focus sur le nom de la fiche. */
 	async function voirFiche() {
-		affichage = 'fiche';
+		registre.affichage = 'fiche';
 		await tick();
 		document.getElementById('fiche-titre')?.focus();
 	}
@@ -128,32 +143,12 @@
 	let repere: [number, number] | null = $state(null);
 
 	const couverture = $derived(couvertureCourante(data.communes));
-	/**
-	 * Sur téléphone, la couche dont « Voir sur la carte » montre le grisage, jusqu'à la croix de sa pastille, au choix
-	 * d'une autre couche ou à sa désactivation ; hors de l'adresse.
-	 */
-	let grisageMobile = $state<GrisageMobile>(null);
-	$effect(() => {
-		const actives = registre.actives;
-		untrack(() => (grisageMobile = grisageApres(grisageMobile, { actives })));
-	});
-	/** Couches qui grisent au moins une commune : leur volet a « Voir sur la carte » sur téléphone. */
-	const grisantes = $derived(COUCHES.filter((c) => couverture.grisees(c.id).length > 0).map((c) => c.id));
-	const nomGrisage = $derived(COUCHES.find((c) => c.id === grisageMobile)?.nom ?? null);
-
-	/** « Voir sur la carte » dans le volet de la couche : la vue Carte, avec son grisage (la couche s'active). */
-	function voirCouverture(id: string) {
-		if (!registre.active(id)) registre.activer(id, true);
-		grisageMobile = grisageApres(grisageMobile, { voir: id });
-		affichage = 'carte';
-	}
-
-	/** Le grisage suit la couche dont le volet est ouvert sur bureau, et « Voir sur la carte » sur téléphone. */
-	const grisees = $derived(couverture.grisees(telephone.current ? grisageMobile : registre.volet));
+	/** Le grisage suit la couche dessinée : la rubrique ouverte, ou l'onglet de la fiche commune ouverte. */
+	const grisees = $derived(couverture.grisees(registre.dessinee));
 
 	// Un même texte (« © swisstopo », pour le fond, les adresses et les lacs) n'est cité qu'une fois.
 	const attribution = $derived(
-		sourcesCarte(COUCHES, registre.actives)
+		sourcesCarte(COUCHES, registre.dessinee)
 			.map(source)
 			.filter((s, i, toutes) => toutes.findIndex((t) => t.attribution.texte === s.attribution.texte) === i)
 			.map(attributionHtml)
@@ -163,9 +158,7 @@
 
 	function choix(r: Resultat) {
 		registre.oublierAvis();
-		// Chercher un lieu déplace la zone du fil ; chercher un élément ou une fiche propre, non : c'est le registre
-		// qui vole vers eux.
-		if (r.type === 'adresse' || r.type === 'commune') registre.deplacementVoulu();
+		// Un élément cherché s'ouvre dans sa rubrique.
 		if (r.type === 'adresse') {
 			repere = [r.lon, r.lat];
 			carte?.voler(r.lon, r.lat, r.categorie === 'Position' ? 15 : 16);
@@ -176,18 +169,16 @@
 		} else if (r.type === 'fiche') {
 			repere = null;
 			registre.ouvrir({ fiche: r.fiche });
-		} else registre.ouvrir({ couche: r.couche, element: r.element });
+		} else registre.ouvrir({ couche: r.couche, element: r.element }, { rubrique: true });
 	}
 
 	/* ---- Recherche plein écran (téléphone) ---- */
 
 	/**
-	 * Ouverte, elle a poussé une entrée d'historique (même adresse) : le retour arrière du téléphone la retire et
-	 * referme la Recherche, sans fermer l'aperçu ni quitter la page. On suit l'événement du navigateur plutôt que
-	 * `page.state` : la carte qui finit un déplacement réécrit l'adresse, et SvelteKit abandonne alors la mise à jour.
+	 * Ouverte, elle a son entrée d'historique, tenue par le registre (`registre.recherche`) : le retour arrière du
+	 * téléphone la retire et referme la Recherche, sans fermer l'aperçu ni quitter la page.
 	 */
-	let ouverte = $state(false);
-	const pleine = $derived(recherchePleine(telephone.current, affichage, ouverte));
+	const pleine = $derived(recherchePleine(telephone.current, affichage, registre.recherche));
 	let texteRecherche = $state('');
 	/** Texte du champ de la carte à l'ouverture, rendu par « Annuler » et le retour arrière. */
 	let texteAvant = '';
@@ -195,25 +186,18 @@
 	let fin: { fin: Exclude<FinRecherche, 'retour'>; resultat?: Resultat } | null = null;
 
 	function ouvrirRecherche() {
-		if (ouverte || !recherchePleine(telephone.current, affichage, true)) return;
+		if (registre.recherche || !recherchePleine(telephone.current, affichage, true)) return;
 		// La Recherche s'ouvre vide, sur « Autour de moi » et la ligne d'aide ; « Annuler » rend le texte du champ.
 		texteAvant = texteRecherche;
 		texteRecherche = '';
-		ouverte = true;
-		goto(`${location.pathname}${location.search}`, { shallow: true, state: page.state });
+		registre.ouvrirRecherche();
 	}
-
-	$effect(() => {
-		const retour = () => (ouverte = false);
-		addEventListener('popstate', retour);
-		return () => removeEventListener('popstate', retour);
-	});
 
 	/** « Annuler » ou un résultat choisi retirent l'entrée de la Recherche : elle se referme au retour. */
 	function quitterRecherche(f: NonNullable<typeof fin>) {
 		if (fin) return;
 		fin = f;
-		history.back();
+		registre.fermerRecherche();
 	}
 
 	let pleineAvant = false;
@@ -233,10 +217,7 @@
 		const f = fin;
 		fin = null;
 		// Refermée sans retour (téléphone tourné au-delà de 760 px de large) : son entrée est retirée.
-		if (ouverte) {
-			ouverte = false;
-			history.back();
-		}
+		registre.fermerRecherche();
 		texteRecherche = texteApresRecherche(f?.fin ?? 'retour', texteAvant, texteRecherche);
 		// SvelteKit lance la navigation du retour quelques instants après lui : on la laisse partir.
 		if (f?.resultat) setTimeout(() => (choisi = f.resultat!));
@@ -256,19 +237,161 @@
 
 	const choixRecherche = (r: Resultat) => (pleine ? quitterRecherche({ fin: 'choix', resultat: r }) : choix(r));
 
-	/** Lien d'évitement : le clavier n'a pas à traverser le rail et la recherche pour atteindre la carte. */
+	/* ---- Focus à la fermeture de la fiche ---- */
+
+	// Doigt, pointeur ou clavier : rendre le focus au champ de recherche ouvrirait le clavier de l'écran après un toucher.
+	$effect(() => suivreSaisie());
+
+	/** Dernier élément à avoir reçu le focus hors de la fiche ouverte et de son aperçu. */
+	let dernierFocus: HTMLElement | null = null;
+	$effect(() => {
+		const noter = (e: FocusEvent) => {
+			const el = e.target;
+			if (el instanceof HTMLElement && !colonne?.contains(el) && !apercu?.contains(el)) dernierFocus = el;
+		};
+		document.addEventListener('focusin', noter);
+		return () => document.removeEventListener('focusin', noter);
+	});
+
+	/**
+	 * Ce qui avait le focus quand la fiche ouverte s'est ouverte : le champ de recherche, la carte, une ligne d'une liste.
+	 * Il le retrouve quand la fiche se ferme, par sa croix, celle de son aperçu ou le précédent : la croix disparaît
+	 * avec elle, et le focus tomberait sur la page.
+	 */
+	let ouvreur: HTMLElement | null = null;
+	let ficheAvant: string | null = null;
+	$effect(() => {
+		const f = registre.fiche;
+		const cle = f && ('commune' in f ? `commune:${f.commune}` : `fiche:${f.fiche}`);
+		untrack(() => {
+			if (cle !== null && cle !== ficheAvant) ouvreur = dernierFocus;
+			else if (cle === null && ficheAvant !== null) rendreFocusApresFiche();
+			ficheAvant = cle;
+		});
+	});
+
+	const visible = (el: HTMLElement) =>
+		el.isConnected &&
+		!(el as HTMLButtonElement).disabled &&
+		(typeof el.checkVisibility !== 'function' || el.checkVisibility({ checkVisibilityCSS: true }));
+
+	/**
+	 * La fiche est fermée : le focus revient à ce qui l'avait ouverte, s'il est encore là. Sinon, ou quand c'est le
+	 * champ de recherche après un toucher, il va au contenu de la page (`#contenu`), d'où le clavier repart.
+	 */
+	async function rendreFocusApresFiche() {
+		const o = ouvreur;
+		ouvreur = null;
+		await tick();
+		// Le focus est ailleurs que dans la fiche fermée (logo, lien « Carte ») : il y reste.
+		if (document.activeElement && document.activeElement !== document.body) return;
+		if (o && recherche?.contains(o)) {
+			if (composantRecherche?.rendreFocus()) return;
+		} else if (o && visible(o)) return o.focus();
+		document.getElementById('contenu')?.focus();
+	}
+
+	/** Lien d'évitement : le clavier n'a pas à traverser la recherche et le panneau pour atteindre la carte. */
 	async function allerCarte(e: MouseEvent) {
 		e.preventDefault();
-		affichage = 'carte';
+		// Sur bureau, la carte est déjà là : la vue du téléphone n'entre pas dans l'adresse.
+		if (telephone.current) registre.affichage = 'carte';
 		await tick();
 		document.querySelector<HTMLElement>('#carte .maplibregl-canvas')?.focus();
 	}
 
-	function fermerVolet() {
-		const id = registre.volet;
-		registre.volet = null;
-		// Le focus revient à l'icône du rail qui avait ouvert le volet.
-		tick().then(() => document.querySelector<HTMLElement>(`[data-couche="${id}"]`)?.focus());
+	/* ---- Panneau : le sommaire ou une rubrique ---- */
+
+	/** La rubrique que demande le panneau, et la couche qui la déclare ; `null` : le sommaire. */
+	const ouverte = $derived(rubriqueAVolet(COUCHES, registre.panneau));
+
+	/**
+	 * Le panneau affiché sur bureau : celui que demande le registre, une fois chargé le Volet de la couche de sa
+	 * rubrique, ou son échec, que la feuille dit. Ce module est chargé à part, à la première ouverture : affichée plus
+	 * tôt, la feuille sortirait en bulle avec sa seule tête, l'ancienne se replierait à cette taille, et la liste
+	 * n'arriverait qu'à la fin de la bulle. L'ancienne feuille reste donc affichée jusque-là ; l'adresse, elle, change
+	 * tout de suite.
+	 */
+	let panneauAffiche = $state(registre.panneau);
+	$effect(() => {
+		const id = registre.panneau;
+		const r = rubriqueAVolet(COUCHES, id);
+		const module = r && registre.composant(r.couche, 'Volet');
+		if (!module) return void (panneauAffiche = id);
+		let remplace = false;
+		const afficher = () => {
+			if (!remplace) panneauAffiche = id;
+		};
+		module.then(afficher, afficher);
+		return () => {
+			remplace = true;
+		};
+	});
+	/** La rubrique dont la feuille est affichée ; `null` : le sommaire. */
+	const affichee = $derived(rubriqueAVolet(COUCHES, panneauAffiche));
+	/** Les rubriques qui s'ouvrent dans le panneau : une feuille chacune. */
+	const RUBRIQUES_A_VOLET = rubriquesDuSommaire(COUCHES).filter(({ rubrique }) => rubriqueAVolet(COUCHES, rubrique.id));
+
+	/**
+	 * Les feuilles n'ont ni bulle ni fondu avant que l'adresse d'arrivée ne soit lue et son panneau affiché. Le
+	 * registre ne lit l'adresse qu'après le premier rendu : la feuille d'une rubrique qu'elle nomme (`volet=routes`, un
+	 * lien vers un élément) n'est montée qu'ensuite, et sortirait en bulle à l'arrivée.
+	 */
+	let adresseLue = $state(false);
+	let anime = false;
+	// Appelé après le registre, qui a déjà lu l'adresse.
+	afterNavigate(() => void (adresseLue = true));
+	$effect(() => {
+		if (anime || !adresseLue || panneauAffiche !== registre.panneau) return;
+		// Après le rendu où la feuille de l'arrivée est montée, sans transition.
+		tick().then(() => (anime = true));
+	});
+
+	const entreeRubrique = (node: HTMLElement, id: string): TransitionConfig =>
+		anime ? bulleEntree(node, { id }) : {};
+	const entreeSommaire = (node: HTMLElement): TransitionConfig => (anime ? entreeDessous(node) : {});
+	/** La feuille qui sort rentre dans la ligne de sa rubrique, ou se replie sous la rubrique affichée. */
+	function sortieFeuille(node: HTMLElement, id: string) {
+		const sortie = bulleSortie(node, { id, ouvert: () => affichee?.rubrique.id ?? null });
+		return (): TransitionConfig => (anime ? sortie() : {});
+	}
+
+	/**
+	 * Rubrique ouverte depuis le sommaire, dont le titre prend le focus quand sa feuille est affichée ; oubliée si le
+	 * panneau en demande une autre entre-temps.
+	 */
+	let titreAttendu: string | null = null;
+	$effect(() => {
+		const id = panneauAffiche;
+		// Revenir au sommaire avant l'affichage de la feuille ne change pas le panneau affiché : la demande compte aussi.
+		const demande = registre.panneau;
+		untrack(() => {
+			if (titreAttendu === null) return;
+			if (demande !== titreAttendu) return void (titreAttendu = null);
+			if (id !== titreAttendu) return;
+			titreAttendu = null;
+			tick().then(() => document.getElementById(`volet-${id}-titre`)?.focus());
+		});
+	});
+
+	/** Une ligne du sommaire ouvre sa rubrique : le focus va sur son titre, une fois sa feuille affichée. */
+	function ouvrirRubrique(id: string) {
+		titreAttendu = id;
+		registre.panneau = id;
+	}
+
+	/** Le lien de retour ou Échap ramènent au sommaire : le focus revient sur la ligne de la rubrique quittée. */
+	async function retourSommaire() {
+		const id = registre.panneau;
+		registre.panneau = SOMMAIRE;
+		await tick();
+		document.querySelector<HTMLElement>(`.sommaire [data-rubrique="${id}"]`)?.focus();
+	}
+
+	function retour(e: MouseEvent) {
+		if (!clicSimple(e)) return;
+		e.preventDefault();
+		retourSommaire();
 	}
 </script>
 
@@ -278,163 +401,172 @@
 	class:recherche-pleine={pleine}
 	data-affichage={affichage}
 >
-	<a class="evitement" href="#carte" onclick={allerCarte}>Aller à la carte</a>
-
-	<Rail {registre} />
-
-	<div class="zone-carte" id="carte" bind:this={zoneCarte}>
-		<Map
-			bind:this={carte}
-			{repere}
-			{attribution}
-			onpret={(m) => registre.carte(m, CALQUE_REPERE)}
-			onvue={registre.deplacement}
-		/>
-
-		<!-- Calques de chaque couche, dans l'ordre du registre ; importés à la première activation. -->
-		{#if registre.map}
-			<!-- Sous toutes les couches : le gris voile le fond, pas les éléments. -->
-			<Grisage map={registre.map} sous={ancre(COUCHES[0].id)} {grisees} />
-			{#each COUCHES as c (c.id)}
-				{#if registre.montee(c.id)}
-					{#await registre.composant(c, 'Carte') then module}
-						{#if module}<module.default ctx={registre.contexte(c)} />{/if}
-					{/await}
-				{/if}
-			{/each}
-		{/if}
-
-		<div class="recherche" bind:this={recherche}>
-			<Recherche
-				communes={data.communes}
-				{chercherCouches}
-				bind:texte={texteRecherche}
-				plein={pleine}
-				onchoix={choixRecherche}
-				onouvrir={ouvrirRecherche}
-				onannuler={() => quitterRecherche({ fin: 'annuler' })}
+	<!-- Le contenu de la page, où mène « Aller au contenu » de l'en-tête : la carte, son panneau et la fiche ouverte. La
+		barre des vues, des commandes d'affichage, reste autour. « Aller à la carte », premier arrêt du contenu, passe la
+		recherche et le panneau pour mener au canevas. -->
+	<main class="contenu" id="contenu" tabindex="-1">
+		<h1 class="lecteur-seul">Vigie Vaud — carte du canton de Vaud</h1>
+		<a class="evitement" href="#carte" onclick={allerCarte}>Aller à la carte</a>
+		<div class="zone-carte" id="carte" bind:this={zoneCarte}>
+			<Map
+				bind:this={carte}
+				{repere}
+				{attribution}
+				marge={margeCarte}
+				onpret={(m) => registre.carte(m, CALQUE_REPERE)}
+				onvue={registre.deplacement}
 			/>
-			<!-- Élément introuvable (« Aucun dossier n° … »), près de la recherche qui permet d'en chercher un autre. -->
-			<p class="avis" role="status">
-				{#if registre.avis}
-					{registre.avis}
-					<button type="button" aria-label="Masquer ce message" onclick={registre.oublierAvis}>×</button>
-				{/if}
-			</p>
-			<!-- Téléphone : le grisage montré par « Voir sur la carte », jusqu'à la croix. -->
-			{#if telephone.current && nomGrisage}
-				<p class="pastille-couverture">
-					Couverture : {nomGrisage}
-					<button
-						type="button"
-						aria-label="Ne plus griser les communes que {nomGrisage} ne couvre pas"
-						onclick={() => (grisageMobile = grisageApres(grisageMobile, { effacer: true }))}
-					>
-						×
-					</button>
-				</p>
-			{/if}
-		</div>
 
-		<!-- Un bloc par couche : le volet qui se ferme garde sa couche pendant qu'il disparaît. -->
-		{#each COUCHES as c (c.id)}
-			{#if registre.volet === c.id && !telephone.current}
-				<!-- svelte-ignore a11y_no_static_element_interactions -->
-				<div
-					class="volet"
-					transition:fly={{ x: -20, duration: 160 }}
-					onkeydown={(e) => e.key === 'Escape' && fermerVolet()}
-				>
-					<Volet couche={c} {registre} onfermer={fermerVolet} />
+			<!-- Calques de chaque couche, dans l'ordre du registre ; importés la première fois qu'elle est dessinée. -->
+			{#if registre.map}
+				<!-- Sous toutes les couches : le gris voile le fond, pas les éléments. -->
+				<Grisage map={registre.map} sous={ancre(COUCHES[0].id)} {grisees} />
+				<!-- La carte d'une couche n'a pas de balisage : seuls s'y lisent les messages des couches dont le code n'a pas pu être chargé. -->
+				<div class="echecs-couches" aria-live="polite">
+					{#each COUCHES as c (c.id)}
+						{#if registre.montee(c.id)}
+							{#await registre.composant(c, 'Carte') then module}
+								{#if module}<module.default ctx={registre.contexte(c)} />{/if}
+							{:catch}
+								<p>La couche «&nbsp;{c.nom}&nbsp;» n’a pas pu s’afficher sur la carte. Rechargez la page.</p>
+							{/await}
+						{/if}
+					{/each}
 				</div>
 			{/if}
-		{/each}
 
-		<!-- Le fil cantonal, à la place des volets : ouvert à l'arrivée, sa colonne de fiche reste ouvrable à droite. -->
-		{#if registre.volet === FIL && !telephone.current}
-			<!-- svelte-ignore a11y_no_static_element_interactions -->
-			<div
-				class="volet volet-fil"
-				transition:fly={{ x: -20, duration: 160 }}
-				onkeydown={(e) => e.key === 'Escape' && fermerVolet()}
-			>
-				<Fil {registre} chargement={fil} communes={data.communes} onfermer={fermerVolet} />
-			</div>
-		{/if}
-
-		<p class="liens">
-			<a href={resolve('/a-propos')}>À propos</a> ·
-			<a href={resolve('/protection-des-donnees')}>Protection des données</a>
-		</p>
-
-		<!-- Téléphone : ce qui est ouvert s'affiche d'abord en aperçu, en bas de la carte. -->
-		{#if telephone.current && (registre.commune ?? registre.propre)}
-			<div class="apercu" bind:this={apercu} in:fly={{ y: 30, duration: 200 }}>
-				<Apercu {registre} nom={registre.commune?.nom ?? registre.propre!.fiche.nom} onvoir={voirFiche} />
-			</div>
-		{/if}
-	</div>
-
-	<!-- Téléphone : la vue Fil, montée à son premier passage ; toucher une entrée ramène à la carte, pour l'aperçu. -->
-	{#if telephone.current && filVu}
-		<div class="vue-fil">
-			<Fil {registre} chargement={fil} communes={data.communes} onouvert={() => (affichage = 'carte')} />
-		</div>
-	{/if}
-
-	<!-- Téléphone : la vue Couches empile les volets de toutes les couches, dans l'ordre du registre. -->
-	{#if telephone.current && affichage === 'couches'}
-		<div class="couches">
-			{#each COUCHES as c (c.id)}
-				<Volet
-					couche={c}
-					{registre}
-					onvoir={grisantes.includes(c.id) ? () => voirCouverture(c.id) : undefined}
+			<div class="recherche" bind:this={recherche}>
+				<Recherche
+					bind:this={composantRecherche}
+					communes={data.communes}
+					{chercherCouches}
+					bind:texte={texteRecherche}
+					plein={pleine}
+					onchoix={choixRecherche}
+					onouvrir={ouvrirRecherche}
+					onannuler={() => quitterRecherche({ fin: 'annuler' })}
 				/>
-			{/each}
-		</div>
-	{/if}
+				<!-- Élément introuvable (« Aucun dossier n° … »), près de la recherche qui permet d'en chercher un autre. -->
+				<p class="avis" role="status">
+					{#if registre.avis}
+						{registre.avis}
+						<button type="button" aria-label="Masquer ce message" onclick={registre.oublierAvis}>×</button>
+					{/if}
+				</p>
+				<!-- Téléphone, vue Carte seulement : la carte nomme la rubrique ouverte, qui déclare la clé de ses teintes,
+					quand rien n'est ouvert. Dans la vue Sujets, la recherche reste au-dessus du volet : le bandeau en
+					couvrirait la tête. -->
+				{#if telephone.current && affichage === 'carte' && affichee?.rubrique.cle && !(registre.commune ?? registre.propre)}
+					<Bandeau {registre} rubrique={affichee.rubrique} communes={data.communes} />
+				{/if}
+			</div>
 
-	{#if registre.commune ?? registre.propre}
-		{@const ouverte = registre.commune ?? registre.propre!}
-		<!-- Une seule colonne, pour une commune ou une fiche propre : changer de fiche remplace son contenu sans la refermer. -->
-		<div class="colonne" in:fly={{ x: 40, duration: 200 }}>
-			<FicheOuverte {registre} {ouverte} />
+			<!-- Le panneau, posé sur la carte : le sommaire, ou la rubrique qu'on y a ouverte. Une feuille par état du
+				panneau : celle qui sort garde son contenu, et sa liste, pendant qu'elle disparaît sous la nouvelle. -->
+			{#if !telephone.current}
+				<!-- svelte-ignore a11y_no_static_element_interactions -->
+				<div class="volet" bind:this={volet} onkeydown={(e) => e.key === 'Escape' && ouverte && retourSommaire()}>
+					{#if !affichee}
+						<div class="feuille" in:entreeSommaire out:sortieFeuille={SOMMAIRE}>
+							<Sommaire {registre} communes={data.communes} onouvrir={ouvrirRubrique} />
+						</div>
+					{/if}
+					{#each RUBRIQUES_A_VOLET as { rubrique, couche } (rubrique.id)}
+						{#if affichee?.rubrique === rubrique}
+							<div class="feuille" in:entreeRubrique={rubrique.id} out:sortieFeuille={rubrique.id}>
+								<Volet {rubrique} {couche} {registre} onretour={retour} listee />
+							</div>
+						{/if}
+					{/each}
+				</div>
+			{/if}
+
+			<p class="liens">
+				<a href={resolve('/a-propos')}>À propos</a> ·
+				<a href={resolve('/protection-des-donnees')}>Protection des données</a>
+			</p>
+
+			<!-- Téléphone : ce qui est ouvert s'affiche d'abord en aperçu, en bas de la carte. -->
+			{#if telephone.current && (registre.commune ?? registre.propre)}
+				<div class="apercu" bind:this={apercu} in:entree={{ y: 30 }}>
+					<Apercu {registre} nom={registre.commune?.nom ?? registre.propre!.fiche.nom} onvoir={voirFiche} />
+				</div>
+			{/if}
 		</div>
-	{/if}
+
+		<!-- Téléphone : la vue du panneau, le sommaire ou la rubrique ouverte, l'une ou l'autre, sans bulle. -->
+		{#if telephone.current && affichage === 'panneau'}
+			<div class="vue-panneau">
+				{@render panneau()}
+			</div>
+		{/if}
+
+		{#if registre.commune ?? registre.propre}
+			{@const fiche = registre.commune ?? registre.propre!}
+			<!-- Une seule colonne, pour une commune ou une fiche propre : changer de fiche remplace son contenu sans la refermer. -->
+			<div class="colonne" bind:this={colonne} in:entree={{ x: 40 }}>
+				<FicheOuverte {registre} ouverte={fiche} />
+			</div>
+		{/if}
+	</main>
 
 	<!-- Masquée sur bureau par la feuille de style : sur téléphone, elle est là dès le premier rendu. -->
 	<nav class="barre-vues" aria-label="Affichage">
-		<button type="button" aria-pressed={affichage === 'carte'} onclick={() => (affichage = 'carte')}>Carte</button>
-		<button type="button" aria-pressed={affichage === 'fil'} onclick={() => (affichage = 'fil')}>Fil</button>
-		<button type="button" aria-pressed={affichage === 'couches'} onclick={() => (affichage = 'couches')}>
-			Couches
+		<button type="button" aria-pressed={affichage === 'panneau'} onclick={() => (registre.affichage = 'panneau')}>
+			Sujets
 		</button>
-		<!-- « Fiche » reste inactif tant que rien n'est ouvert. -->
-		<button
-			type="button"
-			aria-pressed={affichage === 'fiche'}
-			disabled={!registre.fiche}
-			onclick={() => (affichage = 'fiche')}
-		>
-			Fiche
+		<button type="button" aria-pressed={affichage === 'carte'} onclick={() => (registre.affichage = 'carte')}>
+			Carte
 		</button>
+		<!-- « Détail » n'apparaît que quand une fiche est ouverte : il n'aurait rien à montrer. -->
+		{#if registre.fiche}
+			<button type="button" aria-pressed={affichage === 'fiche'} onclick={() => (registre.affichage = 'fiche')}>
+				Détail
+			</button>
+		{/if}
 	</nav>
 </div>
+
+{#snippet panneau()}
+	{#if ouverte}
+		<Volet rubrique={ouverte.rubrique} couche={ouverte.couche} {registre} onretour={retour} />
+	{:else}
+		<Sommaire {registre} communes={data.communes} onouvrir={ouvrirRubrique} />
+	{/if}
+{/snippet}
 
 {@render children()}
 
 <style>
 	.app {
 		display: grid;
-		grid-template-columns: 72px minmax(0, 1fr);
+		grid-template-columns: minmax(0, 1fr);
 		grid-template-rows: minmax(0, 1fr);
-		height: calc(100dvh - var(--header-h));
+		height: calc(100dvh - var(--size-header));
 		position: relative;
+		color: var(--color-ink-2);
+		font-family: var(--font-display);
 	}
-	/* La fiche ouverte prend une colonne à droite : la carte se rétrécit. */
-	.app.avec-fiche {
-		grid-template-columns: 72px minmax(0, 1fr) min(420px, 40vw);
+	/* Sur la carte, l'anneau de focus et le soulignement orange des liens passent avant ce que les composants et
+	   MapLibre en disent : le titre de la fiche, les boutons de zoom, le fil d'Ariane gardent les leurs. */
+	.app :global(:focus-visible) {
+		outline: var(--rule-bar) solid var(--color-focus);
+		outline-offset: var(--space-3xs);
+	}
+	.app :global(a) {
+		text-decoration-color: var(--color-accent);
+		text-underline-offset: 0.18em;
+	}
+	/* Le contenu : la carte, puis la fiche ouverte, qui prend une colonne à droite et la rétrécit. */
+	.contenu {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		grid-template-rows: minmax(0, 1fr);
+		min-width: 0;
+		min-height: 0;
+	}
+	.app.avec-fiche .contenu {
+		grid-template-columns: minmax(0, 1fr) min(420px, 40vw);
 	}
 	.zone-carte {
 		position: relative;
@@ -450,12 +582,38 @@
 		top: 10px;
 		left: 10px;
 		width: min(360px, calc(100% - 70px));
-		border-radius: 10px;
-		box-shadow: 0 2px 10px rgb(0 0 0 / 0.18);
+		/* Un filtre neutre donne à la recherche son propre calque. Sans lui, Chromium en rendu logiciel (sans
+		   accélération graphique) laissait un trou de sa taille dans la carte, retourné en bas à gauche : le fond
+		   de la page y paraissait en blanc, alors que la carte elle-même y était bien dessinée. */
+		filter: opacity(1);
 	}
 	/* Pendant la saisie, les résultats passent devant l'aperçu (téléphone). */
 	.recherche:focus-within {
 		z-index: 5;
+	}
+	/* Couches qui n'ont pas pu s'afficher : en bas de la carte, l'une sous l'autre, sans gêner les clics sur la carte. */
+	.echecs-couches {
+		position: absolute;
+		z-index: 3;
+		left: 10px;
+		right: 10px;
+		bottom: 40px;
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: 6px;
+		pointer-events: none;
+	}
+	.echecs-couches p {
+		margin: 0;
+		max-width: 360px;
+		padding: 8px 12px;
+		border-radius: 10px;
+		background: var(--color-sheet);
+		box-shadow: 0 2px 10px rgb(0 0 0 / 0.18);
+		font-size: 14px;
+		color: var(--color-erreur);
+		pointer-events: auto;
 	}
 	.avis:empty {
 		display: none;
@@ -466,36 +624,69 @@
 		gap: 8px;
 		margin: 6px 0 0;
 		padding: 8px 6px 8px 12px;
-		border-radius: 10px;
-		background: var(--surface);
+		background: var(--color-sheet);
 		font-size: 14px;
-		color: var(--erreur);
+		color: var(--color-erreur);
 	}
 	.avis button {
-		margin-left: auto;
+		flex: none;
+		width: 32px;
+		height: 32px;
+		margin: -6px 0 -6px auto;
 		border: 0;
 		background: none;
 		font-size: 18px;
 		line-height: 1;
-		color: var(--muted);
+		color: var(--color-muted);
 		cursor: pointer;
 	}
+	.avis button:hover {
+		background: var(--color-paper-2);
+		color: var(--color-ink);
+	}
+	@media (pointer: coarse) {
+		.avis button {
+			width: 44px;
+			height: 44px;
+			margin-block: -10px;
+		}
+	}
+	/*
+	 * Sur la carte, un volet flotte sur l'image : la feuille claire et son filet d'encre en tête suffisent à l'en
+	 * détacher, sans ombre ni coins arrondis.
+	 *
+	 * Le panneau pend sous la recherche, à sa largeur : son filet de tête passe sous celui du champ (46 px de haut,
+	 * filet de 2 px compris). Ni écart ni débord où la carte devrait se voir : un vieux navigateur Windows y laissait le
+	 * fond de la page, en gris, au-dessus du panneau.
+	 *
+	 * Le panneau occupe toute la hauteur que ses feuilles peuvent prendre, et laisse passer les clics vers la carte.
+	 * Ses feuilles s'y superposent quand l'une recouvre l'autre (`registre/bulle`) ; chacune est à la hauteur de son
+	 * contenu, sans dépasser le bas de la carte, et défile seule : la bulle se mesure sur sa partie visible.
+	 */
 	.volet {
 		position: absolute;
 		z-index: 3;
-		top: 66px;
+		top: 54px;
 		left: 10px;
 		bottom: 34px;
-		width: min(360px, calc(100% - 20px));
-		overflow-y: auto;
-		border-radius: 10px;
-		/* Le volet est à la hauteur de son contenu, sans dépasser le bas de la carte. */
-		height: fit-content;
-		max-height: calc(100% - 100px);
+		width: min(360px, calc(100% - 70px));
+		pointer-events: none;
 	}
-	/* Le fil, un peu plus large qu'un volet. */
-	.volet-fil {
-		width: min(380px, calc(100% - 20px));
+	/* La feuille qui sort passe dessous (z-index posé par la bulle). */
+	.feuille {
+		position: absolute;
+		z-index: 3;
+		top: 0;
+		left: 0;
+		width: 100%;
+		max-height: 100%;
+		overflow-y: auto;
+		display: flex;
+		flex-direction: column;
+		pointer-events: auto;
+	}
+	.feuille > :global(*) {
+		flex: 1 0 auto;
 	}
 	.liens {
 		position: absolute;
@@ -504,10 +695,13 @@
 		bottom: 8px;
 		margin: 0;
 		padding: 2px 8px;
-		border-radius: 6px;
-		background: rgb(255 255 255 / 0.85);
+		background: oklch(99% 0.003 255 / 0.9);
 		font-size: 12px;
-		color: var(--muted);
+		color: var(--color-muted);
+	}
+	.liens a:hover {
+		color: var(--color-ink);
+		text-decoration-thickness: 2px;
 	}
 	.apercu {
 		position: absolute;
@@ -518,32 +712,8 @@
 		bottom: 34px;
 	}
 	.barre-vues,
-	.vue-fil {
+	.vue-panneau {
 		display: none;
-	}
-	.pastille-couverture {
-		display: flex;
-		align-items: center;
-		gap: 8px;
-		width: fit-content;
-		margin: 6px 0 0;
-		padding: 4px 4px 4px 12px;
-		border-radius: 999px;
-		background: var(--surface);
-		box-shadow: 0 2px 8px rgb(0 0 0 / 0.18);
-		font-size: 14px;
-		font-weight: 600;
-	}
-	.pastille-couverture button {
-		width: 36px;
-		height: 36px;
-		border: 0;
-		border-radius: 50%;
-		background: none;
-		font-size: 20px;
-		line-height: 1;
-		color: var(--muted);
-		cursor: pointer;
 	}
 
 	/*
@@ -552,87 +722,81 @@
 	 */
 	@media (max-width: 760px) {
 		.app,
-		.app.avec-fiche {
+		.app.avec-fiche,
+		.app.avec-fiche .contenu {
 			grid-template-columns: minmax(0, 1fr);
+		}
+		.app {
 			grid-template-rows: minmax(0, 1fr) auto;
 		}
-		.app > :global(.rail) {
-			display: none;
+		.contenu {
+			grid-area: 1 / 1;
 		}
-		/* Les volets du bureau, rendus à la pré-génération, ne s'affichent pas avant que la requête ne les retire. */
+		/* Le panneau du bureau, rendu à la pré-génération, ne s'affiche pas avant que la requête ne le retire. */
 		.zone-carte .volet {
 			display: none;
 		}
 		.zone-carte,
 		.colonne,
-		.couches,
-		.vue-fil {
+		.vue-panneau {
 			grid-area: 1 / 1;
 		}
 		.colonne,
-		.couches,
-		.vue-fil {
+		.vue-panneau {
 			z-index: 6;
 		}
-		.vue-fil {
+		/* Le panneau laisse en tête la place de la recherche, qui reste au-dessus de lui. */
+		.vue-panneau {
 			display: block;
+			padding-top: 62px;
 			overflow-y: auto;
-			background: var(--bg);
+			/* Arrivé en bas de la liste, le défilement ne passe pas à la page. */
+			overscroll-behavior: contain;
+			background: var(--color-paper);
 		}
-		.vue-fil :global(.fil) {
-			border-radius: 0;
-			box-shadow: none;
+		.vue-panneau > :global(*) {
 			min-height: 100%;
 			box-sizing: border-box;
-		}
-		.colonne :global(.fiche) {
-			border-left: 0;
 		}
 		/* visibility plutôt que display : la carte garde sa taille, et ce qui est caché sort de l'ordre de tabulation. */
 		.app:not([data-affichage='carte']) .zone-carte,
 		.app:not([data-affichage='fiche']) .colonne,
-		.app:not([data-affichage='fil']) .vue-fil {
+		.app:not([data-affichage='panneau']) .vue-panneau {
 			visibility: hidden;
+		}
+		/* La recherche, posée sur la carte, reste en tête du panneau. */
+		.app[data-affichage='panneau'] .recherche {
+			z-index: 7;
+			visibility: visible;
 		}
 		/* MapLibre force « visibility: visible » sur l'attribution dépliée. */
 		.app:not([data-affichage='carte']) .zone-carte :global(.maplibregl-control-container) {
 			display: none;
-		}
-		.couches {
-			display: flex;
-			flex-direction: column;
-			gap: 12px;
-			padding: 12px;
-			overflow-y: auto;
-			background: var(--bg);
 		}
 		.barre-vues {
 			grid-area: 2 / 1;
 			display: flex;
 			gap: 6px;
 			padding: 6px 12px calc(6px + env(safe-area-inset-bottom));
-			background: var(--surface);
-			border-top: 1px solid var(--line);
+			background: var(--color-sheet);
+			border-top: var(--rule-bar) solid var(--color-rule-2);
 		}
+		/* La barre des vues, à angle droit, la vue courante en encre. */
 		.barre-vues button {
 			flex: 1;
 			min-height: 44px;
-			border: 1px solid var(--accent);
-			border-radius: 8px;
-			background: var(--surface);
-			color: var(--accent);
+			border: 1px solid var(--color-rule-2);
+			border-radius: var(--radius-pill);
+			background: var(--color-sheet);
+			color: var(--color-ink);
 			font: inherit;
 			font-size: 15px;
 			font-weight: 600;
 			cursor: pointer;
 		}
 		.barre-vues button[aria-pressed='true'] {
-			background: var(--accent);
-			color: #fff;
-		}
-		.barre-vues button:disabled {
-			opacity: 0.4;
-			cursor: default;
+			background: var(--color-ink);
+			color: var(--color-accent-ink);
 		}
 		/*
 		 * Recherche plein écran : le champ à la place de l'en-tête, et les résultats sur tout l'écran. L'en-tête, la
@@ -643,19 +807,17 @@
 			inset: 0;
 			z-index: 20;
 			width: auto;
-			border-radius: 0;
-			box-shadow: none;
 			visibility: visible;
 		}
 		.recherche-pleine .zone-carte,
 		.recherche-pleine .barre-vues,
 		.recherche-pleine .evitement,
-		:global(header:has(~ .app.recherche-pleine)) {
+		:global(header:has(~ .app.recherche-pleine)),
+		:global(.evitement-contenu:has(~ .app.recherche-pleine)) {
 			visibility: hidden;
 		}
 		.recherche-pleine .zone-carte :global(.maplibregl-control-container),
-		.recherche-pleine .avis,
-		.recherche-pleine .pastille-couverture {
+		.recherche-pleine .avis {
 			display: none;
 		}
 	}
@@ -665,10 +827,12 @@
 		left: 8px;
 		top: 8px;
 		padding: 10px 14px;
-		border-radius: 8px;
-		background: var(--surface);
+		background: var(--color-sheet);
 		font-weight: 600;
-		box-shadow: 0 2px 8px rgb(0 0 0 / 0.2);
+	}
+	.evitement:hover {
+		background: var(--color-paper-2);
+		text-decoration-thickness: 2px;
 	}
 	/* Visible seulement au clavier, quand il reçoit le focus. */
 	.evitement:not(:focus) {

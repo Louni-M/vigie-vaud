@@ -1,7 +1,8 @@
 """Un passage du cron, lancé contre un dossier temporaire qui tient lieu de clone du dépôt de données.
 
 C'est le seul point de test du cron (spec de J0, « Décisions de test ») : le transport HTTP et l'horloge sont
-factices, et on observe ce que le passage écrit dans le clone. Le commit et le push restent en dehors.
+factices, et on observe ce que le passage écrit dans le clone. Le commit et le push sont testés à part, contre un
+dépôt nu local (`test_cron_git.py`).
 """
 
 import json
@@ -12,6 +13,7 @@ import httpx
 import jsonschema
 import pytest
 
+import cron
 from cron import IssuesGitHub, client_issues, passage
 from faux_openparldata import Affaire, HorlogeFactice, Monde
 from schema import RACINE, FichierSources, lire_sources
@@ -79,6 +81,21 @@ class IssuesFactices:
     def retour(self, source, panne, etat):
         self.signalements.append(("retour", source.id, panne.depuis.isoformat(), etat.depuis.isoformat()))
 
+    def plateformes_signalees(self, sorte, plateformes):
+        return None
+
+    def plateforme_touchee(self, sorte, plateforme, communes):
+        listees = [(s.id, detail) for s, detail in communes]
+        self.signalements.append(("plateforme_touchee", sorte.etiquette, plateforme.id, listees))
+
+    def liste_plateforme(self, sorte, plateforme, communes, revenues):
+        listees = [(s.id, detail) for s, detail in communes]
+        revenues = [s.id for s in revenues]
+        self.signalements.append(("liste_plateforme", sorte.etiquette, plateforme.id, listees, revenues))
+
+    def retour_plateforme(self, sorte, plateforme, revenues):
+        self.signalements.append(("retour_plateforme", sorte.etiquette, plateforme.id, [s.id for s in revenues]))
+
     def imports_signales(self, conseils):
         return None
 
@@ -87,6 +104,19 @@ class IssuesFactices:
 
     def import_retour(self, conseil, dernier):
         self.signalements.append(("import_retour", conseil.id, dernier.isoformat()))
+
+    def retraits_signales(self):
+        return None
+
+    def retraits_sans_effet(self, constat):
+        elements = [r.element for r in constat.sans_effet]
+        self.signalements.append(("retraits_sans_effet", elements, len(constat.non_verifies)))
+
+    def liste_retraits(self, constat):
+        self.retraits_sans_effet(constat)
+
+    def retraits_en_effet(self):
+        self.signalements.append(("retraits_en_effet",))
 
 
 def _sans_attente(secondes):
@@ -98,7 +128,7 @@ def _passer(depot, sources, reponse, heure=T0, issues=None):
     with httpx.Client(transport=transport) as client:
         issues = issues or IssuesFactices()
         passage(depot, sources, client, horloge=lambda: heure, issues=issues, attendre=_sans_attente)
-    return json.loads((depot / "etat-sources.json").read_text()), requetes
+    return json.loads((depot / "etat-sources.json").read_text(encoding="utf-8")), requetes
 
 
 def test_une_source_neuve_qui_repond_est_ecrite_disponible_avec_l_enveloppe(tmp_path):
@@ -118,7 +148,7 @@ def test_une_source_neuve_qui_repond_est_ecrite_disponible_avec_l_enveloppe(tmp_
             }
         },
     }
-    schema = json.loads((tmp_path / "schema" / "etat-sources.schema.json").read_text())
+    schema = json.loads((tmp_path / "schema" / "etat-sources.schema.json").read_text(encoding="utf-8"))
     jsonschema.validate(etat, schema)
 
 
@@ -214,7 +244,7 @@ def _etat_precedent(depot, version):
         "motif": "HTTP 500",
     }
     contenu = {"version": version, "genere": "2026-10-14T11:47:00Z", "sources": {"camac-permis": panne}}
-    (depot / "etat-sources.json").write_text(json.dumps(contenu))
+    (depot / "etat-sources.json").write_text(json.dumps(contenu), encoding="utf-8")
 
 
 def test_un_etat_d_une_autre_version_fait_repartir_de_zero(tmp_path):
@@ -227,7 +257,7 @@ def test_un_etat_d_une_autre_version_fait_repartir_de_zero(tmp_path):
 
 
 def test_un_etat_illisible_fait_repartir_de_zero(tmp_path):
-    (tmp_path / "etat-sources.json").write_text("{pas du json")
+    (tmp_path / "etat-sources.json").write_text("{pas du json", encoding="utf-8")
 
     etat, _ = _passer(tmp_path, _sources(SONDEE), httpx.Response(500))
 
@@ -291,6 +321,15 @@ def test_chaque_cause_d_echec_donne_son_motif(tmp_path, reponse, motif):
 
     assert etat["sources"]["camac-permis"]["motif"] == motif
     assert etat["sources"]["camac-permis"]["echecs_consecutifs"] == 1
+
+
+@pytest.mark.parametrize(("nombre", "motif"), [(2, "réponse tronquée (2 sur 3)"), (3, None), (4, None)])
+def test_une_reponse_plus_courte_que_au_moins_est_tronquee(tmp_path, nombre, motif):
+    plafonnee = _source(sonde={"champs": ["NO_CAMAC"], "jamais_vide": True, "au_moins": 3})
+
+    etat, _ = _passer(tmp_path, _sources(plafonnee), _dossiers(*[{"NO_CAMAC": i, "ETAT": "x"} for i in range(nombre)]))
+
+    assert etat["sources"]["camac-permis"]["motif"] == motif
 
 
 def test_une_reponse_vide_reussit_si_la_source_n_est_pas_jamais_vide(tmp_path):
@@ -364,10 +403,24 @@ def test_un_passage_sonde_les_trois_conseils_de_sources_json_et_les_donne_dispon
         assert requete.url.params["client"] == "vigie-vaud"
         return httpx.Response(200, json=reponses[requete.url.path.split("/")[2]])
 
-    with httpx.Client(transport=httpx.MockTransport(traiter)) as client:
-        passage(tmp_path, sources, client, horloge=lambda: T0, issues=IssuesFactices(), attendre=_sans_attente)
+    adresses = {}
 
-    etat = json.loads((tmp_path / "etat-sources.json").read_text())
+    def resoudre(hote):
+        """Résolution factice, sans DNS : chaque site communal a son propre réseau /24."""
+        return adresses.setdefault(hote, f"10.0.{len(adresses)}.1")
+
+    with httpx.Client(transport=httpx.MockTransport(traiter)) as client:
+        passage(
+            tmp_path,
+            sources,
+            client,
+            horloge=lambda: T0,
+            issues=IssuesFactices(),
+            attendre=_sans_attente,
+            resoudre=resoudre,
+        )
+
+    etat = json.loads((tmp_path / "etat-sources.json").read_text(encoding="utf-8"))
     conseils = {id: e for id, e in etat["sources"].items() if id.startswith("openparldata-")}
     assert {id: (e["etat"], e["motif"]) for id, e in conseils.items()} == {
         "openparldata-vd": ("disponible", None),
@@ -389,23 +442,25 @@ def test_la_sonde_est_une_seule_requete_avec_son_delai_et_le_user_agent_du_depot
 def test_un_passage_ne_conserve_aucune_donnee_de_la_source(tmp_path):
     _passer(tmp_path, _sources(SONDEE), _dossiers({"NO_CAMAC": 987654, "ETAT": "Dossier secret"}))
 
-    ecrits = sorted(str(p.relative_to(tmp_path)) for p in tmp_path.rglob("*") if p.is_file())
+    ecrits = sorted(p.relative_to(tmp_path).as_posix() for p in tmp_path.rglob("*") if p.is_file())
     assert ecrits == [
         "etat-sources.json",
         "schema/corrections.schema.json",
         "schema/enveloppe.schema.json",
         "schema/etat-sources.schema.json",
-        "schema/fil-conseils.schema.json",
         "schema/import-conseils.schema.json",
+        "schema/incidents.schema.json",
         "schema/index-conseils.schema.json",
         "schema/liste-objets.schema.json",
         "schema/liste-seances.schema.json",
+        "schema/membres-conseil.schema.json",
         "schema/objet.schema.json",
         "schema/rattachements-commune.schema.json",
+        "schema/retraits.schema.json",
         "schema/seance.schema.json",
         "schema/sources.schema.json",
     ]
-    assert "987654" not in (tmp_path / "etat-sources.json").read_text()
+    assert "987654" not in (tmp_path / "etat-sources.json").read_text(encoding="utf-8")
 
 
 # --- Issues `panne-source` dans le dépôt de données (ticket #32), contre un GitHub factice ----------------------
@@ -461,7 +516,7 @@ class GitHubFactice:
                 issue["commentaires"].append(corps["body"])
                 return httpx.Response(201, json={"body": corps["body"]})
             if url == f"{API}/{issue['number']}" and requete.method == "PATCH":
-                issue["state"] = corps["state"]
+                issue.update({k: corps[k] for k in ("state", "body") if k in corps})
                 return httpx.Response(200, json=issue)
         return httpx.Response(404, json={"message": "Not Found"})
 
@@ -567,7 +622,7 @@ def test_une_panne_de_l_api_github_n_empeche_pas_d_ecrire_l_etat(tmp_path, capsy
 
     _passer_avec_github(tmp_path, github, [_dossiers(DOSSIER), httpx.Response(503), httpx.Response(503)])
 
-    etat = json.loads((tmp_path / "etat-sources.json").read_text())
+    etat = json.loads((tmp_path / "etat-sources.json").read_text(encoding="utf-8"))
     assert etat["sources"]["camac-permis"]["etat"] == "en_panne"
     assert "503" in capsys.readouterr().err
 
@@ -641,6 +696,117 @@ def test_avec_push_sans_github_token_le_passage_refuse_de_partir():
         client_issues(sans_push=False, environ={"GITHUB_REPOSITORY": DEPOT_DONNEES}, client=client)
 
 
+# --- Incidents : le flux de la police lu à chaque passage (ADR 0021) -------------------------------------------
+
+POLICE = {
+    "id": "polcant-incidents",
+    "nom": "Communiqués de la Police cantonale vaudoise (flux RSS de vd.ch)",
+    "nom_court": "Police cantonale",
+    "attribution": {"texte": "Police", "lien": "https://www.vd.ch/djes/polcant/flux.rss", "licence": "Titres"},
+    "voie_acces": "cron",
+    "fraicheur": "import",
+}
+FLUX_POLICE = (RACINE / "pipeline" / "tests" / "echantillon-polcant" / "flux.xml").read_bytes()
+MAINTENANT_POLICE = datetime(2026, 12, 11, 9, 0, tzinfo=UTC)
+
+
+def test_le_passage_lit_le_flux_de_la_police_ecrit_les_incidents_et_l_etat_de_la_source(tmp_path):
+    etat, requetes = _passer(tmp_path, _sources(POLICE), httpx.Response(200, content=FLUX_POLICE), MAINTENANT_POLICE)
+
+    assert [str(r.url) for r in requetes] == ["https://www.vd.ch/djes/polcant/flux.rss"]
+    assert etat["sources"]["polcant-incidents"] == {
+        "etat": "disponible",
+        "depuis": "2026-12-11T09:00:00Z",
+        "derniere_sonde": "2026-12-11T09:00:00Z",
+        "dernier_succes": "2026-12-11T09:00:00Z",
+        "echecs_consecutifs": 0,
+        "motif": None,
+    }
+    incidents = json.loads((tmp_path / "incidents.json").read_text(encoding="utf-8"))
+    assert len(incidents["incidents"]) == 29
+    schema = json.loads((tmp_path / "schema" / "incidents.schema.json").read_text(encoding="utf-8"))
+    jsonschema.validate(incidents, schema)
+
+
+def test_sans_la_source_declaree_le_flux_de_la_police_n_est_pas_lu(tmp_path):
+    _, requetes = _passer(tmp_path, _sources(SONDEE), _dossiers(DOSSIER))
+
+    assert [r.url.host for r in requetes] == ["sonde.exemple.ch"]
+    assert not (tmp_path / "incidents.json").exists()
+
+
+def test_deux_lectures_du_flux_en_echec_passent_la_police_en_panne_et_ouvrent_son_issue(tmp_path):
+    github = GitHubFactice()
+    with github.client() as client:
+        issues = IssuesGitHub(client, DEPOT_DONNEES, JETON)
+        _passer(tmp_path, _sources(POLICE), httpx.Response(200, content=FLUX_POLICE), MAINTENANT_POLICE, issues)
+        avant = (tmp_path / "incidents.json").read_bytes()
+        for i in (1, 2):
+            heure = MAINTENANT_POLICE + timedelta(minutes=30 * i)
+            etat, _ = _passer(tmp_path, _sources(POLICE), httpx.Response(503), heure, issues)
+
+    police = etat["sources"]["polcant-incidents"]
+    assert police["etat"] == "en_panne" and police["motif"] == "HTTP 503"
+    assert police["dernier_succes"] == "2026-12-11T09:00:00Z"
+    assert (tmp_path / "incidents.json").read_bytes() == avant
+    (issue,) = github.issues
+    assert issue["title"] == "Panne : Communiqués de la Police cantonale vaudoise (flux RSS de vd.ch)"
+
+
+def test_les_incidents_ont_leur_phase_apres_les_sondes_qui_committent_l_etat_precedent(tmp_path):
+    _passer(tmp_path, _sources(POLICE), httpx.Response(503), MAINTENANT_POLICE)  # un premier échec
+    vus = []
+
+    def fin_de_phase(message):
+        etat = json.loads((tmp_path / "etat-sources.json").read_text(encoding="utf-8"))
+        vus.append(
+            (
+                message.split(" : ")[1],
+                etat["sources"]["polcant-incidents"]["echecs_consecutifs"],
+                (tmp_path / "incidents.json").exists(),
+            )
+        )
+
+    transport, _ = _repondre(httpx.Response(200, content=FLUX_POLICE))
+    with httpx.Client(transport=transport) as client:
+        passage(
+            tmp_path,
+            _sources(POLICE),
+            client,
+            horloge=lambda: MAINTENANT_POLICE + timedelta(minutes=30),
+            issues=IssuesFactices(),
+            attendre=_sans_attente,
+            fin_de_phase=fin_de_phase,
+        )
+
+    # Le commit des sondes garde l'état précédent des Incidents (1 échec) et n'a pas encore leur fichier ; celui des
+    # Incidents a les deux.
+    assert vus[:2] == [("sondes", 1, False), ("incidents", 0, True)]
+
+
+def test_une_erreur_imprevue_des_incidents_devient_leur_motif_sans_titre_ni_arret_du_passage(
+    tmp_path, monkeypatch, capsys
+):
+    def boum(*args):
+        raise ValueError("Disparition de Jean Dupont")  # un message d'erreur qui citerait un titre
+
+    monkeypatch.setattr(cron, "importer_les_incidents", boum)
+    etat, _ = _passer(tmp_path, _sources(POLICE, SONDEE), _dossiers(DOSSIER), MAINTENANT_POLICE)
+
+    assert etat["sources"]["polcant-incidents"]["motif"] == "erreur ValueError"
+    assert etat["sources"]["camac-permis"]["etat"] == "disponible"
+    sortie = capsys.readouterr()
+    assert "Dupont" not in sortie.out + sortie.err + json.dumps(etat)
+
+
+def test_le_passage_affiche_les_guid_ecartes_et_leur_motif_jamais_leur_titre(tmp_path, capsys):
+    _passer(tmp_path, _sources(POLICE), httpx.Response(200, content=FLUX_POLICE), MAINTENANT_POLICE)
+
+    sortie = capsys.readouterr().out
+    assert "Incidents : news-26858 écarté (avis)" in sortie
+    assert "APPEL A TEMOIN" not in sortie
+
+
 # --- Import quotidien des conseils (ticket #66), contre un faux OpenParlData ------------------------------------
 
 # 7 h à Lausanne : 05:00 UTC en octobre (heure d'été).
@@ -704,7 +870,7 @@ def _passer_conseils(depot, monde, heure, issues=None, en_echec=(), rattrapage=F
 
 
 def _imports(depot):
-    return json.loads((depot / "conseils/import.json").read_text())["conseils"]
+    return json.loads((depot / "conseils/import.json").read_text(encoding="utf-8"))["conseils"]
 
 
 def _requetes_d_import(monde):
@@ -738,7 +904,7 @@ def test_un_import_en_echec_est_refait_au_passage_suivant_sans_toucher_a_l_etat_
 
     _passer_conseils(tmp_path, monde, JOUR, en_echec={"VD"})
     apres_echec = _imports(tmp_path)
-    etat = json.loads((tmp_path / "etat-sources.json").read_text())["sources"]["openparldata-vd"]
+    etat = json.loads((tmp_path / "etat-sources.json").read_text(encoding="utf-8"))["sources"]["openparldata-vd"]
     monde.requetes.clear()
     _passer_conseils(tmp_path, monde, JOUR + timedelta(minutes=30))
 
@@ -763,11 +929,11 @@ def test_le_rattrapage_importe_tous_les_conseils_depuis_tout_l_historique_a_tout
 def test_un_import_qui_plante_n_empeche_pas_d_ecrire_l_etat_des_sources_et_compte_comme_un_echec(tmp_path, capsys):
     monde = _monde_conseils()
     _passer_conseils(tmp_path, monde, VEILLE)
-    (tmp_path / "conseils/vd/objets/26_INT_140.json").write_text("{abîmé")
+    (tmp_path / "conseils/vd/objets/26_INT_140.json").write_text("{abîmé", encoding="utf-8")
 
     _passer_conseils(tmp_path, monde, JOUR)
 
-    etat = json.loads((tmp_path / "etat-sources.json").read_text())
+    etat = json.loads((tmp_path / "etat-sources.json").read_text(encoding="utf-8"))
     assert etat["genere"] == "2026-10-16T05:17:00Z"
     assert set(_imports(tmp_path).values()) == {"2026-10-15T05:17:00Z"}
     assert "Import des conseils en échec" in capsys.readouterr().err
@@ -801,7 +967,7 @@ def test_plus_de_24_h_sans_import_reussi_ouvrent_une_seule_issue_import_conseils
     assert issue["commentaires"] == [
         "Grand Conseil (OpenParlData) est de nouveau importé : import réussi le 2026-10-16 à 06:47 UTC."
     ]
-    etat = json.loads((tmp_path / "etat-sources.json").read_text())
+    etat = json.loads((tmp_path / "etat-sources.json").read_text(encoding="utf-8"))
     assert {e["etat"] for e in etat["sources"].values()} == {"disponible"}
 
 
