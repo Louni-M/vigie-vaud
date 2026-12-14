@@ -96,3 +96,17 @@ export const ongletALOuverture = (
 	s: Sujet,
 	demande: string | null | undefined
 ): string | null => demande ?? ongletDeLaRubrique(couches, s.panneau) ?? s.onglet;
+
+/**
+ * Une fiche commune qu'on ouvre, sans élément : sur l'onglet `ongletALOuverture` ; un onglet demandé (la marque d'un
+ * Incident) fait suivre la rubrique ouverte, comme un onglet choisi.
+ */
+export function ouvrirCommune(
+	couches: readonly CoucheInscrite[],
+	s: Sujet,
+	demande: string | null | undefined,
+	unique = SUJET_UNIQUE
+): Sujet {
+	const onglet = ongletALOuverture(couches, s, demande);
+	return { panneau: demande ? panneauQuiSuit(couches, s.panneau, demande, unique) : s.panneau, onglet, ouvert: null };
+}

@@ -1,15 +1,26 @@
 /**
- * Le marqueur du Grand Conseil, posé sur le Parlement : une épingle sarcelle à liseré blanc, la pointe sur le
- * bâtiment, qui porte en blanc le dessin d'un parlement. L'épingle le distingue des disques ronds de la carte (hôtels
- * de ville, nombres des Incidents) : c'est un lieu, le seul de sa couche, pas un compte. Ni lettres ni armoiries :
- * l'emblème du canton n'est pas à nous. Dessiné sur un canvas au double de la résolution, pour les écrans denses.
+ * Le marqueur du Grand Conseil, posé sur le Parlement : une plaque sarcelle carrée à coins arrondis et liseré blanc,
+ * qui porte en blanc le dessin d'un parlement. Le carré le distingue des disques ronds de la carte (hôtels de ville,
+ * nombres des Incidents) et d'une épingle, qui se lirait comme le lieu choisi : c'est un repère, le seul de sa couche,
+ * plus petit que les marques du sujet dessiné. Ni lettres ni armoiries : l'emblème du canton n'est pas à nous.
+ * Dessiné sur un canvas au double de la résolution, pour les écrans denses.
  */
 
-/** Le dessin dans l'épingle. `fronton` : l'ancien marqueur (une maison sarcelle « GC »), gardé pour revenir en arrière. */
-export type DessinGrandConseil = 'colonnade' | 'hemicycle' | 'fronton';
+/**
+ * La forme du marqueur : la plaque, une épingle à pointe sur le Parlement, ou `fronton`, l'ancien marqueur (une maison
+ * sarcelle « GC »), gardé pour revenir en arrière.
+ */
+export type FormeGrandConseil = 'plaque' | 'epingle' | 'fronton';
+/** Le dessin blanc sur la plaque ou l'épingle (le fronton porte ses lettres). */
+export type DessinGrandConseil = 'colonnade' | 'hemicycle';
 
-/** Interrupteur : le dessin du marqueur sur la carte. */
+/** Interrupteurs : la forme et le dessin du marqueur sur la carte. */
+export const FORME_GRAND_CONSEIL: FormeGrandConseil = 'plaque';
 export const DESSIN_GRAND_CONSEIL: DessinGrandConseil = 'colonnade';
+
+/** Côté de la plaque (px), et rayon de ses coins. */
+const COTE = 26;
+const COIN = 7;
 
 /** Densité de l'image : dessinée au double, affichée à sa taille. */
 const DENSITE = 2;
@@ -20,8 +31,6 @@ export const MARGE = 4;
 /** L'épingle : largeur et hauteur affichées (px), la pointe en bas, au milieu. */
 const [L, H] = [30, 38];
 
-/** Hauteur affichée de l'épingle (px), de la pointe au sommet : la bulle du survol se pose au-dessus. */
-export const HAUTEUR_EPINGLE = H;
 
 type Ctx = CanvasRenderingContext2D;
 
@@ -36,6 +45,12 @@ function epingle(g: Ctx) {
 	g.moveTo(r, H);
 	g.arc(r, cy, r, Math.PI / 2 + a, Math.PI / 2 - a, false);
 	g.closePath();
+}
+
+/** Contour de la plaque : un carré de côté COTE aux coins arrondis. */
+function plaque(g: Ctx) {
+	g.beginPath();
+	g.roundRect(0, 0, COTE, COTE, COIN);
 }
 
 /** Colonnade : fronton, architrave, quatre colonnes et socle, dans un carré de `c` px centré en (x, y). */
@@ -123,36 +138,51 @@ function ombre(g: Ctx) {
 	g.shadowOffsetY = 1.5;
 }
 
-/** Taille affichée du dessin, marge comprise (px). */
-export function taille(dessin: DessinGrandConseil): { largeur: number; hauteur: number } {
-	const [l, h] = dessin === 'fronton' ? [34, 30] : [L, H];
-	return { largeur: l + 2 * MARGE, hauteur: h + 2 * MARGE };
+/**
+ * Ce que la carte doit savoir d'une forme : sa taille affichée, marge de l'ombre comprise (px), son ancre sur le
+ * Parlement (la pointe de l'épingle, le centre de la plaque), et sa hauteur au-dessus du point, où se pose la bulle.
+ */
+export function geometrie(forme: FormeGrandConseil = FORME_GRAND_CONSEIL): {
+	largeur: number;
+	hauteur: number;
+	ancre: 'bottom' | 'center';
+	dessus: number;
+} {
+	const [l, h] = forme === 'fronton' ? [34, 30] : forme === 'epingle' ? [L, H] : [COTE, COTE];
+	const ancre = forme === 'plaque' ? 'center' : 'bottom';
+	return { largeur: l + 2 * MARGE, hauteur: h + 2 * MARGE, ancre, dessus: ancre === 'center' ? h / 2 : h };
 }
 
 /** L'image du marqueur, au double de la résolution : à ajouter avec `pixelRatio: 2`. */
-export function imageGrandConseil(couleur: string, dessin: DessinGrandConseil = DESSIN_GRAND_CONSEIL): ImageData {
-	const { largeur, hauteur } = taille(dessin);
+export function imageGrandConseil(
+	couleur: string,
+	forme: FormeGrandConseil = FORME_GRAND_CONSEIL,
+	dessin: DessinGrandConseil = DESSIN_GRAND_CONSEIL
+): ImageData {
+	const { largeur, hauteur } = geometrie(forme);
 	const canvas = document.createElement('canvas');
 	canvas.width = largeur * DENSITE;
 	canvas.height = hauteur * DENSITE;
 	const g = canvas.getContext('2d')!;
 	g.scale(DENSITE, DENSITE);
 	g.translate(MARGE, MARGE);
-	if (dessin === 'fronton') {
+	if (forme === 'fronton') {
 		fronton(g, couleur);
-	} else {
-		epingle(g);
-		ombre(g);
-		g.fillStyle = couleur;
-		g.fill();
-		g.shadowColor = 'transparent';
-		g.lineJoin = 'round';
-		g.lineWidth = 2;
-		g.strokeStyle = '#fff';
-		g.stroke();
-		const c = L * 0.56;
-		if (dessin === 'colonnade') colonnade(g, L / 2, L / 2, c);
-		else hemicycle(g, L / 2, L / 2, c * 1.12);
+		return g.getImageData(0, 0, canvas.width, canvas.height);
 	}
+	if (forme === 'plaque') plaque(g);
+	else epingle(g);
+	ombre(g);
+	g.fillStyle = couleur;
+	g.fill();
+	g.shadowColor = 'transparent';
+	g.lineJoin = 'round';
+	g.lineWidth = 2;
+	g.strokeStyle = '#fff';
+	g.stroke();
+	// Le dessin, centré dans la plaque ou dans la tête de l'épingle.
+	const [cx, cy, c] = forme === 'plaque' ? [COTE / 2, COTE / 2, COTE * 0.6] : [L / 2, L / 2, L * 0.56];
+	if (dessin === 'colonnade') colonnade(g, cx, cy, c);
+	else hemicycle(g, cx, cy, c * 1.12);
 	return g.getImageData(0, 0, canvas.width, canvas.height);
 }

@@ -1,8 +1,8 @@
 <script lang="ts">
 	/*
-	 * Carte de la couche Conseils : le seul marqueur du Grand Conseil, une épingle sarcelle, au Parlement. Aux petits
+	 * Carte de la couche Conseils : le seul marqueur du Grand Conseil, une plaque sarcelle, au Parlement. Aux petits
 	 * zooms, il est décalé à l'écran vers le nord-est, pour qu'on puisse cliquer aussi sur l'hôtel de ville de Lausanne
-	 * tout proche ; le décalage s'annule vers le zoom 14. C'est un calque de la carte, et non un marqueur HTML : les
+	 * tout proche ; le décalage s'annule vers le zoom 15. C'est un calque de la carte, et non un marqueur HTML : les
 	 * hôtels de ville, dessinés au-dessus de toutes les couches, restent ainsi au-dessus de lui. Il est
 	 * toujours dessiné, quelle que soit la couche dessinée : il apparaît en fondu à l'arrivée.
 	 * Un clic sur le marqueur ouvre la fiche du Grand Conseil, sauf si un hôtel de ville, au-dessus, est sous le clic.
@@ -12,7 +12,7 @@
 	import type { Contexte } from '#lib/registre/types.js';
 	import { retirerDeLaCarte } from '#lib/socle/carte.js';
 	import { FICHE_GRAND_CONSEIL } from './cles.js';
-	import { HAUTEUR_EPINGLE, imageGrandConseil, MARGE } from './marqueur.js';
+	import { geometrie, imageGrandConseil, MARGE } from './marqueur.js';
 	import { COULEUR_CONSEILS, PARLEMENT, type ParametresConseils } from './index.js';
 
 	let { ctx }: { ctx: Contexte<ParametresConseils> } = $props();
@@ -24,20 +24,24 @@
 	const IMAGE = 'conseils-grand-conseil';
 	const FONDU = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 350;
 
-	/** Décalage à l'écran (px), du zoom du canton au zoom 14 où il s'annule : une quinzaine de pixels vers le nord-est. */
+	/**
+	 * Décalage à l'écran (px), du zoom du canton (`DE`) au zoom `A` où il s'annule : une vingtaine de pixels vers le
+	 * nord-est, pour laisser voir l'hôtel de ville de Lausanne et la marque de ses Incidents, tout proches.
+	 */
+	const [DE, A, PX] = [8, 15, 14];
 	const DECALAGE: ExpressionSpecification = [
 		'interpolate',
 		['linear'],
 		['zoom'],
-		8,
-		['literal', [11, -11]],
-		14,
+		DE,
+		['literal', [PX, -PX]],
+		A,
 		['literal', [0, 0]]
 	];
 
-	// L'épingle du Parlement, pointe sur le bâtiment (`marqueur.ts`, et son interrupteur `DESSIN_GRAND_CONSEIL`).
+	// La plaque du Parlement (`marqueur.ts`, et ses interrupteurs `FORME_GRAND_CONSEIL` et `DESSIN_GRAND_CONSEIL`).
 	const image = imageGrandConseil(COULEUR_CONSEILS);
-	const marge = MARGE;
+	const { ancre, dessus } = geometrie();
 	map.addImage(IMAGE, image, { pixelRatio: 2 });
 	map.addSource(SOURCE, {
 		type: 'geojson',
@@ -53,9 +57,9 @@
 			source: SOURCE,
 			layout: {
 				'icon-image': IMAGE,
-				// La pointe de l'épingle sur le Parlement (sans la marge de l'ombre).
-				'icon-anchor': 'bottom',
-				'icon-offset': [0, marge],
+				// Le centre de la plaque, ou la pointe d'une épingle, sur le Parlement (sans la marge de l'ombre).
+				'icon-anchor': ancre,
+				'icon-offset': [0, ancre === 'bottom' ? MARGE : 0],
 				'icon-allow-overlap': true,
 				'icon-ignore-placement': true
 			},
@@ -72,10 +76,10 @@
 	// Fondu à l'arrivée : le marqueur est ajouté transparent, puis apparaît.
 	map.setPaintProperty(MARQUEUR, 'icon-opacity', 1);
 
-	/** Taille de l'épingle quand la fiche du Grand Conseil est ouverte : plus grande, comme l'hôtel de ville ouvert. */
+	/** Taille du marqueur quand la fiche du Grand Conseil est ouverte : plus grand, comme l'hôtel de ville ouvert. */
 	const OUVERT = 1.25;
 	const ouvert = $derived(ctx.fiche?.id === FICHE_GRAND_CONSEIL);
-	// L'épingle grandit autour de sa pointe (`icon-anchor` : bottom), qui reste sur le Parlement.
+	// Le marqueur grandit autour de son ancre, qui reste sur le Parlement.
 	$effect(() => void map.setLayoutProperty(MARQUEUR, 'icon-size', ouvert ? OUVERT : 1));
 
 	/** Le marqueur ouvre la fiche du Grand Conseil ; l'hôtel de ville de Lausanne, dessiné au-dessus, l'emporte. */
@@ -86,8 +90,8 @@
 
 	/** Le décalage du marqueur au zoom courant (`DECALAGE`), en pixels. */
 	function decalage(): [number, number] {
-		const t = Math.min(1, Math.max(0, (map.getZoom() - 8) / 6));
-		return [11 * (1 - t), -11 * (1 - t)];
+		const t = Math.min(1, Math.max(0, (map.getZoom() - DE) / (A - DE)));
+		return [PX * (1 - t), -PX * (1 - t)];
 	}
 
 	onMount(() => {
@@ -111,7 +115,7 @@
 			contenu.append(titre, lieu);
 			const [dx, dy] = decalage();
 			bulle
-				.setOffset([dx, dy - HAUTEUR_EPINGLE * (ouvert ? OUVERT : 1)])
+				.setOffset([dx, dy - dessus * (ouvert ? OUVERT : 1)])
 				.setLngLat(PARLEMENT)
 				.setDOMContent(contenu)
 				.addTo(map);

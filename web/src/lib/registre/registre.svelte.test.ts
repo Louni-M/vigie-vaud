@@ -298,6 +298,56 @@ describe('de la carte à une fiche commune, et retour', () => {
 		expect(registre.panneau).toBe('permis');
 	});
 
+	it('le suivant vers la rubrique qui avait fermé le dossier cadre la commune, comme à l’aller', async () => {
+		const { nav, registre, mouvements } = await arriver('/commune/pully');
+		registre.ouvrir(DOSSIER);
+		await calme();
+		registre.panneau = 'conseils';
+		await calme();
+		await nav.precedent();
+		await calme();
+		expect(registre.ouvert).toEqual(DOSSIER);
+		mouvements.length = 0;
+		await nav.suivant();
+		await calme();
+		expect(registre.ouvert).toBeNull();
+		expect(registre.dessinee).toBe('conseils');
+		expect(mouvements).toEqual([{ cadrer: cadreAutourDe(PULLY.cadre, PULLY.hotel), anime: true }]);
+	});
+
+	it('un onglet qui fait suivre la rubrique pousse une entrée, et ferme le dossier comme elle', async () => {
+		const { nav, registre } = await arriver('/commune/pully?volet=permis');
+		registre.ouvrir(DOSSIER);
+		await calme();
+		const avant = nav.historique.length;
+		registre.choisirOnglet('routes', true);
+		await calme();
+		expect(registre.panneau).toBe('routes');
+		expect(registre.ouvert).toBeNull();
+		expect(nav.historique.length).toBe(avant + 1);
+		await nav.precedent();
+		await calme();
+		expect(registre.ouvert).toEqual(DOSSIER);
+		expect(registre.panneau).toBe('permis');
+	});
+
+	it('une rubrique à volet ferme la fiche du Grand Conseil, et la carte revient au canton', async () => {
+		const { nav, registre, mouvements } = await arriver('/grand-conseil');
+		mouvements.length = 0;
+		registre.panneau = 'routes';
+		await calme();
+		expect(registre.fiche).toBeNull();
+		expect(registre.panneau).toBe('routes');
+		expect(registre.dessinee).toBe('routes');
+		expect(nav.adresse).toBe('/?volet=routes');
+		expect(mouvements).toEqual(['canton']);
+		// Le sommaire, lui, la laisse ouverte.
+		const gc = await arriver('/grand-conseil?volet=routes');
+		gc.registre.panneau = SOMMAIRE;
+		await calme();
+		expect(gc.registre.fiche).toEqual({ fiche: 'grand-conseil' });
+	});
+
 	it('une rubrique d’une autre couche ferme le dossier, dans une entrée que le précédent défait', async () => {
 		const { nav, registre } = await arriver('/commune/pully');
 		registre.ouvrir(DOSSIER);

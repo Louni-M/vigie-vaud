@@ -11,11 +11,12 @@ import { rubriqueAVolet } from './rubriques.js';
 import { ongletCourant as ongletMontre, ongletsDeLaFiche } from './onglet.js';
 import {
 	choisirElement,
+	choisirOnglet as sujetDeLOnglet,
 	choisirRubrique,
-	ongletALOuverture,
+	ouvrirCommune,
 	ongletDeLaRubrique,
-	panneauQuiSuit,
-	SUJET_UNIQUE
+	SUJET_UNIQUE,
+	type Sujet
 } from './sujet.js';
 import {
 	affichageApres,
@@ -303,11 +304,17 @@ export function creerRegistre(
 		affichage = a;
 	}
 
-	/** Fermer la fiche, commune ou propre, ramène à « / », sans bouger la carte. */
+	/**
+	 * Fermer la fiche, commune ou propre, ramène à « / », sans bouger la carte ; `canton` : la carte revient au canton
+	 * (une rubrique choisie à gauche remplace une fiche propre).
+	 */
 	function fermerFiche() {
+		fermerLaFiche(false);
+	}
+	function fermerLaFiche(canton: boolean) {
 		if (fiche === null) return;
 		const a = vueApres(null, null);
-		const q = ecrireUrl(couches, adresse(null, { vue: vue ?? centre, ouvert: null, affichage: a }));
+		const q = ecrireUrl(couches, adresse(null, { vue: canton ? null : (vue ?? centre), ouvert: null, affichage: a }));
 		naviguer(`${resolve('/(carte)')}${q}`, { reset: false });
 		affichage = a;
 	}
@@ -450,8 +457,11 @@ export function creerRegistre(
 	 */
 	function ouvrir(cible: Cible, { rubrique = false }: { rubrique?: boolean } = {}) {
 		if ('commune' in cible) {
-			// Sans onglet demandé, la fiche s'ouvre sur le sujet de la rubrique ouverte : on regardait celui-là.
-			onglet = ongletALOuverture(couches, { panneau, onglet, ouvert }, cible.onglet);
+			// Sans onglet demandé, la fiche s'ouvre sur le sujet de la rubrique ouverte : on regardait celui-là ; un onglet
+			// demandé fait suivre la rubrique (`ouvrirCommune`). L'élément ouvert, lui, se ferme avec l'ancienne adresse.
+			const s = ouvrirCommune(couches, { panneau, onglet, ouvert }, cible.onglet);
+			panneau = s.panneau;
+			onglet = s.onglet;
 			return ouvrirFiche({ commune: cible.commune });
 		}
 		if ('fiche' in cible) return ouvrirFiche({ fiche: cible.fiche });
@@ -477,9 +487,28 @@ export function creerRegistre(
 	 * l'onglet.
 	 */
 	function choisirOnglet(id: string, fermerElement: boolean) {
-		panneau = panneauQuiSuit(couches, panneau, id);
+		const s = sujetDeLOnglet(couches, { panneau, onglet, ouvert }, id);
+		// La rubrique de gauche change : une entrée d'historique, comme une rubrique choisie à gauche.
+		if (s.panneau !== panneau) return passerAuSujet({ ...s, ouvert: fermerElement ? null : s.ouvert });
 		onglet = id;
 		if (fermerElement) fermer();
+	}
+
+	/**
+	 * Un sujet choisi (rubrique à gauche, onglet à droite) qui change le panneau, dans une nouvelle entrée d'historique.
+	 * L'élément qu'il ferme reste dans l'entrée d'avant, que le précédent rouvre ; la carte quitte le zoom de l'élément
+	 * pour cadrer la commune, et le suivant fait de même (`sujet`).
+	 */
+	function passerAuSujet(s: Sujet) {
+		const ferme = ouvert !== null && s.ouvert === null;
+		panneau = s.panneau;
+		onglet = s.onglet;
+		ouvert = s.ouvert;
+		if (!ferme) return void (nouvelleEntree = pardessus());
+		// L'entrée poussée ne porte ni l'élément fermé ni le zoom de l'élément.
+		vue = null;
+		nouvelleEntree = { sujet: true };
+		if (fiche) cadrerFiche(fiche, true);
 	}
 
 	/**
@@ -582,6 +611,7 @@ export function creerRegistre(
 		 */
 		function suivre(params: Lecteur, initial: boolean) {
 			const e = lireUrl(couches, params);
+			const avant = suivi;
 			const m = mouvement(suivi, { fiche, vue: e.vue, ouvert: e.ouvert }, initial);
 			const nouveau = e.ouvert !== null && !memeElement(suivi.ouvert, e.ouvert);
 			suivi = { fiche, ouvert: e.ouvert };
@@ -593,6 +623,8 @@ export function creerRegistre(
 			if (m === 'canton') carteSocle()?.vueCanton();
 			else if (m && typeof m === 'object' && 'aller' in m) carteSocle()?.aller(m.aller, !initial);
 			else if (m && typeof m === 'object') cadrerFiche(m.cadrer, !initial);
+			// Le suivant vers un sujet choisi qui avait fermé l'élément : la fiche est cadrée, comme à l'aller.
+			else if (m === null && avant.ouvert && !e.ouvert && page.state.sujet && fiche) cadrerFiche(fiche, !initial);
 			if (nouveau) corriger(e.ouvert!, m === 'element', initial);
 		}
 
@@ -722,15 +754,14 @@ export function creerRegistre(
 		 */
 		set panneau(id: string) {
 			if (id === panneau) return;
-			const s = choisirRubrique(couches, { panneau, onglet, ouvert }, id, slug !== null);
-			// L'élément fermé n'est plus refermable par le retour arrière : l'entrée poussée ne le porte pas.
-			const ferme = ouvert !== null && s.ouvert === null;
-			panneau = s.panneau;
-			onglet = s.onglet;
-			ouvert = s.ouvert;
-			nouvelleEntree = ferme ? {} : pardessus();
-			// La carte quitte le zoom de l'élément fermé pour cadrer la commune : le nouveau sujet s'y voit en entier.
-			if (ferme && fiche) cadrerFiche(fiche, true);
+			// Une fiche propre (le Grand Conseil) ne montre pas d'autre sujet : une rubrique à volet la ferme, et la
+			// carte revient au canton, dans une entrée que le précédent défait.
+			if (propre && rubriqueAVolet(couches, id)) {
+				panneau = id;
+				fermerLaFiche(true);
+				return;
+			}
+			passerAuSujet(choisirRubrique(couches, { panneau, onglet, ouvert }, id, slug !== null));
 		},
 		/** La couche que la carte dessine, en plus de celles qui le sont toujours ; `null` au sommaire. */
 		get dessinee() {
