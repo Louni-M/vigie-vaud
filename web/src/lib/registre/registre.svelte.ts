@@ -507,8 +507,11 @@ export function creerRegistre(
 	 */
 	function choisirOnglet(id: string, fermerElement: boolean, parcours = false) {
 		const s = sujetDeLOnglet(couches, { panneau, onglet, ouvert }, id);
-		// La rubrique de gauche change : une entrée d'historique, comme une rubrique choisie à gauche.
-		if (s.panneau !== panneau) return passerAuSujet({ ...s, ouvert: fermerElement ? null : s.ouvert }, parcours);
+		// La rubrique de gauche change, ou l'onglet ferme l'élément d'une autre couche (le sommaire à gauche) : une entrée
+		// d'historique, comme une rubrique choisie à gauche ; la carte quitte le zoom de l'élément pour cadrer la commune.
+		const autre = fermerElement && ouvert !== null && ouvert.couche !== id;
+		if (s.panneau !== panneau || autre)
+			return passerAuSujet({ ...s, ouvert: fermerElement ? null : s.ouvert }, parcours);
 		onglet = id;
 		if (fermerElement) fermer();
 	}

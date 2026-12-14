@@ -58,6 +58,21 @@ test.describe('sur bureau', { tag: '@bureau' }, () => {
 		await expect(page.getByRole('region', { name: 'Ce que montre Vigie Vaud' })).toBeVisible();
 	});
 
+	test('un dossier ouvert, le sommaire à gauche, puis l’onglet Incidents : la carte quitte le dossier, le précédent le rouvre', async ({ page }) => {
+		await arriver(page, '/commune/pully?d=260101&volet=sommaire');
+		await expect(page.getByRole('navigation', { name: 'Fil d’Ariane' })).toBeVisible();
+		await page.getByRole('tab', { name: /^Incidents/ }).click();
+		await expect(page.getByRole('tab', { name: /^Incidents/, selected: true })).toBeVisible();
+		await expect(page).not.toHaveURL(/[?&]d=260101/);
+		await expect(page).not.toHaveURL(/vue=/);
+		await expect(
+			page.getByRole('region', { name: 'Ce que montre Vigie Vaud' }).getByRole('link', { name: /^Incidents/ }).getByText('Sur la carte')
+		).toBeVisible();
+		await page.goBack();
+		await expect(page).toHaveURL(/[?&]d=260101/);
+		await expect(page.getByRole('tab', { name: /^Permis/, selected: true })).toBeVisible();
+	});
+
 	test('chaque rubrique choisie à gauche fait passer la fiche commune sur son onglet', async ({ page }) => {
 		await arriver(page, '/commune/pully?volet=sommaire');
 		const sommaire = page.getByRole('region', { name: 'Ce que montre Vigie Vaud' });

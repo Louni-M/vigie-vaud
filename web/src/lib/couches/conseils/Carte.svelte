@@ -33,8 +33,8 @@
 	const PALIERS: [number, [number, number]][] = [
 		[8, [0, 30]],
 		[9.5, [0, 30]],
-		[10.25, [-42, 6]],
-		[11.5, [-22, -32]],
+		[10.25, [-54, 6]],
+		[11.5, [-34, -32]],
 		[16, [0, 0]]
 	];
 	const DECALAGE: ExpressionSpecification = [
@@ -98,12 +98,13 @@
 	 */
 	const OPACITE_ESTOMPEE = 0.35;
 	// Fondu à l'arrivée (le marqueur est ajouté transparent, puis apparaît), et quand la couche dessinée change.
-	/** Zoom dès lequel la plaque porte son nom. */
-	const ZOOM_NOM = 11;
+	/** Zoom dès lequel la plaque porte son nom : celui où elle a quitté le lac pour l'ouest de Lausanne. */
+	const ZOOM_NOM = 10;
 	$effect(() => {
 		const o = ctx.estompee && !ouvert ? OPACITE_ESTOMPEE : 1;
 		map.setPaintProperty(MARQUEUR, 'icon-opacity', o);
-		map.setPaintProperty(MARQUEUR, 'text-opacity', ['step', ['zoom'], 0, ZOOM_NOM, o]);
+		// Estompée, elle se tait : son nom à côté des marques demandées ne serait qu'un reste illisible.
+		map.setPaintProperty(MARQUEUR, 'text-opacity', ['step', ['zoom'], 0, ZOOM_NOM, o < 1 ? 0 : 1]);
 	});
 
 	/** Taille du marqueur quand la fiche du Grand Conseil est ouverte : plus grand, comme l'hôtel de ville ouvert. */

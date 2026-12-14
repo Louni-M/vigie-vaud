@@ -329,6 +329,25 @@ describe('de la carte à une fiche commune, et retour', () => {
 		expect(registre.panneau).toBe(attendu);
 	});
 
+	it('un onglet qui ferme le dossier, le sommaire à gauche, pousse une entrée et cadre la commune', async () => {
+		const { nav, registre, mouvements } = await arriver('/commune/pully?volet=sommaire');
+		registre.ouvrir(DOSSIER);
+		await calme();
+		const avant = nav.historique.length;
+		mouvements.length = 0;
+		registre.choisirOnglet('conseils', true);
+		await calme();
+		expect(registre.panneau).toBe(SOMMAIRE);
+		expect(registre.ouvert).toBeNull();
+		expect(registre.dessinee).toBe('conseils');
+		expect(nav.historique.length).toBe(avant + 1);
+		expect(nav.adresse).not.toMatch(/vue=/);
+		expect(mouvements).toEqual([{ cadrer: cadreAutourDe(PULLY.cadre, PULLY.hotel), anime: true }]);
+		await nav.precedent();
+		await calme();
+		expect(registre.ouvert).toEqual(DOSSIER);
+	});
+
 	it('les flèches qui parcourent les onglets font suivre la rubrique sans pousser d’entrée', async () => {
 		const { nav, registre } = await arriver('/commune/pully?volet=routes');
 		const avant = nav.historique.length;

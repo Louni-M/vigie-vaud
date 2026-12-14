@@ -541,3 +541,8 @@ ts	id	event	commit	hash	note	result
 2026-12-14T12:44:23Z	clic-reclame	sync	2644edb	164c13149c38dfee	registre.svelte.ts : règle du sujet unique (accorder, sujet.ferme, parcours des onglets) ; reclamer et cede inchangés ; e2e trains rejoué, passe	holds
 2026-12-14T13:20:43Z	clic-reclame	run	cd9ea4e	ccc1d206ff71964a	exit 0, 8.2 s	holds
 2026-12-14T13:20:52Z	clic-reclame	sync	cd9ea4e	ccc1d206ff71964a	registre.svelte.ts : réécriture de l'adresse accordée (ecrites++ à la lecture initiale) ; reclamer et cede inchangés ; e2e trains rejoué, passe	holds
+2026-12-14T13:49:49Z	waived-web-src-lib-couches-conseils-marqueur-ts	waive	639f910		dessin sur canvas de la plaque du Grand Conseil, sans logique à énoncer ; vérifié à l'œil sur les captures, comme incidents/marqueur.ts et trains/picto.ts	waived
+2026-12-14T13:49:50Z	waived-web-src-app-d-ts	waive	639f910		déclaration de types seule (PageState.sujet), vérifiée par svelte-check ; la règle qu'elle sert est couverte par sujet-* et les tests du registre	waived
+2026-12-14T13:49:50Z	waived-web-verify-sujet-mjs	waive	639f910		moteur du vérificateur, copié de property-checker.mjs ; il est l'outil des propriétés sujet-*, montrées en échec sur défauts plantés	waived
+2026-12-14T13:51:34Z	clic-reclame	run	639f910	61b4930380af2ae1	exit 0, 8.9 s	holds
+2026-12-14T13:51:43Z	clic-reclame	sync	639f910	61b4930380af2ae1	registre.svelte.ts : choisirOnglet passe par le sujet quand il ferme l'élément d'une autre couche ; reclamer et cede inchangés ; e2e trains rejoué, passe	holds
