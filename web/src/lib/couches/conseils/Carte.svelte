@@ -26,14 +26,15 @@
 
 	/**
 	 * Décalage à l'écran (px) selon le zoom, en paliers interpolés : plein sud aux zooms du canton, où les hôtels de
-	 * ville se serrent partout autour de Lausanne sauf sur le lac ; vers le nord-est aux zooms de la ville, pour laisser
-	 * voir l'hôtel de ville de Lausanne et la marque de ses Incidents, à quelques pixels au sud-ouest du Parlement ;
-	 * nul au zoom 16, sur le Parlement.
+	 * ville se serrent partout autour de Lausanne sauf sur le lac ; puis par l'ouest, hors de l'hôtel de ville de
+	 * Lausanne et de la marque de ses Incidents (au sud-ouest du Parlement, à quelques pixels), jusqu'au nord-ouest aux
+	 * zooms de la ville, hors de l'étiquette « LAUSANNE » à l'est ; nul au zoom 16, sur le Parlement.
 	 */
 	const PALIERS: [number, [number, number]][] = [
 		[8, [0, 30]],
 		[9.5, [0, 30]],
-		[11.5, [22, -22]],
+		[10.25, [-42, 6]],
+		[11.5, [-22, -32]],
 		[16, [0, 0]]
 	];
 	const DECALAGE: ExpressionSpecification = [
@@ -65,11 +66,25 @@
 				'icon-anchor': ancre,
 				'icon-offset': [0, ancre === 'bottom' ? MARGE : 0],
 				'icon-allow-overlap': true,
-				'icon-ignore-placement': true
+				'icon-ignore-placement': true,
+				// Son nom, à gauche, dès les zooms de la ville : au doigt, il n'y a pas de survol. Il cède la place aux
+				// noms du fond de carte plutôt que de les couvrir, et la plaque reste sans lui.
+				'text-field': 'Grand Conseil',
+				'text-font': ['Frutiger Neue Condensed Bold'],
+				'text-size': 13,
+				'text-anchor': 'right',
+				'text-offset': [-1.3, 0],
+				'text-optional': true
 			},
 			paint: {
 				'icon-translate': DECALAGE,
 				'icon-translate-anchor': 'viewport',
+				'text-translate': DECALAGE,
+				'text-translate-anchor': 'viewport',
+				'text-color': COULEUR_CONSEILS,
+				'text-halo-color': '#fff',
+				'text-halo-width': 1.5,
+				'text-opacity': 0,
 				'icon-opacity': 0,
 				'icon-opacity-transition': { duration: FONDU, delay: 0 }
 			}
@@ -83,7 +98,13 @@
 	 */
 	const OPACITE_ESTOMPEE = 0.35;
 	// Fondu à l'arrivée (le marqueur est ajouté transparent, puis apparaît), et quand la couche dessinée change.
-	$effect(() => void map.setPaintProperty(MARQUEUR, 'icon-opacity', ctx.estompee && !ouvert ? OPACITE_ESTOMPEE : 1));
+	/** Zoom dès lequel la plaque porte son nom. */
+	const ZOOM_NOM = 11;
+	$effect(() => {
+		const o = ctx.estompee && !ouvert ? OPACITE_ESTOMPEE : 1;
+		map.setPaintProperty(MARQUEUR, 'icon-opacity', o);
+		map.setPaintProperty(MARQUEUR, 'text-opacity', ['step', ['zoom'], 0, ZOOM_NOM, o]);
+	});
 
 	/** Taille du marqueur quand la fiche du Grand Conseil est ouverte : plus grand, comme l'hôtel de ville ouvert. */
 	const OUVERT = 1.25;

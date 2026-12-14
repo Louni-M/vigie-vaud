@@ -48,6 +48,12 @@ La règle devient : **le dernier sujet choisi l'emporte, et l'écran n'en montre
   d'historique ; le sommaire, lui, ne bouge pas, et marque « Sur la carte » la rubrique que la carte dessine.
 - Une fiche commune s'ouvre sur l'onglet de la rubrique ouverte, et un élément ouvert fait suivre la rubrique d'une
   autre couche.
+- Le retour au sommaire ne choisit pas de sujet. Avec une fiche commune ouverte, la carte garde celui de son onglet,
+  que le sommaire marque « Sur la carte » ; sans fiche, rien ne le tient, et la carte n'en dessine plus.
+- Une adresse qui met deux sujets à l'écran (écrite avant cet amendement, ou à la main) est accordée à la lecture : le
+  panneau suit l'élément ouvert, sinon l'onglet, et le sommaire s'ouvre sous une fiche propre.
+- La carte nomme le marqueur du Grand Conseil dès le zoom 11 ; sur téléphone, l'aperçu d'une fiche commune nomme le
+  sujet dessiné (« Lausanne · Incidents · Voir la fiche › »).
 
 La formule de la couche dessinée ne change pas (l'onglet de la fiche commune, sinon la rubrique) : ce sont le panneau
 et l'onglet qui s'accordent. Les fonctions pures sont dans `web/src/lib/registre/sujet.ts` ; l'interrupteur

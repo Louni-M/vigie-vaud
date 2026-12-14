@@ -86,7 +86,7 @@ test.describe('sur téléphone', { tag: '@telephone' }, () => {
 		await page.keyboard.press('Enter');
 
 		await expect(page.getByRole('button', { name: 'Annuler' })).toBeHidden();
-		await expect(page.getByRole('button', { name: /Pully · Voir la fiche/ })).toBeVisible();
+		await expect(page.getByRole('button', { name: /^Pully · (.+ · )?Voir la fiche/ })).toBeVisible();
 		await expect(page.getByRole('searchbox')).toHaveValue('Pully');
 	});
 

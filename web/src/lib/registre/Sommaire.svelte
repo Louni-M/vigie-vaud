@@ -57,7 +57,7 @@
 					onclick={(e) => ouvrirAuClic(e, r)}
 				>
 					<span class="nom"
-						>{r.nom}{#if dessinee}<span class="sur-la-carte">Sur la carte</span>{/if}</span
+						>{r.nom}{#if dessinee}&nbsp;<span class="sur-la-carte">Sur la carte</span>{/if}</span
 					>
 					<span class="phrase">{r.phrase}</span>
 					<span class="compte">
@@ -147,12 +147,12 @@
 		line-height: 1.35;
 	}
 	.sur-la-carte {
-		margin-left: 8px;
+		margin-left: 4px;
 		padding: 1px 6px;
 		border-radius: 3px;
 		border: 1px solid var(--color-ink-2);
 		color: var(--color-ink-2);
-		font-size: 11px;
+		font-size: 12px;
 		font-weight: 600;
 		letter-spacing: 0.02em;
 		vertical-align: 2px;

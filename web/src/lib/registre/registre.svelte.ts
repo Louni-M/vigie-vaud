@@ -671,6 +671,8 @@ export function creerRegistre(
 			const { pathname, search } = navigateur.emplacement;
 			synchro = pathname + search;
 			suivre(new URLSearchParams(search), true);
+			// L'état lu peut différer de l'adresse (une adresse à deux sujets, accordée) : l'écriture la réécrit.
+			ecrites++;
 		});
 
 		/**
