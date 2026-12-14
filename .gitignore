@@ -7,13 +7,6 @@
 __pycache__/
 .DS_Store
 
-# Réponses brutes de sondes d'API faites à la main (curl) : du brouillon, jamais publié.
-/h.txt
-/sh.txt
-/id.json
-/il.json
-/stac.json
-
 # Journaux et secrets locaux
 *.log
 .env
@@ -31,7 +24,3 @@ brouillon-sources-*.json
 # Plans et idéations de Compound Engineering : des documents de travail locaux, jamais versionnés.
 /docs/plans/
 /docs/ideation/
-
-# Dossier de travail de 100x (prompt, captures, juges, rapport) : local, jamais versionné. Le registre de vérification
-# qu'il tient, lui, vit dans verify/ et web/verify/.
-/.100x/

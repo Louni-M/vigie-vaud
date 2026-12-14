@@ -1,5 +1,5 @@
 // Vérificateur du sujet à l'écran. Le modèle est dans modele-sujet.mjs ; ci-dessous, le moteur de
-// property-checker.mjs (compétence 100x), inchangé. À lancer depuis web/ :
+// property-checker.mjs (licence MIT, voir LICENCE-moteur.txt), inchangé. À lancer depuis web/ :
 //   node --import ./verify/ts.mjs verify/sujet.mjs
 import { model } from './modele-sujet.mjs';
 

@@ -6,9 +6,8 @@
 
 ## Point de départ
 
-La branche `prototype/live-api`. L'étiquette `chantiers-hebergee` conserve le `main` actuel (la version qui héberge
-les données), puis une PR remplace `main` par `prototype/live-api`. Chaque jalon a ensuite sa propre branche et sa
-propre PR.
+Fait : l'étiquette `chantiers-hebergee` conserve l'ancienne version, qui hébergeait les données, et la branche
+`prototype/live-api` a remplacé `main`. Chaque jalon a sa propre branche et sa propre PR.
 
 ## Interface visée (J0)
 
@@ -38,12 +37,12 @@ météo, radios, accidents.
 
 | Jalon | Contenu |
 |---|---|
-| **J0 Socle** | Renommage, licence, registre des couches, fiche commune à onglets (seulement ceux des couches présentes), hôtels de ville, dépôt de données et cron (qui surveille les sources pour la Couverture), page Couverture, badges de fraîcheur, permis migrés en couche, suppression du code de la version hébergée ; à la fin, dépôt rendu public sous le nom `vigie-vaud` et GitHub Pages activé. Décisions : carte [#1](https://github.com/Louni-M/CyberSwissNews/issues/1) |
+| **J0 Socle** | Renommage, licence, registre des couches, fiche commune à onglets (seulement ceux des couches présentes), hôtels de ville, dépôt de données et cron (qui surveille les sources pour la Couverture), page Couverture, badges de fraîcheur, permis migrés en couche, suppression du code de la version hébergée ; à la fin, dépôt rendu public sous le nom `vigie-vaud` et GitHub Pages activé. Décisions : carte [#1](https://github.com/Louni-M/vigie-vaud/issues/1) |
 | **J1 Conseils** | OpenParlData (Grand Conseil, conseil communal de Lausanne, séances d'Yverdon) ; section « Au Grand Conseil » dans la fiche de chaque commune mentionnée ; fil cantonal (retiré depuis, ADR 0018) |
 | **J2 Routes** | Restrictions de circulation DGMR en cours et à venir |
 | **J3 Conseils communaux** | Scrapers des sites communaux pour couvrir le plus de communes possible dans la couche Conseils, plateforme par plateforme : i-web, Quicksite (avec Montreux et Vevey), Webcommunes et COMMUNEapp, publiés l'un après l'autre, en une étape de J3 par plateforme, chacune avec sa branche et sa PR (environ 80 communes et 230 000 habitants) ; une commune est couverte dès ses Séances. Décisions : carte « J3 Conseils communaux spécifié » ; spécification [#144](https://github.com/Louni-M/vigie-vaud/issues/144) |
-| **J4 Trains** | Gares sur la carte (Didok, voie Préparée), départs et retards en direct au clic (transport.opendata.ch) : fait, branche `100x/couche-trains`. Reste le panneau des Perturbations : le flux des CFF (`rail-traffic-information`) est figé depuis le 17 novembre 2026, il attend une source vivante (SIRI-SX, Worker de la phase 2) |
-| **J5 Presse et incidents** | Flux RSS via le cron ; couche « Incidents » tirée des communiqués de police et rattachée aux communes : faite, branche `100x/couche-incidents` (ADR 0021). Reste la presse |
+| **J4 Trains** | Gares sur la carte (Didok, voie Préparée), départs et retards en direct au clic (transport.opendata.ch) : fait (PR #248). Reste le panneau des Perturbations : le flux des CFF (`rail-traffic-information`) est figé depuis le 17 novembre 2026, il attend une source vivante (SIRI-SX, Worker de la phase 2) |
+| **J5 Presse et incidents** | Flux RSS via le cron ; couche « Incidents » tirée des communiqués de police et rattachée aux communes : faite (PR #252, ADR 0021). Reste la presse |
 | **J6 Météo** | Mesures actuelles MétéoSuisse ; prévisions Open-Meteo dans la fiche ; pas d'alertes officielles (pas en données ouvertes), lien vers MétéoSuisse à la place |
 | **J7 Radios** | Lecteur persistant, environ 8 stations choisies à la main, « Radios locales ici » par commune, raccourci vers le dernier journal RTS |
 
@@ -87,9 +86,9 @@ météo, radios, accidents.
 
 ## Actions de Loulou
 
-- Permis et Routes (branche `100x/retour-permis-routes`, ADR 0019) : relire et fusionner sur `main` ; après le
-  premier passage du cron, vérifier que les deux issues « Panne : … » se sont fermées et que la page Sources par
-  commune montre une réussite récente ; ensuite seulement, retirer « (MapServer/537) » et « (MapServer/596 et 595) »
+- Permis et Routes (ADR 0019) : fusionnés sur `main` (PR #246), et les deux issues « Panne : … » du dépôt de données
+  se sont fermées le 10 décembre 2026. Reste à vérifier que la page Sources par commune montre une réussite récente ;
+  ensuite seulement, retirer « (MapServer/537) » et « (MapServer/596 et 595) »
   des noms des deux sources dans `sources.json`. Si les nombres de Permis changent sans raison, remesurer la portée
   du pixel (3 côtés) et le plafond (2000).
 - Contacter OpenParlData au sujet des scrapers communaux.

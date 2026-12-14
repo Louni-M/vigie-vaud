@@ -5,7 +5,7 @@
 //
 //   cd web && node --import ./verify/ts.mjs verify/suivi-tableau.mjs
 //
-// Ce fichier est le modèle ; le moteur, copié de la compétence 100x (property-checker.mjs), est dans suivi-tableau.mjs.
+// Ce fichier est le modèle ; le moteur, copié de property-checker.mjs (licence MIT, voir LICENCE-moteur.txt), est dans suivi-tableau.mjs.
 import { arreter, auPas, DEBUT, lancer, rate, recu } from '../src/lib/couches/trains/suivi.js';
 import { SEUIL_FRAIS_MS, vue } from '../src/lib/couches/trains/tableau.js';
 import { libelleRetard } from '../src/lib/couches/trains/departs.js';
