@@ -11,7 +11,7 @@ test.describe('sur bureau', { tag: '@bureau' }, () => {
 	test('un dossier ouvert, puis la rubrique Incidents : la fiche passe sur Incidents, le précédent rouvre le dossier', async ({ page }) => {
 		await arriver(page, '/commune/pully?d=260101&volet=sommaire');
 		await expect(page.getByRole('tab', { name: /^Permis/, selected: true })).toBeVisible();
-		await expect(page.getByText('Agrandissement d’une villa').first()).toBeVisible();
+		await expect(page.getByRole('navigation', { name: 'Fil d’Ariane' })).toBeVisible();
 
 		const sommaire = page.getByRole('region', { name: 'Ce que montre Vigie Vaud' });
 		await sommaire.getByRole('link', { name: /^Incidents/ }).click();
@@ -34,7 +34,7 @@ test.describe('sur bureau', { tag: '@bureau' }, () => {
 		await page.goBack();
 		await expect(page).toHaveURL(/[?&]d=260101/);
 		await expect(page.getByRole('tab', { name: /^Permis/, selected: true })).toBeVisible();
-		await expect(page.getByText('Agrandissement d’une villa').first()).toBeVisible();
+		await expect(page.getByRole('navigation', { name: 'Fil d’Ariane' })).toBeVisible();
 
 		// Le suivant ramène la rubrique, sur son onglet, sans le dossier.
 		await page.goForward();
@@ -83,5 +83,12 @@ test.describe('sur bureau', { tag: '@bureau' }, () => {
 
 		await page.goBack();
 		await expect(page).toHaveURL(/\/grand-conseil/);
+	});
+
+	test('la fiche du Grand Conseil ouverte, sa ligne du sommaire porte « Sur la carte »', async ({ page }) => {
+		await arriver(page, '/grand-conseil');
+		const sommaire = page.getByRole('region', { name: 'Ce que montre Vigie Vaud' });
+		await expect(sommaire.getByRole('link', { name: /^Grand Conseil/ }).getByText('Sur la carte')).toBeVisible();
+		await expect(sommaire.getByText('Sur la carte')).toHaveCount(1);
 	});
 });

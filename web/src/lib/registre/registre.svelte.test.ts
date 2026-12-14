@@ -331,6 +331,19 @@ describe('de la carte à une fiche commune, et retour', () => {
 		expect(registre.panneau).toBe('permis');
 	});
 
+	it('la fiche du Grand Conseil ouverte depuis une rubrique à volet ramène le sommaire, dans la même entrée', async () => {
+		const { nav, registre } = await arriver('/commune/pully?volet=routes');
+		const avant = nav.historique.length;
+		registre.ouvrir({ fiche: 'grand-conseil' });
+		await calme();
+		expect(registre.fiche).toEqual({ fiche: 'grand-conseil' });
+		expect(registre.panneau).toBe(SOMMAIRE);
+		expect(nav.historique.length).toBe(avant + 1);
+		await nav.precedent();
+		await calme();
+		expect(registre.panneau).toBe('routes');
+	});
+
 	it('une rubrique à volet ferme la fiche du Grand Conseil, et la carte revient au canton', async () => {
 		const { nav, registre, mouvements } = await arriver('/grand-conseil');
 		mouvements.length = 0;

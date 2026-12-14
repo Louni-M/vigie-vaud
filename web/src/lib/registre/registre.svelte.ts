@@ -464,7 +464,12 @@ export function creerRegistre(
 			onglet = s.onglet;
 			return ouvrirFiche({ commune: cible.commune });
 		}
-		if ('fiche' in cible) return ouvrirFiche({ fiche: cible.fiche });
+		if ('fiche' in cible) {
+			// Une fiche propre est un sujet à elle seule (sa rubrique est marquée au sommaire) : une rubrique à volet
+			// d'une autre couche ouverte à gauche laisse la place au sommaire, dans la même entrée.
+			if (SUJET_UNIQUE && rubriqueAVolet(couches, panneau)) panneau = SOMMAIRE;
+			return ouvrirFiche({ fiche: cible.fiche });
+		}
 		ouvrirElement(cible, rubrique);
 	}
 

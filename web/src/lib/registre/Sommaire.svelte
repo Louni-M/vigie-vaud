@@ -45,7 +45,8 @@
 	<h2 id="sommaire-titre" tabindex="-1">Ce que montre Vigie Vaud</h2>
 	<ul>
 		{#each rubriques as { rubrique: r, couche } (r.id)}
-			{@const dessinee = !r.fiche && registre.dessinee === couche.id}
+			<!-- Sur la carte : la couche que dessine la carte, ou la fiche propre ouverte, dont le marqueur grandit. -->
+			{@const dessinee = r.fiche ? ouverte(r) : registre.dessinee === couche.id}
 			<li>
 				<!-- eslint-disable svelte/no-navigation-without-resolve -- l'adresse vient du registre (adressePanneau, cheminFiche), qui la construit avec resolve -->
 				<a
@@ -129,7 +130,6 @@
 	.ligne:hover {
 		background: var(--color-paper);
 	}
-	.ligne[aria-current],
 	.ligne:has(.sur-la-carte) {
 		box-shadow: inset var(--rule-bar) 0 0 var(--color-accent);
 	}
@@ -150,8 +150,8 @@
 		margin-left: 8px;
 		padding: 1px 6px;
 		border-radius: 3px;
-		background: var(--color-accent);
-		color: #fff;
+		border: 1px solid var(--color-ink-2);
+		color: var(--color-ink-2);
 		font-size: 11px;
 		font-weight: 600;
 		letter-spacing: 0.02em;

@@ -73,8 +73,13 @@
 		avant
 	);
 
-	// Fondu à l'arrivée : le marqueur est ajouté transparent, puis apparaît.
-	map.setPaintProperty(MARQUEUR, 'icon-opacity', 1);
+	/**
+	 * Opacité du marqueur quand la couche dessinée réclame ses éléments (Incidents, Trains) : il s'estompe comme les
+	 * hôtels de ville et lui cède le clic ; le sujet de la carte, ce sont ses marques. Sa fiche ouverte, il reste plein.
+	 */
+	const OPACITE_ESTOMPEE = 0.35;
+	// Fondu à l'arrivée (le marqueur est ajouté transparent, puis apparaît), et quand la couche dessinée change.
+	$effect(() => void map.setPaintProperty(MARQUEUR, 'icon-opacity', ctx.estompee && !ouvert ? OPACITE_ESTOMPEE : 1));
 
 	/** Taille du marqueur quand la fiche du Grand Conseil est ouverte : plus grand, comme l'hôtel de ville ouvert. */
 	const OUVERT = 1.25;
@@ -84,7 +89,7 @@
 
 	/** Le marqueur ouvre la fiche du Grand Conseil ; l'hôtel de ville de Lausanne, dessiné au-dessus, l'emporte. */
 	function clic(e: MapLayerMouseEvent) {
-		if (ctx.recouvert([e.point.x, e.point.y])) return;
+		if (ctx.recouvert([e.point.x, e.point.y]) || ctx.cede([e.point.x, e.point.y])) return;
 		ctx.ouvrir({ fiche: FICHE_GRAND_CONSEIL });
 	}
 
@@ -103,7 +108,7 @@
 		 * L'hôtel de ville de Lausanne, au-dessus, garde la sienne.
 		 */
 		function survol(e: MapLayerMouseEvent) {
-			if (ctx.recouvert([e.point.x, e.point.y])) return quitter();
+			if (ctx.recouvert([e.point.x, e.point.y]) || ctx.cede([e.point.x, e.point.y])) return quitter();
 			map.getCanvas().style.cursor = 'pointer';
 			if (!bulle || bulle.isOpen()) return;
 			const contenu = document.createElement('div');
