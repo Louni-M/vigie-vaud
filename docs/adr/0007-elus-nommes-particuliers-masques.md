@@ -10,7 +10,8 @@ Les élu·e·s sont nommé·e·s, puisqu'ils exercent un mandat public. Les noms
   `masquage`, fidèle à celle du site.
 - Pour les conseils, le masquage s'applique au titre des Objets, à celui de leurs documents et au titre des points
   d'ordre du jour, mais épargne les élu·e·s connu·e·s du conseil : toute personne qui apparaît comme contributrice
-  d'un Objet de ce conseil autre qu'une pétition, sur tout l'historique. Une pétition n'affiche pas d'auteur·e : on ne
+  d'un Objet de ce conseil autre qu'une pétition, ou comme membre du conseil sur sa page des membres, sur tout
+  l'historique. Une pétition n'affiche pas d'auteur·e : on ne
   sait pas qui l'a déposée. Ses auteur·e·s, que Lausanne nomme sans civilité dans les titres (« Pétition de Exemple
   Paul et crts »), y sont masqué·e·s comme après une civilité, sauf élu·e connu·e ou entité ; le site, qui ne masque
   que les permis, n'a pas cette règle.
@@ -36,5 +37,63 @@ Les élu·e·s sont nommé·e·s, puisqu'ils exercent un mandat public. Les noms
   rapporteur·e·s, élu·e·s connu·e·s : rien n'y change. Un nom qu'OpenParlData ne connaît pas, seul dans un nom de
   fichier (« …_reponse_interpellation_exemple.pdf »), reste lisible.
   Les demandes de grâce ne sont pas des Objets, et leurs points d'ordre du jour sont retirés.
+- Les conseils scrapés (J3) ne donnent souvent ni auteur·e·s ni contributeurs : leurs élu·e·s connu·e·s viennent
+  alors de la page des membres du conseil, lue en HTML (tableau des membres d'i-web, page `conseillers` du module
+  Conseil de Quicksite, page « membres » ou « composition »), jamais d'une liste en PDF ni d'une liste tenue à la
+  main. Une personne vue un jour comme membre reste connue : le cron garde, dans le dépôt de données, une liste
+  par conseil, qui ne fait que s'allonger. Un conseil sans page des membres en HTML est importé quand même : ses
+  élu·e·s nommé·e·s après une civilité y sont masqué·e·s, puisqu'en cas de doute on masque. Les titres des
+  documents d'une Séance passent par le même masquage.
+  Deux règles valent pour tous les conseils, Grand Conseil compris (pas pour le site, qui ne masque que les
+  permis) :
+  - un nom partiel après une civilité (« (Rapp. M. Exemple) », « Interpellation C. Exemple ») reste quand un·e
+    élu·e connu·e du conseil porte ce nom de famille, avec la même initiale s'il y en a une, et qu'un contexte
+    d'élu·e le précède : « Rapp. », rapporteur·e, interpellation, postulat, motion, question, conseiller·ère,
+    consorts. Sans ce contexte, il est masqué : dans un village, un opposant porte souvent le nom d'un·e élu·e ;
+  - un nom sans civilité est masqué comme après une civilité, sauf entité ou élu·e connu·e, quand il suit
+    « succession de », « hoirie », « feu », « legs de », « opposition de » ou « acquéreur » : ce sont les préavis
+    de succession, de legs, de vente et d'aménagement qui nomment des particuliers.
 - Une amélioration du masquage vaut pour les imports suivants. L'historique n'est réécrit qu'à la main, sur demande
   ou quand un nom est signalé ; l'À propos dit comment demander un retrait.
+  Un retrait doit tenir face aux imports suivants, alors qu'un élément relu (un Objet qu'OpenParlData modifie, une
+  page de liste qu'un scraper relit chaque jour, un rattrapage) rapporterait le nom. Le dépôt de données garde donc
+  des **corrections par élément** : pour un identifiant d'élément, le texte corrigé, que le cron applique à chaque
+  import et à chaque rattrapage, pour tous les conseils. Le nom retiré n'y figure pas. Quand le cas révèle une
+  règle, on corrige aussi le masquage. Écartés : la règle seule (un cas isolé qu'aucune règle générale n'attrape
+  reviendrait) ; une liste de noms à masquer (elle publierait les noms qu'on veut cacher). Une demande se fait par
+  courriel, jamais par une issue, qui publierait le nom.
+- Un point d'ordre du jour n'a pas d'identifiant stable : son rang bouge quand la source insère un point, et son
+  numéro affiché avec lui. Le retrait d'un point porte donc, en plus du rang, une **empreinte** du titre d'origine
+  (#199) : un HMAC-SHA256 du titre tel que l'archive le tient (masqué, Unicode NFC, espaces réduits), sous une clé
+  secrète du dépôt de données, `RETRAITS_CLE`, que le workflow du cron reçoit comme secret. Le cron corrige chaque
+  point qui a cette empreinte, au rang indiqué ou ailleurs ; un point qui porte déjà le texte corrigé compte comme
+  corrigé (la Séance n'a pas été relue). Un retrait sans empreinte, écrit avant, garde la règle du rang.
+  Le texte corrigé est public, et le nom retiré y a laissé sa place (« Vente de la parcelle 412 à [particulier] ») :
+  avec un simple hachage, il suffirait d'y remettre chaque nom d'un dictionnaire et de comparer. La clé l'empêche :
+  sans elle, aucune empreinte ne se recalcule. Elle a au moins 32 caractères aléatoires (le cron refuse une clé plus
+  courte), n'existe que dans les secrets du dépôt de données et une copie hors ligne de la personne qui tient le
+  projet, et ne s'écrit jamais dans un fichier, un commit, une issue ni une ligne de commande. La changer impose de
+  recalculer chaque empreinte depuis le titre de la source, que l'archive ne garde plus : l'outil le masque comme
+  l'import (élu·e·s connu·e·s du conseil lu·e·s dans le clone) avant de le hacher. Une clé divulguée rend les
+  empreintes attaquables par dictionnaire : la changer, puis recalculer.
+  Écartés : viser le point par son texte d'origine (il publierait le nom dans `retraits.json`) ; un hachage simple
+  ou salé avec un sel publié (dictionnaire) ; un hachage lent, scrypt ou Argon2 (il ralentit l'essai d'un
+  dictionnaire de noms, qui reste petit, sans l'empêcher) ; le numéro affiché du point (il bouge avec le rang, et
+  manque souvent).
+  Un retrait sans effet (cible introuvable, ou empreinte qu'aucun point n'a plus parce que la source a changé le
+  titre) ouvre ou complète l'issue `retrait-sans-effet` du dépôt de données, que le cron ferme quand chaque retrait
+  a de nouveau effet. Elle ne donne que la clé de l'élément et la cible (`document` sans son lien, qui peut porter le
+  nom), jamais un texte. Le prix de l'empreinte : quand la source change le titre du point, plus rien ne le
+  corrige, et le nouveau titre, avec le nom, entre dans l'archive jusqu'à ce que l'issue soit traitée (nouvelle
+  empreinte, puis réécriture de l'historique) ; le rang seul l'aurait recouvert, mais il recouvre aussi le mauvais
+  point dès qu'un point est inséré, en silence. Sans `RETRAITS_CLE` (secret absent ou vide), un retrait à empreinte
+  vaut pour le point de son rang, comme avant, sauf si un point porte déjà le texte corrigé (rien ne bouge) : le
+  cron le signale dans son journal et dans la même issue.
+- La liste des élu·e·s connu·e·s de chaque conseil est publique, en clair, dans le dépôt de données, et sans limite
+  de durée (ADR-0008) : elle vient de pages publiques et d'un mandat public, et un·e ancien·ne élu·e doit rester
+  lisible dans les titres de son mandat. Les mentions faites dans l'exercice du mandat restent après sa fin ; une
+  autre mention de la personne passe par le retrait ordinaire. Écarté : une liste hachée, qui compliquerait la
+  règle du nom partiel et se casserait avec un dictionnaire de noms.
+- On ne démasque pas un·e élu·e sur demande : la liste ne vient que des sources (Objets, page des membres en HTML),
+  jamais d'une main. Un·e élu·e masqué·e par défaut le reste tant que son conseil ne publie pas sa page des membres.
+  La page Protection des données le dit.

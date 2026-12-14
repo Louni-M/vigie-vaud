@@ -1,0 +1,38 @@
+# made by 100x verify mutate
+# command: cd web && pnpm -s exec vitest run --project serveur src/lib/api.test.ts -t découpage --testTimeout 20000
+# defect: web/src/lib/api.ts:121 compare: > becomes >=
+# exit: 1
+# digest: e6fc2e1eb53bf722
+FAIL  decoupage-termine. a planted defect made the check fail at web/src/lib/api.ts:121: compare: > becomes >= (exit 1)
+RUN  v5.1.2 <project>/web
+
+ ❯ |serveur| src/lib/api.test.ts (0 test)
+
+⎯⎯⎯⎯⎯⎯ Failed Suites 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |serveur| src/lib/api.test.ts [ src/lib/api.test.ts ]
+Error: Transform failed with 1 error:
+
+[PARSE_ERROR] Unexpected token
+     ╭─[ src/lib/api.ts:121:44 ]
+     │
+ 121 │ const ENTITES_XML: Record<string, string>= = { lt: '<', gt: '>', amp: '&', quot: '"', apos: "'" };
+     │                                            ┬  
+     │                                            ╰── 
+─────╯
+
+  Plugin: vite:oxc
+  File: <project>/web/src/lib/api.ts
+ ❯ transformWithOxc node_modules/.pnpm/vite@8.4.0_@types+node@26.6.11/node_modules/vite/dist/node/chunks/node.js:7249:19
+ ❯ TransformPluginContext.transform node_modules/.pnpm/vite@8.4.0_@types+node@26.6.11/node_modules/vite/dist/node/chunks/node.js:7323:26
+ ❯ TransformPluginContext.<anonymous> node_modules/.pnpm/vite@8.4.0_@types+node@26.6.11/node_modules/vite/dist/node/chunks/node.js:34813:27
+ ❯ EnvironmentPluginContainer.transform node_modules/.pnpm/vite@8.4.0_@types+node@26.6.11/node_modules/vite/dist/node/chunks/node.js:8764:51
+ ❯ loadAndTransform node_modules/.pnpm/vite@8.4.0_@types+node@26.6.11/node_modules/vite/dist/node/chunks/node.js:19302:26
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  no tests
+   Start at  20:44:34
+   Duration  206ms (worker 96%, environment 4%)

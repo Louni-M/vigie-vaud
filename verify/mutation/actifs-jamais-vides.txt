@@ -1,0 +1,68 @@
+$ cd web && pnpm -s exec vitest run --project serveur src/lib/couches/permis/donnees.test.ts
+mutate actifs-jamais-vides
+files web/src/lib/couches/permis/donnees.svelte.ts
+planted 30 of 366 possible edits (sampled, seed 7, at most 30).
+killed    11. The check failed on a planted defect.
+survived  19. The check passed with the defect in place.
+invalid   0. The edit left code that does not parse, so it was not run.
+score     11 of 30 caught of the defects that ran, 36.7%.
+
+survivors. Each is a defect the check did not notice.
+  web/src/lib/couches/permis/donnees.svelte.ts:37  word: 'transformation' becomes 'enquete'
+  web/src/lib/couches/permis/donnees.svelte.ts:40  word: 'changement' becomes 'procedure'
+  web/src/lib/couches/permis/donnees.svelte.ts:41  word: 'reconstruction' becomes 'enquete'
+  web/src/lib/couches/permis/donnees.svelte.ts:41  word: 'reconstruction' becomes 'realise'
+  web/src/lib/couches/permis/donnees.svelte.ts:42  word: 'reconstruction_incendie' becomes 'realise'
+  web/src/lib/couches/permis/donnees.svelte.ts:42  word: 'reconstruction_incendie' becomes 'abandonne'
+  web/src/lib/couches/permis/donnees.svelte.ts:60  word: 'autre' becomes 'procedure'
+  web/src/lib/couches/permis/donnees.svelte.ts:226  compare: < becomes <=
+  web/src/lib/couches/permis/donnees.svelte.ts:362  arithmetic: - becomes +
+  web/src/lib/couches/permis/donnees.svelte.ts:384  condition: !idsActifs.has(d.id) && annee(d) >= parametres.depuis && garde(d) becomes false
+  web/src/lib/couches/permis/donnees.svelte.ts:384  operand: delete !idsActifs.has(d.id) &&
+  web/src/lib/couches/permis/donnees.svelte.ts:398  word: 'erreur' becomes 'delivre'
+  web/src/lib/couches/permis/donnees.svelte.ts:401  word: 'indisponible' becomes 'procedure'
+  web/src/lib/couches/permis/donnees.svelte.ts:401  word: 'indisponible' becomes 'construction'
+  web/src/lib/couches/permis/donnees.svelte.ts:402  word: 'chargement' becomes 'construction'
+  web/src/lib/couches/permis/donnees.svelte.ts:408  word: 'enquete' becomes 'delivre'
+  web/src/lib/couches/permis/donnees.svelte.ts:408  word: 'enquete' becomes 'construction'
+  web/src/lib/couches/permis/donnees.svelte.ts:416  word: 'camac-permis' becomes 'delivre'
+  web/src/lib/couches/permis/donnees.svelte.ts:416  word: 'camac-permis' becomes 'abandonne'
+
+next. Read each survivor: is it a gap in the check, or an edit that changes nothing? For a gap, add a case that fails with that defect in, then run this again. --min <percent> makes a lower score exit 1.
+
+What this cannot show. A survivor is a defect the check did not notice, or an edit that changes nothing a person could see (an equivalent defect). Only a reader can tell which.
+A count is about the defects planted and says nothing about the ones that were not.
+Edits are single and come from a fixed list, so a defect that needs two is not measured.
+The automatic edits read JavaScript and TypeScript. --edits takes a list of edits for any other language.
+
+every defect
+  killed    web/src/lib/couches/permis/donnees.svelte.ts:28  word: 'delivre' becomes 'enquete'. exit 1
+  killed    web/src/lib/couches/permis/donnees.svelte.ts:28  word: 'delivre' becomes 'abandonne'. exit 1
+  killed    web/src/lib/couches/permis/donnees.svelte.ts:35  word: 'construction' becomes 'enquete'. exit 1
+  killed    web/src/lib/couches/permis/donnees.svelte.ts:35  word: 'construction' becomes 'procedure'. exit 1
+  survived  web/src/lib/couches/permis/donnees.svelte.ts:37  word: 'transformation' becomes 'enquete'
+  survived  web/src/lib/couches/permis/donnees.svelte.ts:40  word: 'changement' becomes 'procedure'
+  survived  web/src/lib/couches/permis/donnees.svelte.ts:41  word: 'reconstruction' becomes 'enquete'
+  survived  web/src/lib/couches/permis/donnees.svelte.ts:41  word: 'reconstruction' becomes 'realise'
+  survived  web/src/lib/couches/permis/donnees.svelte.ts:42  word: 'reconstruction_incendie' becomes 'realise'
+  survived  web/src/lib/couches/permis/donnees.svelte.ts:42  word: 'reconstruction_incendie' becomes 'abandonne'
+  survived  web/src/lib/couches/permis/donnees.svelte.ts:60  word: 'autre' becomes 'procedure'
+  killed    web/src/lib/couches/permis/donnees.svelte.ts:152  compare: > becomes >=. exit 1
+  killed    web/src/lib/couches/permis/donnees.svelte.ts:155  condition: r.ok becomes false. exit 1
+  killed    web/src/lib/couches/permis/donnees.svelte.ts:207  compare: >= becomes >. exit 1
+  killed    web/src/lib/couches/permis/donnees.svelte.ts:217  compare: > becomes >=. exit 1
+  survived  web/src/lib/couches/permis/donnees.svelte.ts:226  compare: < becomes <=
+  killed    web/src/lib/couches/permis/donnees.svelte.ts:242  compare: < becomes <=. exit 1
+  killed    web/src/lib/couches/permis/donnees.svelte.ts:300  word: 'procedure' becomes 'abandonne'. exit 1
+  killed    web/src/lib/couches/permis/donnees.svelte.ts:300  logic: && becomes ||. exit 1
+  survived  web/src/lib/couches/permis/donnees.svelte.ts:362  arithmetic: - becomes +
+  survived  web/src/lib/couches/permis/donnees.svelte.ts:384  condition: !idsActifs.has(d.id) && annee(d) >= parametres.depuis && garde(d) becomes false
+  survived  web/src/lib/couches/permis/donnees.svelte.ts:384  operand: delete !idsActifs.has(d.id) &&
+  survived  web/src/lib/couches/permis/donnees.svelte.ts:398  word: 'erreur' becomes 'delivre'
+  survived  web/src/lib/couches/permis/donnees.svelte.ts:401  word: 'indisponible' becomes 'procedure'
+  survived  web/src/lib/couches/permis/donnees.svelte.ts:401  word: 'indisponible' becomes 'construction'
+  survived  web/src/lib/couches/permis/donnees.svelte.ts:402  word: 'chargement' becomes 'construction'
+  survived  web/src/lib/couches/permis/donnees.svelte.ts:408  word: 'enquete' becomes 'delivre'
+  survived  web/src/lib/couches/permis/donnees.svelte.ts:408  word: 'enquete' becomes 'construction'
+  survived  web/src/lib/couches/permis/donnees.svelte.ts:416  word: 'camac-permis' becomes 'delivre'
+  survived  web/src/lib/couches/permis/donnees.svelte.ts:416  word: 'camac-permis' becomes 'abandonne'

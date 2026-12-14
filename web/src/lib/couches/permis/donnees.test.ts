@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { creerDonneesPermis } from './donnees.svelte.js';
+import { creerDonneesPermis, SOURCE } from './donnees.svelte.js';
 import { entite, fauxCanton, PULLY } from '#tests/faux-canton.js';
 
 // Le client du canton refuse de partir ailleurs que dans un navigateur.
@@ -12,6 +12,14 @@ const A_LUTRY: [number, number] = [6.72, 46.5];
 /** Nombre de n° demandés par chaque requête de fiches. */
 const lots = (requetes: string[]) =>
 	requetes.filter((w) => w.startsWith('NO_CAMAC IN')).map((w) => w.split(',').length);
+
+describe('mention de la source', () => {
+	it('lie « Source » et ses deux-points par une espace insécable, et dit que les dossiers sont lus en direct', () => {
+		expect(SOURCE).toMatch(/^Source\u00a0: \S/);
+		expect(SOURCE).not.toMatch(/ [;:?!»]/);
+		expect(SOURCE.endsWith(', consultées en direct')).toBe(true);
+	});
+});
 
 describe('fiches', () => {
 	const delivres = Array.from({ length: 650 }, (_, i) => entite(1000 + i, { ETAT: 'Permis délivré' }));
@@ -95,6 +103,17 @@ describe('historique', () => {
 		expect(annees(canton.requetes).sort()).toEqual(['2023', '2024']);
 	});
 
+	it('signale une année passée rendue vide comme manquée, mais pas l’année en cours', async () => {
+		const canton = fauxCanton([historique[1]]);
+		const donnees = creerDonneesPermis({ fetch: canton.fetch, maintenant });
+
+		await donnees.chargerHisto(2025);
+		expect(donnees.histoEchec).toBe(false);
+		await donnees.chargerHisto(2024);
+		expect(donnees.histoEchec).toBe(true);
+		expect(ids(donnees.histo)).toEqual([2]);
+	});
+
 	it('signale un historique partiel, et recharge les années manquées au nouvel essai', async () => {
 		const canton = fauxCanton(historique);
 		const donnees = creerDonneesPermis({ fetch: canton.fetch, maintenant });
@@ -126,6 +145,11 @@ describe('chiffres d’une commune', () => {
 			entite(7, { ETAT: 'Permis délivré', DATE_ENQUETE: du('02.03.2023') }, [6.645, 46.5]),
 			entite(8, { ETAT: 'Permis délivré', DATE_ENQUETE: du('02.03.2023') }, A_LUTRY)
 		]);
+
+	it('échoue quand le canton ne rend aucun dossier pour la commune, plutôt que de compter zéro', async () => {
+		const donnees = creerDonneesPermis({ fetch: fauxCanton([]).fetch, maintenant });
+		await expect(donnees.chiffres(PULLY)).rejects.toThrow('Le service du canton n’a rendu aucun dossier pour cette commune.');
+	});
 
 	it('compte les dossiers rattachés à la commune, par statut et par année', async () => {
 		const donnees = creerDonneesPermis({ fetch: canton().fetch, maintenant });
@@ -207,6 +231,23 @@ describe('dossiers en cours', () => {
 });
 
 describe('état de la source CAMAC', () => {
+	it('met la source en erreur quand le canton ne rend aucun dossier en cours, comme pour une clause refusée', async () => {
+		vi.useFakeTimers();
+		try {
+			const canton = fauxCanton([entite(1, { ETAT: 'Réalisé' })]);
+			const donnees = creerDonneesPermis({ fetch: canton.fetch, maintenant });
+
+			const rejet = expect(donnees.chargerActifs()).rejects.toThrow('Le service du canton n’a rendu aucun dossier en cours.');
+			await vi.advanceTimersByTimeAsync(60_000);
+			await rejet;
+
+			expect(donnees.source.erreur).toBe('indisponible');
+			expect(donnees.actifs).toEqual([]);
+		} finally {
+			vi.useRealTimers();
+		}
+	});
+
 	it('date la dernière consultation réussie', async () => {
 		let heure = new Date('2026-10-14T10:00:00Z');
 		const donnees = creerDonneesPermis({ fetch: fauxCanton([entite(1)]).fetch, maintenant: () => heure });
@@ -283,8 +324,8 @@ describe('état de la source CAMAC', () => {
 			await vi.advanceTimersByTimeAsync(60_000);
 			await rejet;
 
-			// Comptage et première page partent ensemble : deux appels au canton par tentative.
-			expect(appels.mock.calls.filter(([url]) => String(url).includes('/MapServer/537/'))).toHaveLength(4);
+			// Un appel au WMS par tentative : la première, et la seule nouvelle tentative.
+			expect(appels.mock.calls.filter(([url]) => String(url).includes('/WMSServer'))).toHaveLength(2);
 		});
 
 		it('« Réessayer » recharge les dossiers en cours et lève l’erreur', async () => {

@@ -1,0 +1,18 @@
+FAIL sonde-au-moins. exit 1, défaut planté à la main (voir ci-dessous)
+Défaut planté à la main dans une copie de travail, puis annulé (git checkout) : pipeline/cron.py, « len(enregistrements) < sonde.au_moins » devenu « <= ».
+$ cd pipeline && uv run pytest -q tests/test_cron.py -k "au_moins or cause_d_echec or reponse_vide"
+nombre = 3, motif = None
+
+    @pytest.mark.parametrize(("nombre", "motif"), [(2, "r�ponse tronqu�e (2 sur 3)"), (3, None), (4, None)])
+    def test_une_reponse_plus_courte_que_au_moins_est_tronquee(tmp_path, nombre, motif):
+        plafonnee = _source(sonde={"champs": ["NO_CAMAC"], "jamais_vide": True, "au_moins": 3})
+    
+        etat, _ = _passer(tmp_path, _sources(plafonnee), _dossiers(*[{"NO_CAMAC": i, "ETAT": "x"} for i in range(nombre)]))
+    
+>       assert etat["sources"]["camac-permis"]["motif"] == motif
+E       AssertionError: assert 'r�ponse tronqu�e (3 sur 3)' == None
+
+tests\test_cron.py:331: AssertionError
+=========================== short test summary info ===========================
+FAILED tests/test_cron.py::test_une_reponse_plus_courte_que_au_moins_est_tronquee[3-None]
+1 failed, 15 passed, 42 deselected in 3.16s

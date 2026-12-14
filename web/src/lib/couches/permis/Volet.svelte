@@ -1,33 +1,36 @@
 <script lang="ts">
 	/*
-	 * Volet de la couche Permis : puces de statut (qui servent de légende), nature, tri, historique et curseur
-	 * d'années, puis le compteur et la liste des dossiers de la zone visible, masqués quand la couche est
-	 * désactivée. Le registre a déjà rendu l'interrupteur et l'attribution au-dessus.
+	 * La rubrique Permis de construire : puces de statut (qui servent de légende), nature, tri, historique et curseur
+	 * d'années, puis le compte et la liste des dossiers de la zone visible. Le registre rend en tête le lien de retour
+	 * et le nom de la rubrique, et ses sources après la liste.
 	 */
-	import { resolve } from '$app/paths';
+	import { nombre } from '#lib/almanach/typographie.js';
 	import DossierCarte from '#lib/components/DossierCarte.svelte';
 	import EchecSource from '#lib/components/EchecSource.svelte';
-	import { NATURES, STATUTS } from '#lib/labels.js';
+	import { NATURES, PROCEDURE_PERMIS, STATUTS } from '#lib/labels.js';
 	import type { Contexte } from '#lib/registre/types.js';
 	import type { Dossier, PointHisto, Statut } from '#lib/types.js';
 	import { permis, visibles as dossiersVisibles, type Parametres } from './donnees.svelte.js';
-	import { ANNEE_MIN, dossierOuvert, ouvrirDossier, statutsProposes } from './index.js';
+	import { phraseCompte } from '#lib/registre/rubriques.js';
+	import { ANNEE_MIN, couchePermis, dossierOuvert, ouvrirDossier, statutsProposes } from './index.js';
 
 	let { ctx }: { ctx: Contexte<Parametres> } = $props();
 
 	const ANNEE_COURANTE = new Date().getFullYear();
+	/** La rubrique qu'ouvre ce volet : sa phrase de compte est celle du sommaire. */
+	const rubrique = couchePermis.rubriques![0];
 	/** Dossiers listés au plus : au-delà, on invite à zoomer. */
 	const LISTE_MAX = 150;
 
 	const p = $derived(ctx.parametres);
 	const proposes = $derived(statutsProposes(p.historique));
 	const actifs = $derived(permis.actifs);
-	const visibles = $derived(ctx.active ? dossiersVisibles(ctx.zone, p, permis) : []);
+	const visibles = $derived(ctx.listee ? dossiersVisibles(ctx.zone, p, permis) : []);
 
 	/* ---- Chargement des dossiers en cours ; un échec est porté par l'état de la source, que « Réessayer » recharge. ---- */
 
 	$effect(() => {
-		if (ctx.active) permis.chargerActifs().catch(() => {});
+		if (ctx.listee) permis.chargerActifs().catch(() => {});
 	});
 
 	/* ---- Fiches complètes des dossiers d'historique en tête de liste, chargées quand la carte s'arrête ---- */
@@ -68,10 +71,27 @@
 		ctx.regler({ historique, statuts: [...statutsProposes(historique)] });
 	}
 
-	/** Le curseur suit la main ; l'adresse et le chargement suivent la valeur (le chargement attend qu'il s'arrête). */
+	/**
+	 * Année que montre le curseur pendant qu'on le fait glisser, ou `null` quand il est au repos sur la valeur réglée.
+	 * Le libellé la suit en direct ; la liste, l'adresse et le chargement attendent qu'on lâche le curseur (`change`),
+	 * pour ne pas filtrer ni réécrire l'adresse à chaque cran. Au clavier, chaque flèche lâche aussitôt le curseur.
+	 */
+	let glisse = $state<number | null>(null);
+	const depuisAffiche = $derived(glisse ?? p.depuis);
+
+	function suivre(e: Event) {
+		const v = Number((e.currentTarget as HTMLInputElement).value);
+		// Revenu à la valeur réglée, le curseur n'émettra pas de `change` : il n'y a rien à régler.
+		glisse = v === p.depuis ? null : v;
+	}
+
 	function depuis(e: Event) {
+		glisse = null;
 		ctx.regler({ depuis: Number((e.currentTarget as HTMLInputElement).value) });
 	}
+
+	/** L'historique est demandé, les dossiers en cours sont là : son chargement ou son échec s'annonce à part. */
+	const suiviHisto = $derived(p.historique && !permis.source.erreur && actifs.length > 0);
 
 	/** Un dossier de la liste s'ouvre dans l'onglet Permis de sa commune ; la carte vole vers lui. */
 	function vers(d: Dossier) {
@@ -121,38 +141,51 @@
 	</label>
 	{#if p.historique}
 		<label class="annee">
-			<span>Depuis <strong>{p.depuis}</strong></span>
-			<input type="range" min={ANNEE_MIN} max={ANNEE_COURANTE} value={p.depuis} oninput={depuis} />
+			<span>Depuis <strong>{depuisAffiche}</strong></span>
+			<input type="range" min={ANNEE_MIN} max={ANNEE_COURANTE} value={p.depuis} oninput={suivre} onchange={depuis} />
 		</label>
 	{/if}
 </div>
 
-{#if ctx.active}
+{#if ctx.listee}
 	<div class="zone">
-		<p class="compte" tabindex="-1">
-			{#if permis.source.erreur}
-				Dossiers en cours non chargés.
-			{:else if !actifs.length}
-				Chargement des dossiers en cours auprès du canton…
-			{:else if p.historique}
-				<strong>{visibles.length}</strong> dossier{visibles.length > 1 ? 's' : ''} dans la zone affichée,
-				historique depuis {p.depuis} compris
-				{#if permis.histoChargement}<span class="muted"> · chargement de l’historique…</span>{/if}
-				{#if permis.histoEchec}
-					<span class="erreur"> · historique partiel : une partie n’a pas pu être chargée</span>
+		<div class="tete">
+			<p class="compte">
+				{#if permis.source.erreur}
+					Dossiers en cours non chargés.
+				{:else if !actifs.length}
+					Chargement des dossiers en cours auprès du canton…
+				{:else if p.historique}
+					<strong>{nombre.format(visibles.length)}</strong>&nbsp;dossier{visibles.length > 1 ? 's' : ''} dans la zone
+					affichée, historique depuis {p.depuis} compris
+				{:else}
+					{@const c = phraseCompte(rubrique, visibles.length)}
+					{#if c.nombre}<strong>{c.nombre}</strong>{/if}{c.texte}
+				{/if}
+			</p>
+			<!--
+				Chargement et échec de l'historique : une zone d'état toujours présente, pour que les lecteurs d'écran
+				l'annoncent quand elle se remplit. Le compte, lui, change à chaque mouvement de la carte : il ne s'annonce pas.
+			-->
+			<div class="etat-histo">
+				<p role="status">
+					{#if suiviHisto && permis.histoChargement}<span class="muted">Chargement de l’historique…</span>{/if}
+					{#if suiviHisto && permis.histoEchec}
+						<span class="erreur">Historique partiel&nbsp;: une partie n’a pas pu être chargée.</span>
+					{/if}
+				</p>
+				{#if suiviHisto && permis.histoEchec}
 					<button class="bouton secondaire petit" type="button" onclick={() => permis.chargerHisto(p.depuis)}>Réessayer</button>
 				{/if}
-			{:else}
-				<strong>{visibles.length}</strong> dossier{visibles.length > 1 ? 's' : ''} en cours dans la zone affichée
-			{/if}
-		</p>
+			</div>
+		</div>
 		{#if actifs.length && !visibles.length && !permis.histoChargement}
 			<p class="muted vide">
 				{#if !p.statuts.length}
-					Aucun statut n’est sélectionné : activez-en au moins un pour afficher la liste.
+					Aucun statut n’est sélectionné&nbsp;: activez-en au moins un pour afficher la liste.
 				{:else}
 					Aucun dossier ne correspond à ces filtres dans la zone affichée. Dézoomez la carte ou choisissez
-					« Toutes natures ».
+					«&nbsp;Toutes natures&nbsp;».
 				{/if}
 			</p>
 		{/if}
@@ -161,7 +194,7 @@
 				{@const f = fiche(d)}
 				<li data-id={d.id}>
 					{#if f}
-						<DossierCarte d={f} actif={f.id === ouvert} onclick={() => vers(f)} />
+						<DossierCarte d={f} actif={f.id === ouvert} enListe onclick={() => vers(f)} />
 					{:else}
 						<div class="carte-attente" aria-busy="true">
 							<span class="barre-s" style:width="45%"></span>
@@ -173,15 +206,15 @@
 			{/each}
 		</ul>
 		{#if visibles.length > LISTE_MAX}
-			<p class="muted">… et {visibles.length - LISTE_MAX} autres : zoomez pour affiner.</p>
+			<p class="muted">… et {nombre.format(visibles.length - LISTE_MAX)}&nbsp;autres&nbsp;: zoomez pour affiner.</p>
 		{/if}
 	</div>
 {/if}
 
 <p class="source">
-	Dossiers consultés en direct depuis votre navigateur ; ce site ne les stocke pas. Sans foi publique : seule la
+	Dossiers consultés en direct depuis votre navigateur&nbsp;; ce site ne les stocke pas. Sans foi publique&nbsp;: seule la
 	<a href="https://www.vd.ch/territoire-et-construction/permis-de-construire/faq/avis-denquete/publication-fao" target="_blank" rel="noopener">FAO</a>
-	fait foi. <a href={resolve('/enquete-publique')}>L’enquête publique : ce que prévoit la loi</a>
+	fait foi. <a href={PROCEDURE_PERMIS} target="_blank" rel="noopener">L’enquête publique&nbsp;: ce que prévoit la loi</a>
 </p>
 
 <style>
@@ -203,13 +236,20 @@
 		align-items: center;
 		gap: 6px;
 		padding: 5px 10px;
-		border-radius: 999px;
+		border-radius: var(--radius-pill);
 		border: 1px solid var(--c);
-		background: var(--surface);
+		background: var(--color-sheet);
 		font: inherit;
 		font-size: 13px;
 		color: inherit;
 		cursor: pointer;
+	}
+	.puce:hover {
+		background: color-mix(in oklab, var(--c) 12%, var(--color-sheet));
+	}
+	.puce.off:hover {
+		border-color: var(--color-muted);
+		color: inherit;
 	}
 	.puce span {
 		width: 9px;
@@ -218,21 +258,24 @@
 		background: var(--c);
 	}
 	.puce.off {
-		border-color: var(--line);
-		color: var(--muted);
+		border-color: var(--color-rule);
+		color: var(--color-muted);
 	}
 	.puce.off span {
 		background: transparent;
 		box-shadow: inset 0 0 0 1.5px var(--c);
 	}
+	/* Des listes déroulantes sans cadre arrondi : un filet d'encre dessous. */
 	select {
+		min-height: 40px;
 		padding: 7px 8px;
-		border-radius: 8px;
-		border: 1px solid var(--line);
-		background: var(--surface);
+		border: 0;
+		border-bottom: var(--rule-bar) solid var(--color-rule-2);
+		border-radius: 0;
+		background-color: var(--color-paper);
 		font: inherit;
 		font-size: 13.5px;
-		color: inherit;
+		color: var(--color-ink);
 		max-width: 100%;
 	}
 	.bascule {
@@ -246,7 +289,7 @@
 		width: 18px;
 		height: 18px;
 		margin: 0;
-		accent-color: var(--accent);
+		accent-color: var(--color-ink);
 	}
 	.annee {
 		display: flex;
@@ -261,22 +304,44 @@
 	.annee input {
 		flex: 1;
 		min-width: 80px;
-		accent-color: var(--accent);
+		accent-color: var(--color-ink);
 	}
 	.zone {
-		margin-top: 4px;
-		padding-top: 10px;
-		border-top: 1px solid var(--line);
+		margin-top: var(--space-2xs);
+		padding-top: var(--space-sm);
+		border-top: var(--rule-bar) solid var(--color-rule-2);
 	}
 	.compte {
 		margin: 0;
 		font-size: 14px;
+		color: var(--color-ink-2);
 	}
-	.compte .bouton {
-		margin-left: 6px;
+	.compte strong {
+		font-family: var(--font-outlier);
+		font-weight: 500;
+		font-variant-numeric: tabular-nums;
+		color: var(--color-ink);
 	}
-	.compte:focus {
-		outline: none;
+	/*
+	 * La zone d'état suit le compte dans le même bloc : vide, elle ne prend pas de place (le paragraphe n'a pas de
+	 * hauteur, le bouton n'est pas rendu) et n'ajoute pas d'écart à la colonne.
+	 */
+	.etat-histo {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0 8px;
+		font-size: 13.5px;
+	}
+	.etat-histo p {
+		margin: 0;
+	}
+	.etat-histo p span {
+		display: block;
+		padding-top: 4px;
+	}
+	.etat-histo .bouton {
+		margin-top: 4px;
 	}
 	.petit {
 		padding: 6px 10px;
@@ -292,53 +357,68 @@
 		margin: 0;
 		padding: 0;
 		display: grid;
-		gap: 8px;
+		gap: 0;
+	}
+	.liste > li + li {
+		border-top: var(--rule-hair) solid var(--color-rule);
+	}
+	/*
+	 * Jusqu'à LISTE_MAX cartes : le navigateur ne rend que celles à l'écran. Le confinement est posé sur la carte et non
+	 * sur l'élément de liste : il rogne ce qui déborde des descendants, pas l'anneau de focus ni le contour de survol que
+	 * la carte trace elle-même hors de sa boîte.
+	 */
+	.liste > li > :global(*) {
+		content-visibility: auto;
+		contain-intrinsic-size: auto 120px;
 	}
 	.carte-attente {
 		display: flex;
 		flex-direction: column;
 		gap: 8px;
-		padding: 12px;
-		border: 1px solid var(--line);
-		border-radius: 10px;
-		background: var(--surface);
+		padding: var(--space-sm) var(--space-xs) var(--space-sm) var(--space-sm);
 		min-height: 92px;
 	}
+	/* Le reflet est un calque qui glisse sur la barre (transform, sans repeindre le fond à chaque image). */
 	.barre-s {
+		position: relative;
 		display: block;
 		height: 12px;
-		border-radius: 6px;
-		background: linear-gradient(90deg, var(--line) 0%, var(--bg) 50%, var(--line) 100%);
-		background-size: 200% 100%;
+		background: var(--color-rule);
+		overflow: hidden;
+	}
+	.barre-s::after {
+		content: '';
+		position: absolute;
+		inset: 0;
+		background: linear-gradient(90deg, transparent 0%, var(--color-paper) 50%, transparent 100%);
+		transform: translateX(-100%);
 		animation: reflet 1.2s ease-in-out infinite;
 	}
 	@keyframes reflet {
 		from {
-			background-position: 100% 0;
+			transform: translateX(-100%);
 		}
 		to {
-			background-position: -100% 0;
+			transform: translateX(100%);
 		}
 	}
 	@media (prefers-reduced-motion: reduce) {
-		.barre-s {
+		.barre-s::after {
 			animation: none;
+			display: none;
 		}
-	}
-	.muted {
-		color: var(--muted);
-	}
-	.erreur {
-		color: var(--erreur);
 	}
 	.source {
 		margin: 4px 0 0;
 	}
+	/* Les liens soulignés : au survol, le soulignement s'épaissit. */
+	.source a:hover {
+		text-decoration-thickness: var(--rule-bar, 2px);
+	}
 	@media (pointer: coarse) {
 		.petit,
 		.puce,
-		.bascule,
-		select {
+		.bascule {
 			min-height: 44px;
 		}
 	}

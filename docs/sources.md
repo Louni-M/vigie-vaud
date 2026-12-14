@@ -1,28 +1,30 @@
 # Sources de données
 
 Inventaire des sources de Vigie Vaud : celles qu'on utilise, celles qu'on a écartées et celles qu'on n'a pas
-trouvées. Les voies d'accès sont définies dans `CONTEXT.md` et justifiées par l'ADR-0004.
+trouvées. Les voies d'accès sont définies dans `GLOSSARY.md` et justifiées par l'ADR-0004.
 
 Vérification du 13 octobre 2026 : appels `curl` avec un en-tête `Origin`, lecture de
-`Access-Control-Allow-Origin`. Une source qui change se modifie ici.
+`Access-Control-Allow-Origin`. Une source qui change se modifie ici. Permis et Routes remesurés le 9 décembre 2026,
+après la fermeture de l'API REST du MapServer du canton (ADR 0019).
 
 ## Sources retenues
 
 | Domaine | Source | Accès | Remarques |
 |---|---|---|---|
-| Permis | `www.ogc.vd.ch/public/rest/services/OGC/wmsVD/MapServer/537` | Direct | Existant |
+| Permis | `www.ogc.vd.ch/public/services/OGC/wmsVD/MapServer/WMSServer`, couche `vd.demande_permis_construire` | Direct | `GetFeatureInfo` d'un pixel, filtré par `layerDefs`, en `application/vnd.esri.wms_raw_xml` (ADR 0019). L'API REST (`/rest/services/OGC/wmsVD/MapServer/537`) répond 404 depuis le 30 novembre 2026 |
 | Parlement | `api.openparldata.ch/v1/` | Cron | CORS ouvert, mais passé par le cron pour le rattachement, l'archive et l'usage loyal (ADR-0015). CC BY 4.0, « Source: OpenParlData.ch ». Vaud : Grand Conseil (`body_key=VD`), Lausanne (`5586`), Yverdon (`5938`, séances seulement). Ni votes ni débats |
-| Routes | `www.ogc.vd.ch/…/wmsVD/MapServer/596` (en cours), `/595` (à venir) | Direct | Restrictions de circulation DGMR |
+| Conseils communaux | Sites des communes sur i-web, Quicksite (avec le module Conseil de Montreux et Vevey), Webcommunes et COMMUNEapp | Cron | Scrapés à partir de J3 (ADR-0006, ADR-0010) : métadonnées et liens, actes officiels (art. 5 LDA). Une source par commune dans `sources.json`, qui fait foi. Duillier et Juriens séparent leurs préavis et leurs procès-verbaux en deux recherches `coreapi`, lues l'une après l'autre (remesurées le 9 novembre 2026). Vevey : la liste des Séances est sur le site de la Ville (`www.vevey.ch`, Drupal, hors Quicksite), les Séances sur le module Conseil (`conseil.vevey.ch`), dont le `robots.txt` interdit la recherche de documents (séances seulement) ; le recensement du 20 octobre 2026 (branche `research/sites-communaux`) est une mesure datée, non corrigée |
+| Routes | Même WMS, couches `vd.circulation_restriction_actuelle` (en cours) et `vd.circulation_restriction_future` (à venir) | Direct | Restrictions de circulation DGMR. Remplacent les couches REST `596` et `595`, fermées le 30 novembre 2026 (ADR 0019) |
 | Routes (autoroutes) | ASTRA DATEX II, `api.opentransportdata.swiss/TDP/…` | Worker | SOAP, clé, conditions OFROU |
-| Trains | `data.sbb.ch/api/explore/v2.1/catalog/datasets/rail-traffic-information/records` | Direct | Perturbations, filtre Vaud par mots-clés |
-| Trains | `transport.opendata.ch/v1/stationboard` | Direct | Départs et retards par gare, cache court |
+| Trains (Gares) | Répertoire Didok, `data.sbb.ch/api/explore/v2.1/catalog/datasets/dienststellen-gemass-opentransportdataswiss` | Préparé une fois | Données ouvertes des CFF. Lu par `pipeline/gares.py` : points d'arrêt vaudois en service desservis par `TRAIN` ou `RACK_RAILWAY` (258 au 10 décembre 2026), écrits dans `web/static/gares.json` avec le n° OFS de leur commune ; relancé au changement d'horaire |
+| Trains (départs) | `transport.opendata.ch/v1/stationboard` | Direct | CORS ouvert, sans clé ni limite fixe par client (documentation de l'API, 10 décembre 2026), hébergé en Suisse, journal d'accès gardé 30 jours (page Privacy du service). Données d'opentransportdata.swiss : publication permise en citant la source. Une requête par Gare ouverte, puis une par minute tant qu'elle l'est. Le service ne rend que les départs dont l'heure **prévue** est à venir : un train en retard disparaît dès son heure prévue passée (Epesses, 10 décembre 2026, 17 h 12 +2 absent à 17 h 13). On demande donc le tableau depuis une heure plus tôt (`datetime`) et l'heure attendue décide ; `fields[]` réduit la réponse de 670 Ko à 21 Ko à Lausanne. `delay` vaut `null` sans temps réel (TPC, LEB au-delà de l'heure qui vient, CFF pour les départs lointains). Aucun champ ne marque un train supprimé (champs de la réponse relevés le 10 décembre 2026) ; le même soir, un IC 5 que search.ch donnait supprimé manquait au tableau. La fiche dit qu'elle ne signale pas les suppressions |
 | Trains (réseau) | `api.opentransportdata.swiss/la/gtfs-rt`, `/la/siri-sx` | Worker | Clé, 2 à 5 requêtes/min |
 | Météo | `data.geo.admin.ch/ch.meteoschweiz.messwerte-*-10min/…_fr.json` | Direct | GeoJSON EPSG:2056, « Source: MeteoSwiss » |
 | Météo | `api.open-meteo.com/v1/forecast?models=meteoswiss_icon_ch1` | Direct | CC BY 4.0, non commercial |
 | Presse | 24 heures (`24heures.ch/rss.html`), Le Temps (`letemps.ch/suisse/vaud.rss`) | Cron | CORS ouvert, mais passés par le cron pour l'archive de 30 jours |
 | Presse | RTS Vaud (`rts.ch/info/regions/vaud/?format=rss/news`), 20 minutes (`partner-feeds.20min.ch/rss/20minutes/suisse-romande`), Le Courrier (`lecourrier.ch/feed/`) | Cron | Sans CORS |
 | Officiel | vd.ch : communiqués (`/actualites/communiques-de-presse-de-letat-de-vaud/flux.rss`), Grand Conseil (`/gc/flux.rss`) | Cron | Sans CORS |
-| Incidents | Police cantonale (`vd.ch/djes/polcant/flux.rss`) | Cron | Lieu dans le titre, rattachement par commune |
+| Incidents | Police cantonale (`www.vd.ch/djes/polcant/flux.rss`) | Cron | Sans CORS (mesuré le 11 décembre 2026). Lu par `pipeline/incidents.py` à chaque passage du cron : titre, date, lien et communes nommées dans le titre (un communiqué qui pourrait nommer une personne n'est jamais écrit), sur 90 jours, dans `incidents.json` (ADR 0021). Le flux ne donne que ses 30 derniers communiqués (du 2 octobre au 11 décembre 2026 ce jour-là), sans pagination (`?page=1` répond 404) ; 16 sur 30 nommaient une commune. Les avis de disparition reconnus à leur lien ou à leurs tournures ne sont pas écrits ; un avis sans nom écrit autrement peut passer (limite acceptée par la propriétaire). Un communiqué retenu par la règle des noms se reprend par son `guid` (`docs/reprise-incident.md`). Archive publique des titres : `www.vd.ch/djes/polcant/communiques-de-presse?tx_solr[page]=N` (10 par page, 4101 au 11 décembre 2026), lue (pages 1 à 96, novembre 2020 à décembre 2026) pour nourrir les listes de la règle des noms et la mesurer. Pas de sonde à part : l'état de la source est celui de la lecture du flux |
 | Radios | `stream.srg-ssr.ch/srgssr/{la-1ere,couleur3,espace-2,option-musique}/mp3/128` ; `*.ice.infomaniak.ch` (LFM, Rouge FM, One FM, Radio Lac, Radio Chablais) | Direct | HTTPS obligatoire. Éviter les URL SRG `/m/…`, qui redirigent vers du HTTP |
 | Radios (zones) | geo.admin.ch `ch.bakom.versorgungsgebiet-ukw` | Préparé une fois | Libellés possiblement antérieurs aux concessions 2025, à recouper avec l'annexe 1 de l'ORTV (RS 784.401) |
 | Anciennes communes | OFS, répertoire historisé des communes (`agvchapp.bfs.admin.ch/api/communes/mutations`, depuis 1960) | Préparé une fois | OGD. Lu par `pipeline/communes.py` : 101 anciennes communes vaudoises et 7 anciens noms, écrits avec la commune actuelle dans `web/static/communes.json` ; relancé à chaque fusion |
@@ -33,6 +35,12 @@ Vérification du 13 octobre 2026 : appels `curl` avec un en-tête `Origin`, lect
 
 ## Sources écartées
 
+- **Perturbations CFF** (`data.sbb.ch … rail-traffic-information`) : figé depuis le 17 novembre 2026 (dernier
+  enregistrement et `data_processed` ce jour-là, alors que le jeu se dit mis à jour toutes les 5 minutes), textes en
+  anglais seulement. Les Perturbations attendent une source vivante ; SIRI-SX passe par le Worker (phase 2).
+- **Tableau des départs de search.ch** (`search.ch/timetable/api/stationboard.json`) : garde les trains en retard,
+  mais limité à 10 080 tableaux par jour (transport.opendata.ch n'a pas de limite fixe) et conditions d'usage non
+  lues ; transport.opendata.ch, avec sa fenêtre d'une heure, suffit (10 décembre 2026).
 - **FAO Vaud** : payante, sans API.
 - **La Région** : flux figé depuis juillet 2025.
 - **Lausanne Cités** : flux vide.
@@ -42,6 +50,10 @@ Vérification du 13 octobre 2026 : appels `curl` avec un en-tête `Origin`, lect
 - **Bluesky de la police VD** : inactif depuis août 2025.
 - **Alertswiss** : endpoint non officiel.
 - **radio-browser.info** : attribution régionale peu fiable.
+- **API REST du MapServer du canton** (`www.ogc.vd.ch/public/rest/services/OGC/wmsVD/MapServer`) : fermée le
+  30 novembre 2026 (404, `/export` 403), remplacée par le WMS du même service (ADR 0019).
+- **Portail SIG du canton** (`portailsig.map.vd.ch`), dossiers `GeoThemes`, `Hosted` : jeton exigé, aucune couche
+  publique des permis ni des restrictions (9 décembre 2026).
 
 ## Introuvables au 13 octobre 2026
 

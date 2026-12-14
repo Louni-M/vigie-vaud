@@ -1,196 +1,136 @@
 <script lang="ts">
 	/*
-	 * Volet de la couche Conseils, sous l'interrupteur, les badges et l'attribution du registre : la légende, puis une
-	 * carte par conseil couvert, lue dans `conseils/index.json`, et la phrase sur les communes grisées. Un conseil
-	 * communal ouvre la fiche de sa commune, sur l'onglet Conseil ; le Grand Conseil ouvre la sienne.
+	 * La rubrique Conseils communaux : le compte, puis une ligne par commune suivie de la zone affichée, avec ce que
+	 * donne son conseil et sa prochaine Séance, lus dans `conseils/index.json`, et la phrase sur les communes grisées.
+	 * Une ligne ouvre la fiche de sa commune, sur l'onglet Conseil : c'est un lien vers sa page, qu'un clic simple ouvre
+	 * par le registre, Cmd/Ctrl-clic ou le clic du milieu dans un nouvel onglet. Le Grand Conseil a sa propre rubrique.
 	 */
-	import type { Contexte } from '#lib/registre/types.js';
-	import { listerConseils, SOURCES } from '#lib/sources.js';
-	import { MediaQuery } from 'svelte/reactivity';
-	import { TELEPHONE } from '#lib/socle/telephone.js';
-	import { carteConseil, noteAutresCommunes } from './cartes.js';
-	import { FICHE_GRAND_CONSEIL } from './cles.js';
+	import { clicSimple, lienCommune } from '#lib/registre/liens.js';
 	import { conseils } from './donnees.js';
-	import { COULEUR_CONSEILS, coucheConseils } from './index.js';
+	import { phraseCompte } from '#lib/registre/rubriques.js';
+	import type { Cible, Contexte } from '#lib/registre/types.js';
+	import { listerConseils, SOURCES } from '#lib/sources.js';
+	import { lignesConseils, noteAutresCommunes } from './cartes.js';
+	import { COULEUR_CONSEILS, coucheConseils, type ParametresConseils } from './index.js';
 
-	let { ctx }: { ctx: Contexte<undefined> } = $props();
+	let { ctx }: { ctx: Contexte<ParametresConseils> } = $props();
 
 	let lecture = $state(conseils.index());
 
-	/** Les communes dont le conseil n'est pas couvert, grisées tant que le volet est ouvert. */
+	/** La rubrique de la couche qu'ouvre ce volet : sa phrase de compte est celle du sommaire. */
+	const rubrique = coucheConseils.rubriques!.find((r) => r.id === coucheConseils.id)!;
+
+	/** Les communes dont le conseil n'est pas couvert, grisées tant que la rubrique est ouverte. */
 	const couvertes = new Set(
 		listerConseils(SOURCES).flatMap(({ source }) =>
 			Array.isArray(source.couverture?.communes) ? source.couverture.communes : []
 		)
 	);
 	const autres = $derived(ctx.communes.filter((c) => !couvertes.has(c.bfs)).length);
-	/** Sur téléphone, le grisage ne suit pas le volet mais « Voir sur la carte » : la phrase le dit. */
-	const telephone = new MediaQuery(TELEPHONE, false);
+
+	/** Un clic simple ouvre la cible par le registre ; avec une touche ou un autre bouton, le navigateur suit le lien. */
+	function ouvrirAuClic(e: MouseEvent, cible: Cible) {
+		if (!clicSimple(e)) return;
+		e.preventDefault();
+		ctx.ouvrir(cible);
+	}
 </script>
 
-<ul class="legende" style:--c={COULEUR_CONSEILS}>
-	<li><span class="fronton" aria-hidden="true">GC</span> Le Grand Conseil, au Parlement : un clic ouvre sa fiche.</li>
-	<li>
-		<span class="hotel" aria-hidden="true"></span> Les conseils communaux sont dans la fiche de leur commune, onglet
-		Conseil.
-	</li>
-	<li>
-		<span class="pastilles" aria-hidden="true"><span class="seance"></span><span class="objet"></span></span>
-		Une pastille cerclée pour une Séance, pleine pour un Objet.
-	</li>
-</ul>
-
-<section aria-labelledby="conseils-couverts">
-	<h3 id="conseils-couverts">Conseils couverts</h3>
+<section aria-label="Communes suivies">
 	{#await lecture}
 		<p class="note">Lecture des conseils…</p>
 	{:then index}
-		<ul class="conseils" style:--c={COULEUR_CONSEILS}>
-			{#each index.conseils as conseil (conseil.cle)}
-				{@const carte = carteConseil(conseil, ctx.communes)}
+		{@const lignes = lignesConseils(index.conseils, ctx.communes, ctx.zone)}
+		{@const c = phraseCompte(rubrique, lignes.length)}
+		<p class="compte">{#if c.nombre}<strong>{c.nombre}</strong>{/if}{c.texte}</p>
+		<ul class="lignes" style:--c={COULEUR_CONSEILS}>
+			{#each lignes as ligne (ligne.cle)}
 				<li>
-					{#if carte.commune}
-						{@const slug = carte.commune}
-						<button type="button" class="carte" onclick={() => ctx.ouvrir({ commune: slug, onglet: coucheConseils.id })}>
-							{@render contenu(carte)}
-						</button>
-					{:else}
-						<button type="button" class="carte" onclick={() => ctx.ouvrir({ fiche: FICHE_GRAND_CONSEIL })}>
-							{@render contenu(carte)}
-						</button>
-					{/if}
+					<a
+						class="ligne"
+						href={lienCommune(ligne.slug, coucheConseils.id)}
+						onclick={(e) => ouvrirAuClic(e, { commune: ligne.slug, onglet: coucheConseils.id })}
+					>
+						<strong>{ligne.commune}</strong>
+						<span>{ligne.detail}</span>
+					</a>
 				</li>
 			{/each}
 		</ul>
 	{:catch}
-		<p class="erreur">
+		<p class="erreur" role="alert">
 			Les conseils couverts n’ont pas pu être chargés.
 			<button class="bouton secondaire petit" type="button" onclick={() => (lecture = conseils.index())}>
 				Réessayer
 			</button>
 		</p>
 	{/await}
-	<p class="note">{noteAutresCommunes(autres, telephone.current)}</p>
+	<p class="note">{noteAutresCommunes(autres)}</p>
 </section>
 
-{#snippet contenu(carte: ReturnType<typeof carteConseil>)}
-	<strong>{carte.nom}</strong>
-	<span>{carte.donne}{#if carte.recents}{` · ${carte.recents}`}{/if}</span>
-	{#if carte.seance}<span>{carte.seance}</span>{/if}
-{/snippet}
-
 <style>
-	h3 {
-		margin: 4px 0 6px;
-		font-size: 13px;
-	}
 	.note {
 		margin: 8px 0 0;
 		font-size: 12px;
 		line-height: 1.45;
-		color: var(--muted);
+		color: var(--color-muted);
 	}
 	.erreur {
 		margin: 0;
-		color: var(--erreur);
 	}
 	.petit {
 		margin-left: 6px;
 		padding: 6px 10px;
 		font-size: 13px;
 	}
-	.legende {
+	.compte {
+		margin: 10px 0 4px;
+		font-size: 12px;
+		color: var(--color-ink-2);
+	}
+	.compte strong {
+		font-family: var(--font-outlier);
+		font-weight: 500;
+		font-variant-numeric: tabular-nums;
+		color: var(--color-ink);
+	}
+	.lignes {
 		list-style: none;
 		margin: 0;
 		padding: 0;
-		display: grid;
-		gap: 6px;
-		font-size: 13px;
-		line-height: 1.4;
+		border-top: 1px solid var(--color-rule);
 	}
-	.legende li {
+	.ligne {
 		display: flex;
-		gap: 8px;
-		align-items: center;
-	}
-	.fronton {
-		flex: none;
-		display: grid;
-		place-items: center;
-		width: 26px;
-		height: 22px;
-		padding-top: 4px;
-		box-sizing: border-box;
-		background: var(--c);
-		color: #fff;
-		font-size: 10px;
-		font-weight: 700;
-		clip-path: polygon(50% 0, 100% 28%, 100% 100%, 0 100%, 0 28%);
-	}
-	.hotel {
-		flex: none;
-		width: 14px;
-		height: 14px;
-		margin: 0 6px;
-		border-radius: 50%;
-		background: #1f3a5f;
-		border: 2px solid #fff;
-		box-shadow: 0 0 0 1px #1f3a5f;
-		box-sizing: border-box;
-	}
-	.pastilles {
-		flex: none;
-		display: flex;
-		gap: 4px;
-		width: 26px;
-		justify-content: center;
-	}
-	.pastilles span {
-		width: 10px;
-		height: 10px;
-		border-radius: 50%;
-		box-sizing: border-box;
-	}
-	.seance {
-		border: 2px solid var(--c);
-	}
-	.objet {
-		background: var(--c);
-	}
-	.conseils {
-		list-style: none;
-		margin: 0;
-		padding: 0;
-		display: grid;
-		gap: 6px;
-	}
-	.carte {
-		display: grid;
-		gap: 1px;
+		flex-wrap: wrap;
+		align-items: baseline;
+		gap: 0 8px;
 		width: 100%;
 		box-sizing: border-box;
-		padding: 8px 10px;
-		border: 1px solid var(--line);
-		border-radius: 8px;
-		background: var(--surface);
+		padding: 6px 2px;
+		border: 0;
+		border-bottom: 1px solid var(--color-rule);
+		background: none;
 		font: inherit;
 		font-size: 12px;
-		color: var(--muted);
+		color: var(--color-muted);
 		text-align: left;
+		text-decoration: none;
 	}
-	button.carte {
-		cursor: pointer;
+	.ligne strong {
+		font-size: 13px;
+		color: var(--color-ink);
 	}
-	button.carte:hover,
-	button.carte:focus-visible {
-		border-color: var(--c);
+	.ligne:hover strong,
+	.ligne:focus-visible strong {
+		color: var(--c);
 	}
-	.carte strong {
-		font-size: 14px;
-		color: var(--text);
+	.ligne:hover strong {
+		text-decoration: underline;
 	}
 	@media (pointer: coarse) {
-		.petit {
+		.petit,
+		.ligne {
 			min-height: 44px;
 		}
 	}

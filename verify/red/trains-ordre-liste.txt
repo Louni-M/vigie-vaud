@@ -1,0 +1,43 @@
+# made by 100x verify mutate
+# command: cd web && pnpm -s exec vitest run --project serveur src/lib/couches/trains/ordre.test.ts
+# defect: web/src/lib/couches/trains/ordre.ts:20 arithmetic: + becomes -
+# exit: 1
+# digest: e198d9c7a85c2c84
+FAIL  trains-ordre-liste. a planted defect made the check fail at web/src/lib/couches/trains/ordre.ts:20: arithmetic: + becomes - (exit 1)
+RUN  v5.1.2 <project>/web
+
+ ❯ |serveur| src/lib/couches/trains/ordre.test.ts (4 tests | 1 failed) 12ms
+   ❯ ordre de la liste des Gares (4)
+     × met d’abord la Gare la plus proche du centre de la zone 9ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |serveur| src/lib/couches/trains/ordre.test.ts > ordre de la liste des Gares > met d’abord la Gare la plus proche du centre de la zone
+AssertionError: expected [ 'Lausanne', 'Lausanne-Flon', …(2) ] to deeply equal [ 'Lausanne-Flon', …(3) ]
+
+- Expected
++ Received
+
+  [
++   "Lausanne",
+    "Lausanne-Flon",
+    "Lausanne-Chauderon",
+-   "Lausanne",
+    "Prilly-Malley",
+  ]
+
+ ❯ src/lib/couches/trains/ordre.test.ts:17:76
+     15|  it('met d’abord la Gare la plus proche du centre de la zone', () => {
+     16|   // Centre : 6,63 / 46,521, à quelques mètres du Flon.
+     17|   expect(ordonner(PAR_NOM, AUTOUR_DE_FLON, 'proximite').map((g) => g.n…
+       |                                                                            ^
+     18|    'Lausanne-Flon',
+     19|    'Lausanne-Chauderon',
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 3 passed (4)
+   Start at  18:26:54
+   Duration  254ms (transform 49%, import 24%, tests 18%, worker 9%)

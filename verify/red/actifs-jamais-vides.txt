@@ -1,0 +1,206 @@
+# made by 100x verify mutate
+# command: cd web && pnpm -s exec vitest run --project serveur src/lib/couches/permis/donnees.test.ts
+# defect: web/src/lib/couches/permis/donnees.svelte.ts:28 word: 'delivre' becomes 'enquete'
+# exit: 1
+# digest: 2ab32eb4eab637b3
+FAIL  actifs-jamais-vides. a planted defect made the check fail at web/src/lib/couches/permis/donnees.svelte.ts:28: word: 'delivre' becomes 'enquete' (exit 1)
++   "statut": "enquete",
+  }
+
+ ❯ src/lib/couches/permis/donnees.test.ts:35:21
+     33|
+     34|   expect(fiches.map((d) => d.id)).toEqual(ids);
+     35|   expect(fiches[0]).toMatchObject({ statut: 'delivre', commune: 'Pully…
+       |                     ^
+     36|   expect(lots(canton.requetes).sort()).toEqual([300, 300, 50].sort());
+     37|  });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/9]⎯
+
+ FAIL  |serveur| src/lib/couches/permis/donnees.test.ts > fiches > ne redemande pas une fiche déjà chargée, ni un dossier en cours
+AssertionError: expected [ 'NO_CAMAC IN (1)' ] to deeply equal [ 'NO_CAMAC IN (1002)' ]
+
+- Expected
++ Received
+
+  [
+-   "NO_CAMAC IN (1002)",
++   "NO_CAMAC IN (1)",
+  ]
+
+ ❯ src/lib/couches/permis/donnees.test.ts:48:27
+     46|   expect((await donnees.fiches([1, 1000, 1001, 1002])).map((d) => d.id…
+     47|   expect((await donnees.fiche(1001))?.id).toBe(1001);
+     48|   expect(canton.requetes).toEqual(['NO_CAMAC IN (1002)']);
+       |                           ^
+     49|  });
+     50|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/9]⎯
+
+ FAIL  |serveur| src/lib/couches/permis/donnees.test.ts > chiffres d’une commune > compte les dossiers rattachés à la commune, par statut et par année
+AssertionError: expected { enquete: 3, procedure: 2, …(4) } to deeply equal { enquete: 1, procedure: 2, …(4) }
+
+- Expected
++ Received
+
+  {
+    "abandonne": 1,
+    "autre": 0,
+-   "delivre": 2,
+-   "enquete": 1,
++   "delivre": 0,
++   "enquete": 3,
+    "procedure": 2,
+    "realise": 1,
+  }
+
+ ❯ src/lib/couches/permis/donnees.test.ts:159:28
+    157|   const chiffres = await donnees.chiffres(PULLY);
+    158|
+    159|   expect(chiffres.statuts).toEqual({ enquete: 1, procedure: 2, delivre…
+       |                            ^
+    160|   expect(chiffres.parAnnee).toEqual({ '2022': 1, '2023': 1, '2024': 2,…
+    161|  });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/9]⎯
+
+ FAIL  |serveur| src/lib/couches/permis/donnees.test.ts > chiffres d’une commune > liste l’historique hors dossiers en cours, publication la plus récente d’abord
+AssertionError: expected [ 5, 6, 3 ] to deeply equal [ 5, 4, 6, 7, 3 ]
+
+- Expected
++ Received
+
+  [
+    5,
+-   4,
+    6,
+-   7,
+    3,
+  ]
+
+ ❯ src/lib/couches/permis/donnees.test.ts:168:39
+    166|   const { historique } = await donnees.chiffres(PULLY);
+    167|
+    168|   expect(historique.map((p) => p.id)).toEqual([5, 4, 6, 7, 3]);
+       |                                       ^
+    169|  });
+    170| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/9]⎯
+
+ FAIL  |serveur| src/lib/couches/permis/donnees.test.ts > dossiers en cours > convertit les dossiers du canton, rattachés à leur commune, noms de particuliers masqués
+AssertionError: expected [ { id: 102, …(9) } ] to strictly equal [ { id: 101, …(12) }, …(1) ]
+
+- Expected
++ Received
+
+@@ -1,22 +1,7 @@
+  [
+    {
+-     "bfs": 5590,
+-     "commune": "Pully",
+-     "debut": "2026-09-19",
+-     "description": "Construction d’une villa pour le compte de [particulier]",
+-     "fao": "P-2026-0412",
+-     "fin": "2026-10-19",
+-     "id": 101,
+-     "lat": 46.5,
+-     "lon": 6.67,
+-     "nature": "construction",
+-     "slug": "pully",
+-     "statut": "enquete",
+-     "url": "https://www.camac.vd.ch/101",
+-   },
+-   {
+      "bfs": 5606,
+      "commune": "Lutry",
+      "debut": "2023-11-01",
+      "fin": "2023-11-30",
+      "id": 102,
+
+ ❯ src/lib/couches/permis/donnees.test.ts:186:18
+    184|   const actifs = await donnees.chargerActifs();
+    185|
+    186|   expect(actifs).toStrictEqual([
+       |                  ^
+    187|    {
+    188|     id: 101,
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/9]⎯
+
+ FAIL  |serveur| src/lib/couches/permis/donnees.test.ts > dossiers en cours > écarte les procédures commencées il y a plus de 3 ans et les dossiers clos, triés par n°
+AssertionError: expected [ 201, 202 ] to deeply equal [ 202, 205, 206 ]
+
+- Expected
++ Received
+
+  [
++   201,
+    202,
+-   205,
+-   206,
+  ]
+
+ ❯ src/lib/couches/permis/donnees.test.ts:229:60
+    227|   const donnees = creerDonneesPermis({ fetch: canton.fetch, maintenant…
+    228|
+    229|   expect((await donnees.chargerActifs()).map((d) => d.id)).toEqual([20…
+       |                                                            ^
+    230|  });
+    231| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/9]⎯
+
+ FAIL  |serveur| src/lib/couches/permis/donnees.test.ts > état de la source CAMAC > date la dernière consultation réussie
+TestTimeoutError: Test timed out in 5000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+ ❯ src/lib/couches/permis/donnees.test.ts:251:2
+    249|  });
+    250|
+    251|  it('date la dernière consultation réussie', async () => {
+       |  ^
+    252|   let heure = new Date('2026-10-14T10:00:00Z');
+    253|   const donnees = creerDonneesPermis({ fetch: fauxCanton([entite(1)]).…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[7/9]⎯
+
+ FAIL  |serveur| src/lib/couches/permis/donnees.test.ts > état de la source CAMAC > échecs > retente une seule fois, au bout d’environ 5 s, sans signaler d’erreur entre-temps
+Error: Le service du canton n’a rendu aucun dossier en cours.
+ ❯ enCours src/lib/couches/permis/donnees.svelte.ts:200:25
+    198|  const enCours = async () => {
+    199|   const ds = await dossiers({ where: EN_COURS_SQL });
+    200|   if (!ds.length) throw new ErreurApi('Le service du canton n’a rendu …
+       |                         ^
+    201|   return ds;
+    202|  };
+ ❯ charge src/lib/couches/permis/donnees.svelte.ts:166:14
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[8/9]⎯
+
+ FAIL  |serveur| src/lib/couches/permis/donnees.test.ts > état de la source CAMAC > échecs > « Réessayer » recharge les dossiers en cours et lève l’erreur
+AssertionError: expected [] to deeply equal [ 1 ]
+
+- Expected
++ Received
+
+- [
+-   1,
+- ]
++ []
+
+ ❯ src/lib/couches/permis/donnees.test.ts:345:44
+    343|    await vi.advanceTimersByTimeAsync(10);
+    344|
+    345|    expect(donnees.actifs.map((d) => d.id)).toEqual([1]);
+       |                                            ^
+    346|    expect(donnees.source).toMatchObject({ derniere: maintenant(), erre…
+    347|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[9/9]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  9 failed | 11 passed (20)
+   Start at  20:47:56
+   Duration  6.31s (tests 86%, transform 9%, import 4%)

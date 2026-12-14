@@ -1,12 +1,32 @@
 import { createContext, untrack } from 'svelte';
-import { SvelteSet } from 'svelte/reactivity';
-import { afterNavigate, goto } from '$app/navigation';
+import { SvelteMap, SvelteSet } from 'svelte/reactivity';
+import { browser } from '$app/env';
 import { resolve } from '$app/paths';
-import { page } from '$app/state';
 import type { Map as MlMap } from 'maplibre-gl';
 import type { Commune, Centre, Emprise, Zone } from '#lib/types.js';
-import type { Chargeur, Cible, Contexte, CoucheInscrite, Fiche, Lecteur, Lieu, Ouvert } from './types.js';
-import { ecrireUrl, lireUrl, type EtatUrl } from './url.js';
+import type { Chargeur, Cible, Compter, Contexte, CoucheInscrite, Fiche, Lecteur, Lieu, Ouvert, Rubrique } from './types.js';
+import { ecrireUrl, lireUrl, panneauDeLElement, SOMMAIRE, type EtatUrl } from './url.js';
+import { coucheDessinee, toujoursSurLaCarte } from './dessin.js';
+import { rubriqueAVolet } from './rubriques.js';
+import { ongletCourant as ongletMontre, ongletsDeLaFiche } from './onglet.js';
+import {
+	choisirElement,
+	choisirOnglet as sujetDeLOnglet,
+	choisirRubrique,
+	panneauQuiSuit,
+	ouvrirCommune,
+	ongletDeLaRubrique,
+	SUJET_UNIQUE,
+	type Sujet
+} from './sujet.js';
+import {
+	affichageApres,
+	affichageArrivee,
+	affichageDeLAdresse,
+	affichageOuverture,
+	type Affichage,
+	type Ouverture
+} from '#lib/socle/telephone.js';
 import {
 	corrigerChemin,
 	creerNavigations,
@@ -17,14 +37,15 @@ import {
 	type Adresse
 } from './navigation.js';
 import { ficheDuChemin, fichePropre } from './fiches.js';
+import { cadreAutourDe } from './cadrage.js';
 import { cheminFiche } from './liens.js';
 import { titreFiche } from './tete.js';
 import { avisIntrouvable, avisNonCherche } from './avis.js';
 import { ancre, calquesAuDessus } from './recouvrement.js';
-import { zoneDuFil } from '#lib/fil/fil.js';
+import type { Navigateur, OptionsNavigation } from './navigateur.js';
+import { memoPromesse } from '#lib/chargement.js';
 
-/** Volet du fil cantonal, à la place de celui d'une couche. */
-export const FIL = 'fil';
+export { SOMMAIRE };
 
 /** Ce que le registre demande à la carte du socle quand l'adresse change sous lui. */
 export interface VueCarte {
@@ -46,16 +67,32 @@ const ZOOM_ELEMENT = 16;
 
 type NomComposant = keyof CoucheInscrite['composants'];
 
+/** L'état que porte l'adresse, avant d'en retirer les valeurs par défaut : la vue du téléphone y est toujours. */
+type Etat = Omit<EtatUrl, 'affichage'> & { affichage: Affichage };
+
+/** Ce qui est ouvert, comme le décrit `telephone` (« commune:pully », « permis:248845 »). */
+const ouvertureDe = (f: Fiche | null, o: Ouvert | null): Ouverture => ({
+	fiche: !f ? null : 'commune' in f ? `commune:${f.commune}` : `fiche:${f.fiche}`,
+	element: o ? `${o.couche}:${o.element}` : null
+});
+
 /**
- * Le registre des couches à l'exécution : fiche ouverte (commune ou fiche propre), couches activées, paramètres des couches, vue,
- * élément ouvert et volet ouvert. Il est le seul maître de l'adresse : `brancherAdresse` synchronise son état
- * avec la requête (`replace` pour la vue et les réglages, `push` pour l'ouverture d'un élément ou d'une fiche).
- * `communes` donne l'index des communes, connu dès le rendu de la page pré-générée.
+ * Le registre des couches à l'exécution : fiche ouverte (commune ou fiche propre), panneau (le sommaire ou une
+ * rubrique), couche dessinée, paramètres des couches, vue, élément ouvert, vue du téléphone et onglet de la fiche
+ * commune. Il est le seul maître de l'adresse : `brancherAdresse` synchronise son état avec la requête (`replace` pour
+ * la vue, les réglages et l'onglet seul, `push` pour l'ouverture d'un élément ou d'une fiche, d'une rubrique, d'un
+ * onglet qui fait suivre la rubrique, ou d'une vue du téléphone).
+ * `communes` donne l'index des communes, connu dès le rendu de la page pré-générée. `navigateur` est son seul accès
+ * à la navigation, à l'adresse et à l'historique : celui de SvelteKit sur le site (`navigateurSvelteKit`).
  */
-export function creerRegistre(couches: readonly CoucheInscrite[], communes: () => readonly Commune[]) {
+export function creerRegistre(
+	couches: readonly CoucheInscrite[],
+	communes: () => readonly Commune[],
+	navigateur: Navigateur
+) {
+	const { page } = navigateur;
 	const depart = lireUrl(couches, new URLSearchParams());
 
-	let actives = $state<string[]>(depart.actives);
 	let parametres = $state.raw<Record<string, unknown>>(depart.parametres);
 	let vue = $state<Centre | null>(null);
 	/** Dernier centre de la carte, même quand c'est une vue par défaut (canton, commune cadrée). */
@@ -63,22 +100,26 @@ export function creerRegistre(couches: readonly CoucheInscrite[], communes: () =
 	let zone = $state.raw<Zone | null>(null);
 	let ouvert = $state<Ouvert | null>(null);
 	let map = $state.raw<MlMap | null>(null);
-	/** Zone du fil : celle du dernier déplacement fait par la personne (`zoneDuFil`). */
-	let zoneFil = $state.raw<Zone | null>(null);
 	/**
-	 * Volet ouvert sur la carte (bureau) : l'id d'une couche, ou `'fil'` pour le fil cantonal, ouvert à l'arrivée.
-	 * Un seul à la fois ; n'entre pas dans l'adresse.
+	 * Ce que montre le panneau : le sommaire (à l'arrivée), ou une seule rubrique à volet à la fois. Dans l'adresse
+	 * (`volet=routes`), sauf quand c'est celui que donne l'élément ouvert.
 	 */
-	let volet = $state<string | null>(FIL);
+	let panneau = $state<string>(depart.panneau);
 	/**
 	 * Onglet choisi dans la fiche commune (l'id de sa couche) ; `null` : le premier. Il reste quand on change de
-	 * commune, et n'entre pas dans l'adresse.
+	 * commune, et entre dans l'adresse de la fiche commune (`onglet=conseils`), sauf le premier et celui de l'élément
+	 * ouvert.
 	 */
 	let onglet = $state<string | null>(null);
+	/** Premier onglet de la fiche commune, celui qu'on n'écrit pas. */
+	const premierOnglet = couches.find((c) => c.composants.Onglet)?.id ?? null;
 	/** Message près de la recherche : élément introuvable (« Aucun dossier n° … ») ou impossible à localiser. */
 	let avis = $state<string | null>(null);
-	/** Couches activées au moins une fois : leur `Carte` reste montée, pour le fondu à la désactivation. */
-	const montees = new SvelteSet<string>(depart.actives);
+	/**
+	 * Couches dont la `Carte` est montée : dès l'arrivée celles qui dessinent toujours, puis chaque couche dessinée une
+	 * fois, dont la `Carte` reste montée pour le fondu quand une autre la remplace.
+	 */
+	const montees = new SvelteSet<string>(couches.filter(toujoursSurLaCarte).map((c) => c.id));
 
 	/** Slug de la commune dont la fiche est ouverte, lu dans le chemin. */
 	const slug = $derived(page.route.id === ROUTE_COMMUNE ? (page.params.slug ?? null) : null);
@@ -91,50 +132,150 @@ export function creerRegistre(couches: readonly CoucheInscrite[], communes: () =
 		slug !== null ? { commune: slug } : propre ? { fiche: propre.fiche.id } : null
 	);
 	const commune = $derived(slug === null ? null : (communes().find((c) => c.slug === slug) ?? null));
+	/** L'onglet montré dans la fiche commune ouverte (l'id de sa couche) ; `null` sans fiche commune. */
+	const ongletCourant = $derived(
+		slug === null ? null : (ongletMontre(ongletsDeLaFiche(couches, null), onglet, ouvert)?.id ?? null)
+	);
+	/** La couche que la carte dessine, en plus de celles qui le sont toujours (`coucheDessinee`). */
+	const dessinee = $derived(coucheDessinee(couches, { panneau, ongletCommune: ongletCourant }));
 
-	const etat = (): EtatUrl => ({ actives, vue, ouvert, parametres });
-	const requete = $derived(ecrireUrl(couches, etat()));
+	/** Le téléphone, branché par `brancherAdresse` : sur bureau, sa vue n'entre pas dans l'adresse. */
+	let telephone: () => boolean = () => false;
+	/**
+	 * Vue plein écran du téléphone. Elle suit l'adresse (`affichage=carte`), et sinon celle de l'arrivée : la fiche
+	 * quand une fiche est ouverte, la carte quand un élément ou une vue de la carte l'est, le panneau sinon.
+	 */
+	let affichage = $state<Affichage>(untrack(() => affichageArrivee(ouvertureDe(fiche, null), false)));
+	/** La dernière vue autre que la fiche : celle où ramène la fermeture d'une fiche. */
+	let origine: Affichage = 'panneau';
+
+	/**
+	 * L'adresse de l'état, pour la fiche `f` du chemin, avec `changes` : la vue du téléphone et l'onglet n'y sont
+	 * que s'ils diffèrent de ceux que donnerait la lecture de l'adresse entière, vue de la carte comprise.
+	 */
+	function adresse(f: Fiche | null, changes: Partial<Etat> = {}): EtatUrl {
+		const e: Etat = { vue, ouvert, parametres, panneau, affichage, onglet, ...changes };
+		const vueDeLAdresse = affichageArrivee(ouvertureDe(f, e.ouvert), e.vue !== null);
+		return {
+			...e,
+			affichage: telephone() && e.affichage !== vueDeLAdresse ? e.affichage : null,
+			onglet:
+				f && 'commune' in f && e.onglet !== premierOnglet && e.ouvert?.couche !== e.onglet ? e.onglet : null
+		};
+	}
+	const requete = $derived(ecrireUrl(couches, adresse(fiche)));
+
+	/**
+	 * Vue du téléphone quand la personne ouvre ou ferme une fiche, ou ouvre un élément (`affichageApres`) ; sur bureau,
+	 * celle de l'arrivée sur le nouveau chemin.
+	 */
+	function vueApres(f: Fiche | null, o: Ouvert | null): Affichage {
+		const apres = ouvertureDe(f, o);
+		return telephone()
+			? affichageApres(affichage, ouvertureDe(fiche, ouvert), apres, origine)
+			: affichageArrivee(apres, false);
+	}
 	/** Titre du document quand une fiche est ouverte ; il suit l'élément ouvert. */
 	const nomFiche = $derived(commune?.nom ?? propre?.fiche.nom ?? null);
 	const titre = $derived(nomFiche === null ? null : titreFiche(nomFiche, ouvert, couches));
 
+	/**
+	 * Le panneau d'une adresse, accordé au sujet de sa fiche : une adresse écrite avant la règle du sujet unique, ou
+	 * composée à la main (`?d=…&volet=incidents`, `?volet=routes&onglet=conseils`, `/grand-conseil?volet=routes`),
+	 * ouvre la rubrique de l'élément, sinon de l'onglet, et le sommaire sous une fiche propre.
+	 */
+	function accorder(e: EtatUrl): string {
+		if (!SUJET_UNIQUE || !fiche) return e.panneau;
+		if (!('commune' in fiche)) return rubriqueAVolet(couches, e.panneau) ? SOMMAIRE : e.panneau;
+		const couche = e.ouvert?.couche ?? e.onglet;
+		return couche ? panneauQuiSuit(couches, e.panneau, couche) : e.panneau;
+	}
+
 	function appliquer(e: EtatUrl) {
-		actives = e.actives;
-		for (const id of e.actives) montees.add(id);
 		parametres = e.parametres;
 		ouvert = e.ouvert;
+		// Un élément fermé par `fermer` garde le panneau, la vue et l'onglet qu'on avait : l'entrée où l'on revient
+		// ne les connaît pas.
+		const g = garde;
+		garde = null;
+		panneau = g ? g.panneau : accorder(e);
+		affichage = g ? g.affichage : affichageDeLAdresse(e.affichage, ouvertureDe(fiche, e.ouvert), e.vue !== null);
+		// Sur la carte seule ou une fiche propre, l'onglet de la fiche commune reste celui d'avant. Une adresse qui ne
+		// nomme pas l'onglet, sans élément, ouvre celui de la rubrique du panneau : l'écran ne montre qu'un sujet.
+		if (fiche && 'commune' in fiche)
+			onglet = g
+				? g.onglet
+				: (e.onglet ?? (SUJET_UNIQUE && !e.ouvert ? ongletDeLaRubrique(couches, panneau) : null));
 	}
 
 	/* ---- Composants, importés une seule fois chacun, à la demande ---- */
 
-	const charges = new Map<string, ReturnType<Chargeur<unknown>>>();
+	const charges = memoPromesse<string>();
 	/** L'`Apercu` reçoit aussi `voir` : celui qui le rend lui donne ce type. */
 	function composant(c: CoucheInscrite, nom: NomComposant) {
 		const chargeur = c.composants[nom] as Chargeur<unknown> | undefined;
 		if (!chargeur) return null;
-		const cle = `${c.id}:${nom}`;
-		let p = charges.get(cle);
-		if (!p) {
-			p = chargeur();
-			p.catch(() => charges.delete(cle));
-			charges.set(cle, p);
-		}
-		return p;
+		return charges(`${c.id}:${nom}`, chargeur);
 	}
+
+	/**
+	 * La fonction de compte d'une rubrique, importée une seule fois ; réimportée si l'import a échoué. Hors du navigateur
+	 * (pré-génération des pages), elle n'est jamais lancée : le compte lirait une source pendant la construction du
+	 * site, et la page pré-générée garde l'attente du nombre.
+	 */
+	const compteurs = memoPromesse<string>();
+	const compteur = (r: Rubrique): Promise<Compter> =>
+		browser ? compteurs(r.id, () => r.compteur()) : new Promise<Compter>(() => {});
 
 	/* ---- Actions ---- */
 
-	/** La prochaine écriture de l'adresse crée une entrée d'historique au lieu de remplacer la courante. */
-	let nouvelleEntree = false;
+	/**
+	 * La prochaine écriture de l'adresse crée une entrée d'historique, avec cet état, au lieu de remplacer la courante :
+	 * `element` pour un élément ouvert (`fermeture`), `pardessus()` pour une rubrique ou une vue du téléphone.
+	 */
+	let nouvelleEntree: App.PageState | null = null;
+	/**
+	 * Un élément ouvert depuis le panneau du téléphone a déjà mené à la carte : l'adresse attend qu'il soit
+	 * localisé, pour n'écrire qu'une entrée d'historique.
+	 */
+	let retenue = $state(false);
+	/** Panneau, vue et onglet au moment où `fermer` remonte l'historique : ils l'emportent sur ceux de l'entrée où l'on revient. */
+	let garde: { panneau: string; affichage: Affichage; onglet: string | null } | null = null;
 
-	function activer(id: string, oui: boolean) {
-		const c = couches.find((c) => c.id === id);
-		if (!c || c.permanente) return;
-		if (oui) montees.add(id);
-		const suivantes = new Set(actives);
-		if (oui) suivantes.add(id);
-		else suivantes.delete(id);
-		actives = couches.filter((c) => suivantes.has(c.id)).map((c) => c.id);
+	/**
+	 * L'état d'une entrée poussée par-dessus la courante (rubrique, vue du téléphone) : un élément que l'application a
+	 * ouvert reste refermable par le retour arrière, d'une entrée de plus.
+	 */
+	const pardessus = (): App.PageState => {
+		const el = page.state.element;
+		return el ? { element: { ...el, pas: (el.pas ?? 1) + 1 } } : {};
+	};
+
+	/**
+	 * Recherche plein écran du téléphone, ouverte dans sa propre entrée d'historique, à la même adresse : le précédent
+	 * la referme sans rien fermer d'autre ni quitter la page. Elle se referme à tout changement d'entrée (`popstate`)
+	 * plutôt qu'au changement de `page.state` : la carte qui finit un déplacement réécrit l'adresse, et SvelteKit
+	 * abandonne alors la mise à jour de la page. Le suivant ne la rouvre pas.
+	 */
+	let recherche = $state(false);
+
+	function ouvrirRecherche() {
+		if (recherche) return;
+		recherche = true;
+		const { pathname, search } = navigateur.emplacement;
+		navigateur.goto(`${pathname}${search}`, { shallow: true, state: pardessus() });
+	}
+
+	/** Retire l'entrée de la Recherche : elle se referme au retour, une fois l'entrée retirée. */
+	function fermerRecherche() {
+		if (recherche) navigateur.reculer(1);
+	}
+
+	/** Change la vue du téléphone, dans une nouvelle entrée d'historique. */
+	function montrer(a: Affichage) {
+		if (a === affichage) return;
+		affichage = a;
+		nouvelleEntree = pardessus();
 	}
 
 	function regler(id: string, partiel: object) {
@@ -146,13 +287,13 @@ export function creerRegistre(couches: readonly CoucheInscrite[], communes: () =
 
 	/**
 	 * La carte montre une fiche : la commune entière, cadrée sur sa partie terrestre (`cadre`) et non sur son
-	 * emprise lac compris, ou la position d'une fiche propre, au zoom d'un élément. Ces vues n'entrent pas dans
-	 * l'adresse.
+	 * emprise lac compris, son hôtel de ville au centre de la vue ; ou la position d'une fiche propre, au zoom d'un
+	 * élément. Ces vues n'entrent pas dans l'adresse.
 	 */
 	function cadrerFiche(f: Fiche, anime: boolean) {
 		if ('commune' in f) {
 			const c = communes().find((c) => c.slug === f.commune);
-			if (c) carteSocle()?.cadrer(c.cadre, anime, true);
+			if (c) carteSocle()?.cadrer(cadreAutourDe(c.cadre, c.hotel), anime, true);
 			return;
 		}
 		const position = fichePropre(couches, f.fiche)?.fiche.position;
@@ -160,8 +301,8 @@ export function creerRegistre(couches: readonly CoucheInscrite[], communes: () =
 	}
 
 	/** Change de page ; tant que la navigation n'a pas abouti, l'état n'écrit pas l'adresse (`creerNavigations`). */
-	const navigations = creerNavigations(goto);
-	const naviguer = (url: string, options: Parameters<typeof goto>[1]) => void navigations.naviguer(url, options);
+	const navigations = creerNavigations(navigateur.goto);
+	const naviguer = (url: string, options: OptionsNavigation) => void navigations.naviguer(url, options);
 
 	/**
 	 * Ouvrir une fiche, commune ou propre, crée une entrée d'historique. La nouvelle adresse garde les couches et
@@ -169,15 +310,26 @@ export function creerRegistre(couches: readonly CoucheInscrite[], communes: () =
 	 */
 	function ouvrirFiche(f: Fiche) {
 		if (memeFiche(f, fiche)) return cadrerFiche(f, true);
-		const q = ecrireUrl(couches, { ...etat(), vue: null, ouvert: null });
+		// La vue du téléphone change tout de suite ; l'adresse de la page qu'on quitte n'est plus écrite.
+		const a = vueApres(f, null);
+		const q = ecrireUrl(couches, adresse(f, { vue: null, ouvert: null, affichage: a }));
 		naviguer(`${cheminFiche(couches, f)}${q}`, { reset: false });
+		affichage = a;
 	}
 
-	/** Fermer la fiche, commune ou propre, ramène à « / », sans bouger la carte. */
+	/**
+	 * Fermer la fiche, commune ou propre, ramène à « / », sans bouger la carte ; `canton` : la carte revient au canton
+	 * (une rubrique choisie à gauche remplace une fiche propre).
+	 */
 	function fermerFiche() {
+		fermerLaFiche(false);
+	}
+	function fermerLaFiche(canton: boolean) {
 		if (fiche === null) return;
-		const q = ecrireUrl(couches, { ...etat(), vue: vue ?? centre, ouvert: null });
+		const a = vueApres(null, null);
+		const q = ecrireUrl(couches, adresse(null, { vue: canton ? null : (vue ?? centre), ouvert: null, affichage: a }));
 		naviguer(`${resolve('/(carte)')}${q}`, { reset: false });
+		affichage = a;
 	}
 
 	/* ---- Élément ouvert : toujours dans l'une de ses fiches ---- */
@@ -226,22 +378,45 @@ export function creerRegistre(couches: readonly CoucheInscrite[], communes: () =
 	 * une entrée d'historique : le retour du navigateur ramène à la fiche précédente. Passer d'un élément à un autre
 	 * dans la même fiche remplace l'entrée.
 	 */
-	async function ouvrirElement(cible: Ouvert & { position?: [number, number] }) {
+	async function ouvrirElement(cible: Ouvert & { position?: [number, number] }, rubrique: boolean) {
 		const o: Ouvert = { couche: cible.couche, element: cible.element };
 		avis = null;
+		/**
+		 * Le panneau passe à la rubrique de l'élément, avec lui : une fois trouvé, dans l'entrée qu'il écrit. Hors de la
+		 * recherche, une rubrique d'une autre couche ouverte à gauche suit l'élément ouvert dans une fiche commune
+		 * (`choisirElement`) : l'écran ne montre qu'un sujet.
+		 */
+		const suivreRubrique = (dans: Fiche | null) => {
+			if (rubrique) panneau = panneauDeLElement(couches, o);
+			else if (dans && 'commune' in dans) panneau = choisirElement(couches, { panneau, onglet, ouvert }, o).panneau;
+		};
 		if (cible.position) carteSocle()?.voler(cible.position[0], cible.position[1], ZOOM_ELEMENT);
-		if (memeElement(ouvert, o)) return;
+		// Téléphone : depuis le panneau, la carte tout de suite, pour l'aperçu.
+		const quitte = telephone() && affichageOuverture(affichage) !== affichage;
+		if (memeElement(ouvert, o)) {
+			suivreRubrique(fiche);
+			if (quitte) montrer(affichageOuverture(affichage));
+			return;
+		}
 		demande = o;
+		// L'adresse attend l'élément, pour n'écrire qu'une entrée.
+		if (quitte) {
+			affichage = affichageOuverture(affichage);
+			retenue = true;
+		}
 		const lieu = await localiser(o);
 		if (demande !== o) return;
 		demande = null;
+		retenue = false;
 		if (lieu === 'echec') return void (avis = avisNonCherche(couches, o));
 		const k = corrigerChemin(fiche, lieu);
 		if (k === 'retirer') return introuvable(o);
+		suivreRubrique(k ?? fiche);
 		if (!cible.position) montrerElement(lieu!, k ?? fiche!, false);
 		if (k === null) {
-			// Même fiche : l'adresse suit l'état (entrée poussée si rien n'était ouvert).
-			nouvelleEntree = ouvert === null;
+			// Même fiche : l'adresse suit l'état (entrée poussée si rien n'était ouvert, ou si l'on a quitté le panneau du
+			// téléphone, que le retour arrière doit retrouver).
+			nouvelleEntree = ouvert === null ? { element: { depuis: fiche } } : quitte ? pardessus() : null;
 			ouvert = o;
 			return;
 		}
@@ -250,7 +425,7 @@ export function creerRegistre(couches: readonly CoucheInscrite[], communes: () =
 		const depuis = fiche;
 		const chemin = cheminFiche(couches, k);
 		suivi = { fiche: k, ouvert: o };
-		const q = ecrireUrl(couches, { ...etat(), vue: null, ouvert: o });
+		const q = ecrireUrl(couches, adresse(k, { vue: null, ouvert: o, affichage: vueApres(k, o) }));
 		naviguer(`${chemin}${q}`, {
 			reset: false,
 			state: { element: { depuis } }
@@ -279,34 +454,94 @@ export function creerRegistre(couches: readonly CoucheInscrite[], communes: () =
 		if (k === null) return;
 		const chemin = cheminFiche(couches, k);
 		suivi = { fiche: k, ouvert: o };
-		naviguer(`${chemin}${ecrireUrl(couches, etat())}`, {
+		// Sur téléphone, `/?d=…` mené à la fiche du dossier reste sur la carte, avec son aperçu.
+		const a = vueApres(k, o);
+		naviguer(`${chemin}${ecrireUrl(couches, adresse(k, { affichage: a }))}`, {
 			replace: true,
 			reset: false,
 			state: page.state
 		});
+		affichage = a;
 	}
 
-	function ouvrir(cible: Cible) {
+	/**
+	 * `rubrique` : l'élément ouvert vient de la recherche, et le panneau passe à sa rubrique (le sommaire si elle n'a
+	 * pas de volet) une fois l'élément trouvé, dans l'entrée d'historique qu'il écrit ; introuvable, rien ne change.
+	 */
+	function ouvrir(cible: Cible, { rubrique = false }: { rubrique?: boolean } = {}) {
 		if ('commune' in cible) {
-			if (cible.onglet) onglet = cible.onglet;
+			// Sans onglet demandé, la fiche s'ouvre sur le sujet de la rubrique ouverte : on regardait celui-là ; un onglet
+			// demandé fait suivre la rubrique (`ouvrirCommune`). L'élément ouvert, lui, se ferme avec l'ancienne adresse.
+			const s = ouvrirCommune(couches, { panneau, onglet, ouvert }, cible.onglet);
+			panneau = s.panneau;
+			onglet = s.onglet;
 			return ouvrirFiche({ commune: cible.commune });
 		}
-		if ('fiche' in cible) return ouvrirFiche({ fiche: cible.fiche });
-		ouvrirElement(cible);
+		if ('fiche' in cible) {
+			// Une fiche propre est un sujet à elle seule (sa rubrique est marquée au sommaire) : une rubrique à volet
+			// d'une autre couche ouverte à gauche laisse la place au sommaire, dans la même entrée.
+			if (SUJET_UNIQUE && rubriqueAVolet(couches, panneau)) panneau = SOMMAIRE;
+			return ouvrirFiche({ fiche: cible.fiche });
+		}
+		ouvrirElement(cible, rubrique);
 	}
 
 	/**
 	 * Fermer l'élément ramène à l'onglet de sa couche, sans bouger la carte : retour en arrière si l'application a
-	 * poussé l'entrée depuis la même fiche, sinon l'adresse est remplacée par le chemin de la fiche.
+	 * poussé l'entrée depuis la même fiche (d'autant d'entrées qu'on en a poussé par-dessus, en gardant le panneau, la
+	 * vue et l'onglet), sinon l'adresse est remplacée par le chemin de la fiche.
 	 */
 	function fermer() {
 		if (!ouvert) return;
-		if (fermeture(page.state, fiche) === 'retour') history.back();
-		else ouvert = null;
+		if (fermeture(page.state, fiche) === 'retour') {
+			garde = { panneau, affichage, onglet };
+			navigateur.reculer(page.state.element?.pas ?? 1);
+		} else ouvert = null;
 	}
 
-	/** Contexte passé aux composants d'une couche ; ses valeurs suivent l'état du registre. */
-	function contexte(c: CoucheInscrite): Contexte {
+	/**
+	 * Choisit un onglet de la fiche commune ; `fermerElement` : il ferme aussi l'élément ouvert, sur cet onglet. Une
+	 * rubrique d'une autre couche ouverte dans le panneau suit (`panneauQuiSuit`), dans la même entrée d'historique que
+	 * l'onglet. `parcours` : on passe d'un onglet à l'autre (flèches du clavier) ; la rubrique suit dans l'entrée
+	 * courante, sauf quand un élément se ferme, que le précédent doit pouvoir rouvrir.
+	 */
+	function choisirOnglet(id: string, fermerElement: boolean, parcours = false) {
+		const s = sujetDeLOnglet(couches, { panneau, onglet, ouvert }, id);
+		// La rubrique de gauche change, ou l'onglet ferme l'élément d'une autre couche (le sommaire à gauche) : une entrée
+		// d'historique, comme une rubrique choisie à gauche ; la carte quitte le zoom de l'élément pour cadrer la commune.
+		const autre = fermerElement && ouvert !== null && ouvert.couche !== id;
+		if (s.panneau !== panneau || autre)
+			return passerAuSujet({ ...s, ouvert: fermerElement ? null : s.ouvert }, parcours);
+		onglet = id;
+		if (fermerElement) fermer();
+	}
+
+	/**
+	 * Un sujet choisi (rubrique à gauche, onglet à droite) qui change le panneau, dans une nouvelle entrée d'historique.
+	 * L'élément qu'il ferme reste dans l'entrée d'avant, que le précédent rouvre ; la carte quitte le zoom de l'élément
+	 * pour cadrer la commune, et le suivant fait de même (`sujet`).
+	 */
+	function passerAuSujet(s: Sujet, parcours = false) {
+		const ferme = s.ouvert === null ? ouvert : null;
+		panneau = s.panneau;
+		onglet = s.onglet;
+		ouvert = s.ouvert;
+		if (ferme === null) return void (nouvelleEntree = parcours ? null : pardessus());
+		// L'entrée poussée ne porte ni l'élément fermé ni le zoom de l'élément.
+		vue = null;
+		nouvelleEntree = { sujet: { ferme } };
+		if (fiche) cadrerFiche(fiche, true);
+	}
+
+	/**
+	 * Contexte passé aux composants d'une couche ; ses valeurs suivent l'état du registre. `listee` : la couche est
+	 * listée tant que vit le composant, quel que soit le panneau demandé (la feuille d'une rubrique sur bureau garde sa
+	 * liste pendant qu'elle sort, ou qu'elle attend la suivante).
+	 */
+	/** Réclamations des couches (`Contexte.reclamer`), par couche. */
+	const reclamations = new SvelteMap<string, (point: [number, number]) => boolean>();
+
+	function contexte(c: CoucheInscrite, { listee = false }: { listee?: boolean } = {}): Contexte {
 		return {
 			get map() {
 				if (!map) throw new Error('Carte pas encore prête');
@@ -320,8 +555,11 @@ export function creerRegistre(couches: readonly CoucheInscrite[], communes: () =
 				return parametres[c.id];
 			},
 			regler: (partiel) => regler(c.id, partiel as object),
-			get active() {
-				return actives.includes(c.id);
+			get dessinee() {
+				return c.permanente || c.id === dessinee;
+			},
+			get listee() {
+				return listee || rubriqueAVolet(couches, panneau)?.couche === c;
 			},
 			get ouvert() {
 				return ouvert;
@@ -340,6 +578,23 @@ export function creerRegistre(couches: readonly CoucheInscrite[], communes: () =
 				const calques = calquesAuDessus(map.getStyle().layers.map((l) => l.id), ancre(c.id));
 				return calques.length > 0 && map.queryRenderedFeatures(point, { layers: calques }).length > 0;
 			},
+			reclamer(test) {
+				if (test) reclamations.set(c.id, test);
+				else reclamations.delete(c.id);
+			},
+			get estompee() {
+				const d = dessinee;
+				return !!d && d !== c.id && reclamations.has(d);
+			},
+			get sujet() {
+				const d = dessinee;
+				return d && d !== c.id && reclamations.has(d) ? d : null;
+			},
+			cede(point) {
+				const d = dessinee;
+				if (!d || d === c.id) return false;
+				return reclamations.get(d)?.(point) ?? false;
+			},
 			ouvrir,
 			fermer
 		};
@@ -354,28 +609,9 @@ export function creerRegistre(couches: readonly CoucheInscrite[], communes: () =
 		map = m;
 	}
 
-	/** Jusqu'à cet instant (ms), les déplacements comptent comme faits par la personne : elle a cherché un lieu. */
-	let vouluJusqua = 0;
-	/** Délai laissé à la carte pour aller vers le lieu cherché (ouverture de la fiche, puis cadrage). */
-	const DELAI_VOULU = 3_000;
-
-	/**
-	 * La personne a choisi un lieu dans la recherche (commune, adresse) : les déplacements qui suivent, même lancés
-	 * par le registre ou le socle, sont les siens, et déplacent la zone du fil.
-	 */
-	function deplacementVoulu() {
-		vouluJusqua = Date.now() + DELAI_VOULU;
-	}
-
-	/**
-	 * Fin d'un déplacement de la carte ; la vue du canton par défaut n'entre pas dans l'adresse. `parLaPersonne` :
-	 * elle a glissé ou zoomé ; la zone du fil ne suit que ses déplacements.
-	 */
-	function deplacement(z: Zone, c: Centre, parDefaut: boolean, parLaPersonne = false) {
-		// Tous les déplacements de ce délai comptent : la colonne de la fiche s'ouvre, puis la commune est cadrée.
-		const voulu = Date.now() < vouluJusqua;
+	/** Fin d'un déplacement de la carte ; la vue du canton par défaut n'entre pas dans l'adresse. */
+	function deplacement(z: Zone, c: Centre, parDefaut: boolean) {
 		zone = z;
-		zoneFil = zoneDuFil(zoneFil, z, parLaPersonne || voulu);
 		centre = c;
 		vue = parDefaut ? null : c;
 	}
@@ -386,8 +622,9 @@ export function creerRegistre(couches: readonly CoucheInscrite[], communes: () =
 	 * Synchronise l'état et l'adresse, dans les deux sens. À appeler pendant l'initialisation de la coquille.
 	 * Les pages sont pré-générées sans paramètres : l'adresse de départ est lue après le premier rendu.
 	 */
-	function brancherAdresse(carte: () => VueCarte | undefined) {
+	function brancherAdresse(carte: () => VueCarte | undefined, estTelephone: () => boolean) {
 		carteSocle = carte;
+		telephone = estTelephone;
 		/** Chemin et requête déjà reflétés par l'état ; `null` tant que l'adresse de départ n'a pas été lue. */
 		let synchro: string | null = null;
 		/**
@@ -396,37 +633,84 @@ export function creerRegistre(couches: readonly CoucheInscrite[], communes: () =
 		 */
 		function suivre(params: Lecteur, initial: boolean) {
 			const e = lireUrl(couches, params);
+			const avant = suivi;
 			const m = mouvement(suivi, { fiche, vue: e.vue, ouvert: e.ouvert }, initial);
 			const nouveau = e.ouvert !== null && !memeElement(suivi.ouvert, e.ouvert);
 			suivi = { fiche, ouvert: e.ouvert };
+			// L'adresse l'emporte sur la vue choisie en attendant un élément.
+			retenue = false;
 			appliquer(e);
 			// Une carte qui ne bouge pas garde sa vue : l'adresse sera réécrite avec elle.
 			if (m !== null || initial) vue = e.vue;
 			if (m === 'canton') carteSocle()?.vueCanton();
 			else if (m && typeof m === 'object' && 'aller' in m) carteSocle()?.aller(m.aller, !initial);
 			else if (m && typeof m === 'object') cadrerFiche(m.cadrer, !initial);
+			// Le suivant vers un sujet choisi depuis l'élément qu'il avait fermé : la fiche est cadrée, comme à l'aller,
+			// et l'adresse ne garde pas le zoom de l'élément, même si l'on va plus loin avant la fin du vol.
+			else if (m === null && !e.ouvert && fiche && memeElement(avant.ouvert, page.state.sujet?.ferme ?? null)) {
+				vue = null;
+				cadrerFiche(fiche, !initial);
+			}
 			if (nouveau) corriger(e.ouvert!, m === 'element', initial);
 		}
 
-		afterNavigate(() => {
-			if (synchro !== null) return;
-			synchro = location.pathname + location.search;
-			suivre(new URLSearchParams(location.search), true);
+		// La vue d'où l'on ouvre une fiche est celle où ramène sa fermeture.
+		$effect(() => {
+			const a = affichage;
+			if (a !== 'fiche') origine = a;
 		});
 
-		// État → adresse. Les déplacements et les réglages remplacent l'entrée courante.
+		// Une couche dessinée une fois garde sa `Carte` montée, pour le fondu quand une autre la remplace.
+		$effect(() => {
+			const d = dessinee;
+			if (d) untrack(() => montees.add(d));
+		});
+
+		// Précédent ou suivant : la Recherche plein écran est refermée (son entrée n'est plus la courante).
+		$effect(() => navigateur.surParcours(() => (recherche = false)));
+
+		navigateur.apresNavigation(() => {
+			if (synchro !== null) return;
+			const { pathname, search } = navigateur.emplacement;
+			synchro = pathname + search;
+			suivre(new URLSearchParams(search), true);
+			// L'état lu peut différer de l'adresse (une adresse à deux sujets, accordée) : l'écriture la réécrit.
+			ecrites++;
+		});
+
+		/**
+		 * Une écriture de l'adresse n'a pas encore abouti (`goto` résout l'adresse avant de l'écrire) : la suivante
+		 * l'attend, puis `ecrites` relance l'effet avec l'état le plus récent.
+		 */
+		let enVol = false;
+		let ecrites = $state(0);
+
+		// État → adresse. Les déplacements, les réglages et l'onglet remplacent l'entrée courante ; l'ouverture d'un
+		// élément, d'un volet ou d'une vue du téléphone en pousse une.
 		$effect(() => {
 			const q = requete;
+			void ecrites;
+			if (retenue) return;
 			untrack(() => {
+				if (enVol) return;
 				const push = nouvelleEntree;
-				nouvelleEntree = false;
-				if (synchro === null || navigations.enCours || q === location.search) return;
-				synchro = location.pathname + q;
+				nouvelleEntree = null;
+				const { pathname, search } = navigateur.emplacement;
+				if (synchro === null || navigations.enCours || q === search) return;
+				// L'adresse a changé sous le registre (précédent, suivant) sans avoir encore été relue : l'adresse →
+				// état la suit d'abord. Sans cela, le changement de chemin, dont dépend `requete`, réécrirait l'état
+				// d'avant (l'élément qu'on vient de quitter) par-dessus l'adresse où l'on revient.
+				if (pathname + search !== synchro) return;
+				synchro = pathname + q;
 				suivi = { fiche, ouvert };
-				goto(`${location.pathname}${q}`, {
+				enVol = true;
+				navigateur.goto(`${pathname}${q}`, {
 					shallow: true,
 					replace: !push,
-					state: push ? { element: { depuis: fiche } } : page.state
+					state: push ?? page.state
+				}).finally(() => {
+					enVol = false;
+					ecrites++;
 				});
 			});
 		});
@@ -445,15 +729,8 @@ export function creerRegistre(couches: readonly CoucheInscrite[], communes: () =
 
 	return {
 		couches,
-		get actives() {
-			return actives;
-		},
 		get zone() {
 			return zone;
-		},
-		/** Zone du fil, distincte de celle de la carte : les vols lancés par le registre ne la changent pas. */
-		get zoneFil() {
-			return zoneFil;
 		},
 		get map() {
 			return map;
@@ -473,6 +750,18 @@ export function creerRegistre(couches: readonly CoucheInscrite[], communes: () =
 		get propre() {
 			return propre;
 		},
+		/** Adresse de la fiche ouverte sans l'élément ouvert, sur l'onglet de sa couche (fil d'Ariane) ; `null` sans fiche. */
+		get adresseSansElement() {
+			return fiche && `${cheminFiche(couches, fiche)}${ecrireUrl(couches, adresse(fiche, { ouvert: null }))}`;
+		},
+		/**
+		 * Adresse de la page courante avec ce panneau ouvert (le sommaire ou une rubrique), sans l'élément ouvert : celle
+		 * d'une ligne du sommaire et du lien de retour, que Cmd/Ctrl-clic ouvre dans un nouvel onglet.
+		 */
+		adressePanneau(id: string) {
+			const chemin = fiche ? cheminFiche(couches, fiche) : resolve('/(carte)');
+			return `${chemin}${ecrireUrl(couches, adresse(fiche, { panneau: id, ouvert: null }))}`;
+		},
 		/** Titre du document quand une fiche est ouverte (`null` sinon). */
 		get titre() {
 			return titre;
@@ -482,31 +771,68 @@ export function creerRegistre(couches: readonly CoucheInscrite[], communes: () =
 			return avis;
 		},
 		oublierAvis: () => (avis = null),
-		get volet() {
-			return volet;
+		/** Le sommaire (`SOMMAIRE`) ou la rubrique ouverte ; en changer crée une entrée d'historique. */
+		get panneau() {
+			return panneau;
 		},
-		set volet(id: string | null) {
-			volet = id;
+		/**
+		 * Une rubrique choisie avec une fiche commune ouverte fait passer la fiche sur l'onglet de sa couche, et ferme
+		 * l'élément d'une autre couche (`choisirRubrique`) : la carte dessine ce que le visiteur vient de choisir. Le
+		 * précédent du navigateur rouvre l'élément.
+		 */
+		set panneau(id: string) {
+			if (id === panneau) return;
+			// Une fiche propre (le Grand Conseil) ne montre pas d'autre sujet : une rubrique à volet la ferme, et la
+			// carte revient au canton, dans une entrée que le précédent défait.
+			if (propre && rubriqueAVolet(couches, id)) {
+				panneau = id;
+				fermerLaFiche(true);
+				return;
+			}
+			passerAuSujet(choisirRubrique(couches, { panneau, onglet, ouvert }, id, slug !== null));
 		},
-		/** Onglet choisi dans la fiche commune ; `null` : le premier. */
+		/** La couche que la carte dessine, en plus de celles qui le sont toujours ; `null` au sommaire. */
+		get dessinee() {
+			return dessinee;
+		},
+		/** L'onglet montré dans la fiche commune ouverte (l'id de sa couche) ; `null` sans fiche commune. */
+		get ongletCourant() {
+			return ongletCourant;
+		},
+		/** Vue plein écran du téléphone ; en changer crée une entrée d'historique. */
+		get affichage() {
+			return affichage;
+		},
+		set affichage(a: Affichage) {
+			montrer(a);
+		},
+		/** Recherche plein écran du téléphone ouverte : son entrée d'historique est la courante. */
+		get recherche() {
+			return recherche;
+		},
+		ouvrirRecherche,
+		fermerRecherche,
+		/**
+		 * Onglet choisi dans la fiche commune ; `null` : le premier. En changer remplace l'adresse ; `choisirOnglet`,
+		 * lui, fait suivre la rubrique ouverte, dans une nouvelle entrée.
+		 */
 		get onglet() {
 			return onglet;
 		},
 		set onglet(id: string | null) {
 			onglet = id;
 		},
-		/** La `Carte` de cette couche doit être montée (activée, ou désactivée après l'avoir été). */
-		montee: (id: string) => montees.has(id),
-		active: (id: string) => actives.includes(id),
-		activer,
+		choisirOnglet,
+		/** La `Carte` de cette couche doit être montée (elle dessine, ou a dessiné, quelque chose). */
+		montee: (id: string) => montees.has(id) || id === dessinee,
 		ouvrir,
 		fermer,
 		fermerFiche,
 		composant,
+		compteur,
 		contexte,
 		carte,
 		deplacement,
-		deplacementVoulu,
 		brancherAdresse
 	};
 }

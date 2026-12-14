@@ -2,7 +2,9 @@
 	import { untrack } from 'svelte';
 	import { normaliser } from '#lib/labels.js';
 	import type { Commune, Resultat } from '#lib/types.js';
-	import { avecAdresses, resultatsLocaux } from './recherche.js';
+	import { typographier } from '#lib/almanach/typographie.js';
+	import { ancienEtActuelle, avecAdresses, chercherAdresses, resultatsLocaux } from './recherche.js';
+	import { derniereSaisie } from './saisie.js';
 
 	/*
 	 * Recherche flottante du socle : communes, résultats des couches (fiches propres et `chercher`), adresses et
@@ -53,7 +55,7 @@
 				localisation = false;
 				erreur =
 					e.code === e.PERMISSION_DENIED
-						? 'Position refusée : autorisez la localisation pour ce site, ou cherchez une adresse.'
+						? 'Position refusée : autorisez la localisation pour ce site, ou cherchez une adresse.'
 						: 'Position indisponible pour le moment. Cherchez plutôt une adresse.';
 			},
 			{ timeout: 15_000, maximumAge: 60_000 }
@@ -80,34 +82,8 @@
 	// Communes actuelles, anciennes communes et anciens noms (« Cully → Bourg-en-Lavaux »), puis les couches.
 	const locaux = (q: string): Resultat[] => resultatsLocaux(communes, q, chercherCouches);
 
-	interface Lieu {
-		attrs: { origin: string; label: string; detail?: string; lat: number; lon: number };
-	}
-
-	const TYPES: Record<string, string> = { address: 'Adresse', zipcode: 'NPA', gazetteer: 'Lieu' };
-
-	/**
-	 * Le canton figure dans `detail` pour les adresses (« … ch vd ») et dans le libellé des lieux (« (VD) ») ;
-	 * pour les NPA, on vérifie que le point tombe dans le cadre d'une commune vaudoise.
-	 */
-	function vaudois({ attrs: a }: Lieu): boolean {
-		if (a.origin === 'address') return / ch vd$/.test(a.detail ?? '');
-		if (a.origin === 'gazetteer') return a.label.includes('(VD)');
-		return communes.some(({ bbox: [w, s, e, n] }) => a.lon >= w && a.lon <= e && a.lat >= s && a.lat <= n);
-	}
-
-	/**
-	 * « <i>Lieu</i> <b>Donatyre</b> (VD) - Avenches » → « Donatyre - Avenches », et « Avenches - Avenches » → « Avenches » :
-	 * le type est affiché à part.
-	 */
-	const nettoyer = (label: string) =>
-		label
-			.replace(/<i>.*?<\/i>/g, '')
-			.replace(/<[^>]+>/g, '')
-			.replace(' (VD)', '')
-			.replace(/\s+/g, ' ')
-			.trim()
-			.replace(/^(.+) - \1$/, '$1');
+	/** Les adresses n'ont pas pu être cherchées pour la dernière saisie : dit sous le champ, à la place de « Aucun résultat ». */
+	let erreurAdresses = $state('');
 
 	async function chercher(q: string) {
 		const n = ++requete;
@@ -115,35 +91,23 @@
 		resultats = local;
 		cherche = q;
 		vide = false;
+		erreurAdresses = '';
 		if (normaliser(q).length < 3) return;
-		// Recherche d'adresses swisstopo (geo.admin.ch) ; le filtre par cadre (bbox) vide les résultats.
-		const url = new URL('https://api3.geo.admin.ch/rest/services/api/SearchServer');
-		url.search = new URLSearchParams({
-			searchText: q,
-			type: 'locations',
-			// Pas de « gg25 » : les communes viennent de la liste locale (communes actuelles).
-			origins: 'address,zipcode,gazetteer',
-			sr: '4326',
-			lang: 'fr',
-			// Les résultats hors canton sont écartés ensuite : on en demande davantage.
-			limit: '20'
-		}).toString();
 		try {
-			const r = await fetch(url);
-			const json = await r.json();
+			const adresses = await chercherAdresses(fetch, q, communes);
 			if (n !== requete) return;
-			const adresses: Resultat[] = ((json.results ?? []) as Lieu[]).filter(vaudois).map(({ attrs: a }) => ({
-				type: 'adresse',
-				categorie: TYPES[a.origin] ?? 'Lieu',
-				libelle: nettoyer(a.label),
-				lon: a.lon,
-				lat: a.lat
-			}));
-			resultats = avecAdresses(local, adresses);
+			// Les résultats locaux sont refaits : une couche a pu charger entre-temps ce qu'elle cherche (les Gares, à la
+			// première frappe), et un nom collé d'un coup ne serait sinon trouvé qu'à la frappe suivante.
+			resultats = avecAdresses(locaux(q), adresses);
+			vide = resultats.length === 0;
 		} catch {
-			/* hors ligne : on garde les résultats locaux */
+			// Hors ligne, trop lent ou en erreur : les résultats locaux restent (refaits, comme ci-dessus), et le visiteur sait
+			// qu'il manque les adresses.
+			if (n === requete) {
+				resultats = locaux(q);
+				erreurAdresses = 'La recherche d’adresses est indisponible pour le moment. Réessayez dans un instant.';
+			}
 		}
-		if (n === requete) vide = resultats.length === 0;
 	}
 
 	function saisie() {
@@ -209,16 +173,25 @@
 	}
 
 	/**
-	 * À la fermeture du plein écran, le focus revient au champ de la carte ; au toucher, le champ le quitte plutôt,
-	 * pour que le clavier se ferme sur la carte.
+	 * Rend le focus au champ, sans rouvrir la liste ni la Recherche plein écran. Après un toucher, le champ le quitte
+	 * plutôt, pour que le clavier de l'écran se ferme sur la carte : renvoie alors `false`.
 	 */
-	function fermerPlein() {
-		ouvert = false;
-		if (matchMedia('(pointer: coarse)').matches) champ?.blur();
-		else if (document.activeElement !== champ) {
+	export function rendreFocus(): boolean {
+		if (derniereSaisie() === 'toucher') {
+			champ?.blur();
+			return false;
+		}
+		if (document.activeElement !== champ) {
 			garderFerme = true;
 			champ?.focus();
 		}
+		return true;
+	}
+
+	/** À la fermeture du plein écran, le focus revient au champ de la carte (`rendreFocus`). */
+	function fermerPlein() {
+		ouvert = false;
+		rendreFocus();
 	}
 
 	const boutons = () => [...(liste?.querySelectorAll('button') ?? [])];
@@ -287,9 +260,11 @@
 			<input
 				bind:this={champ}
 				type="search"
-				placeholder="Adresse, commune, n° de dossier ou d’objet"
+				name="q"
+				placeholder="Adresse, commune, n°&nbsp;de dossier…"
 				aria-label="Rechercher une adresse, une commune, un numéro de dossier ou d’objet"
 				autocomplete="off"
+				spellcheck="false"
 				bind:value={texte}
 				oninput={saisie}
 				onfocus={entree}
@@ -319,16 +294,25 @@
 				<span aria-hidden="true">◎</span>
 				{localisation ? 'Localisation en cours…' : 'Autour de moi'}
 			</button>
-			<p class="aide">Une adresse, une commune, un n° de dossier ou d’Objet</p>
+			<p class="aide">Une adresse, une commune, un n°&nbsp;de dossier ou d’objet</p>
 		</div>
 	{:else if deroule && resultats.length}
 		<!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
 		<ul bind:this={liste} aria-label="Résultats de recherche" onkeydown={clavierListe}>
 			{#each resultats as r, i (i)}
+				{@const ancien = ancienEtActuelle(r)}
 				<li>
 					<button type="button" onclick={() => choisir(r)}>
-						<span class="type">{r.type === 'commune' ? 'Commune' : r.type === 'adresse' ? r.categorie : r.nomCouche}</span>
-						<span>{r.libelle}</span>
+						<span class="type">{r.type === 'commune' ? 'Commune' : r.type === 'adresse' ? r.categorie : r.nomRubrique}</span>
+						{#if ancien}
+							<span
+								>{ancien[0]}<span aria-hidden="true">&nbsp;→ </span><span class="lecteur-seul"
+									>, aujourd’hui </span
+								>{ancien[1]}</span
+							>
+						{:else}
+							<span>{typographier(r.libelle)}</span>
+						{/if}
 					</button>
 				</li>
 			{/each}
@@ -336,15 +320,17 @@
 	{/if}
 	<p class="annonce" aria-live="polite">
 		{#if deroule && resultats.length}
-			{resultats.length} résultat{resultats.length > 1 ? 's' : ''}, flèche bas pour les parcourir.
+			{resultats.length}&nbsp;résultat{resultats.length > 1 ? 's' : ''}, flèche bas pour les parcourir.
 		{:else if deroule && vide}
-			Aucun résultat.
+			Aucun résultat. Essayez un nom de commune, une adresse ou un n°&nbsp;de dossier.
 		{/if}
 	</p>
 	{#if deroule && vide && !resultats.length}
-		<p class="aucun">Aucun résultat pour cette recherche.</p>
+		<p class="aucun">
+			Aucun résultat pour cette recherche. Essayez un nom de commune, une adresse ou un n°&nbsp;de dossier.
+		</p>
 	{/if}
-	<p class="erreur" role="status">{erreur}</p>
+	<p class="erreur" role="status">{erreur || (deroule ? erreurAdresses : '')}</p>
 </div>
 
 <style>
@@ -356,34 +342,38 @@
 		align-items: center;
 		gap: 4px;
 	}
+	/* Le champ : une feuille, un filet d'encre dessous, comme celui de la page Couverture. */
 	.champ {
 		flex: 1;
 		min-width: 0;
 		display: flex;
-		border: 1px solid var(--line);
-		border-radius: 10px;
-		background: var(--surface);
+		border-bottom: var(--rule-bar) solid var(--color-rule-2);
+		background: var(--color-sheet);
 	}
 	input {
 		flex: 1;
 		min-width: 0;
 		min-height: 44px;
 		padding: 10px 12px;
+		font-family: var(--font-body);
 		font-size: 16px;
 		border: 0;
-		border-radius: 10px 0 0 10px;
+		border-radius: 0;
 		background: none;
-		color: inherit;
+		color: var(--color-ink);
+	}
+	input::placeholder {
+		color: var(--color-muted);
 	}
 	.autour {
 		flex: none;
 		width: 44px;
 		justify-content: center;
 		align-items: center;
-		border-left: 1px solid var(--line);
-		border-radius: 0 10px 10px 0;
+		border-left: 1px solid var(--color-rule);
+		border-radius: 0;
 		font-size: 18px;
-		color: var(--accent);
+		color: var(--color-ink);
 	}
 	.autour:disabled {
 		cursor: progress;
@@ -393,8 +383,7 @@
 		margin: 4px 0 0;
 		padding: 6px 10px;
 		border-radius: 8px;
-		background: var(--surface);
-		color: var(--erreur);
+		background: var(--color-sheet);
 		font-size: 13px;
 	}
 	/* Région annoncée par les lecteurs d'écran : vide, elle ne doit pas créer d'espace. */
@@ -412,20 +401,21 @@
 		margin: 0;
 		padding: 4px;
 		list-style: none;
-		background: var(--surface);
-		border: 1px solid var(--line);
-		border-radius: 10px;
-		box-shadow: 0 8px 24px rgb(0 0 0 / 0.12);
+		background: var(--color-sheet);
+		border-top: var(--rule-bar) solid var(--color-rule-2);
 	}
 	/* La liste tient dans la partie visible (clavier ouvert sur téléphone) et défile au-delà. */
 	ul {
 		max-height: calc(100dvh - 180px);
 		overflow-y: auto;
 	}
+	li + li {
+		border-top: var(--rule-hair) solid var(--color-rule);
+	}
 	.aucun {
 		padding: 10px 12px;
 		font-size: 14px;
-		color: var(--muted);
+		color: var(--color-muted);
 	}
 	button {
 		display: flex;
@@ -443,15 +433,19 @@
 		border-radius: 6px;
 		cursor: pointer;
 	}
+	li button {
+		border-radius: 0;
+	}
 	button:hover,
 	button:focus-visible {
-		background: var(--bg);
+		background: var(--color-paper);
 	}
 	.type {
 		flex: none;
 		width: 64px;
-		color: var(--muted);
-		font-size: 12px;
+		color: var(--color-muted);
+		font-family: var(--font-outlier);
+		font-size: var(--text-xs);
 	}
 	.annuler {
 		flex: none;
@@ -460,7 +454,7 @@
 		padding: 8px;
 		font-size: 16px;
 		font-weight: 600;
-		color: var(--accent);
+		color: var(--color-rule-2);
 	}
 	.accueil {
 		margin-top: 12px;
@@ -471,7 +465,7 @@
 		min-height: 48px;
 		font-size: 16px;
 		font-weight: 600;
-		color: var(--accent);
+		color: var(--color-rule-2);
 	}
 	.autour-large:disabled {
 		cursor: progress;
@@ -480,7 +474,7 @@
 	.aide {
 		margin: 4px 10px 0;
 		font-size: 14px;
-		color: var(--muted);
+		color: var(--color-muted);
 	}
 
 	/* Plein écran (téléphone) : le champ en haut, puis les résultats jusqu'au clavier, qui défilent. */
@@ -490,22 +484,20 @@
 		height: 100%;
 		padding: 8px 8px 0 12px;
 		padding-top: max(8px, env(safe-area-inset-top));
-		background: var(--surface);
+		background: var(--color-sheet);
 	}
 	.plein ul,
 	.plein .aucun {
 		position: static;
 		margin-top: 8px;
 		padding: 0 0 8px;
-		border: 0;
-		border-radius: 0;
-		box-shadow: none;
 	}
 	.plein ul {
 		flex: 1 1 auto;
+		/* Arrivée en bas de la liste, le défilement ne passe pas à la page dessous. */
+		overscroll-behavior: contain;
 		min-height: 0;
 		max-height: none;
-		border-top: 1px solid var(--line);
 	}
 	.plein li button {
 		min-height: 48px;
@@ -514,7 +506,6 @@
 	}
 	.plein .type {
 		width: 72px;
-		font-size: 13px;
 	}
 	.annonce {
 		position: absolute;

@@ -1,0 +1,90 @@
+$ cd web && pnpm -s exec vitest run --project serveur src/lib/couches/trains/departs.test.ts
+mutate trains-lecture-departs
+files web/src/lib/couches/trains/departs.ts
+planted 60 of 138 possible edits (sampled, seed 1, at most 60).
+killed    49. The check failed on a planted defect.
+survived  11. The check passed with the defect in place.
+invalid   0. The edit left code that does not parse, so it was not run.
+score     49 of 60 caught of the defects that ran, 81.7%.
+
+survivors. Each is a defect the check did not notice.
+  web/src/lib/couches/trains/departs.ts:18  number: 60 becomes 61
+  web/src/lib/couches/trains/departs.ts:46  word: 'T' becomes 'numeric'
+  web/src/lib/couches/trains/departs.ts:102  word: 'ReponseIllisible' becomes 'numeric'
+  web/src/lib/couches/trains/departs.ts:110  operand: delete !numero ||
+  web/src/lib/couches/trains/departs.ts:118  logic: && becomes ||
+  web/src/lib/couches/trains/departs.ts:121  word: 'Train' becomes 'T'
+  web/src/lib/couches/trains/departs.ts:132  logic: && becomes ||
+  web/src/lib/couches/trains/departs.ts:151  compare: >= becomes >
+  web/src/lib/couches/trains/departs.ts:159  number: 0 becomes 1
+  web/src/lib/couches/trains/departs.ts:163  word: 'fr-CH' becomes 'sv-SE'
+  web/src/lib/couches/trains/departs.ts:163  word: '2-digit' becomes 'numeric'
+
+next. Read each survivor: is it a gap in the check, or an edit that changes nothing? For a gap, add a case that fails with that defect in, then run this again. --min <percent> makes a lower score exit 1.
+
+What this cannot show. A survivor is a defect the check did not notice, or an edit that changes nothing a person could see (an equivalent defect). Only a reader can tell which.
+A count is about the defects planted and says nothing about the ones that were not.
+Edits are single and come from a fixed list, so a defect that needs two is not measured.
+The automatic edits read JavaScript and TypeScript. --edits takes a list of edits for any other language.
+
+every defect
+  survived  web/src/lib/couches/trains/departs.ts:18  number: 60 becomes 61
+  killed    web/src/lib/couches/trains/departs.ts:35  word: 'sv-SE' becomes 'numeric'. exit 1
+  killed    web/src/lib/couches/trains/departs.ts:35  word: 'sv-SE' becomes 'h23'. exit 1
+  killed    web/src/lib/couches/trains/departs.ts:35  word: 'sv-SE' becomes 'T'. exit 1
+  killed    web/src/lib/couches/trains/departs.ts:37  word: 'numeric' becomes 'sv-SE'. exit 1
+  killed    web/src/lib/couches/trains/departs.ts:37  word: 'numeric' becomes 'T'. exit 1
+  killed    web/src/lib/couches/trains/departs.ts:37  word: 'numeric' becomes 'train'. exit 1
+  killed    web/src/lib/couches/trains/departs.ts:38  word: '2-digit' becomes 'numeric'. exit 1
+  killed    web/src/lib/couches/trains/departs.ts:38  word: '2-digit' becomes 'T'. exit 1
+  killed    web/src/lib/couches/trains/departs.ts:39  word: '2-digit' becomes 'h23'. exit 1
+  killed    web/src/lib/couches/trains/departs.ts:39  word: '2-digit' becomes 'ReponseIllisible'. exit 1
+  killed    web/src/lib/couches/trains/departs.ts:40  word: '2-digit' becomes 'sv-SE'. exit 1
+  killed    web/src/lib/couches/trains/departs.ts:40  word: '2-digit' becomes 'numeric'. exit 1
+  killed    web/src/lib/couches/trains/departs.ts:40  word: '2-digit' becomes 'h23'. exit 1
+  killed    web/src/lib/couches/trains/departs.ts:40  word: '2-digit' becomes 'train'. exit 1
+  killed    web/src/lib/couches/trains/departs.ts:41  word: '2-digit' becomes 'h23'. exit 1
+  killed    web/src/lib/couches/trains/departs.ts:41  word: '2-digit' becomes 'ReponseIllisible'. exit 1
+  killed    web/src/lib/couches/trains/departs.ts:42  word: 'h23' becomes 'sv-SE'. exit 1
+  killed    web/src/lib/couches/trains/departs.ts:42  word: 'h23' becomes '2-digit'. exit 1
+  killed    web/src/lib/couches/trains/departs.ts:42  word: 'h23' becomes 'T'. exit 1
+  killed    web/src/lib/couches/trains/departs.ts:42  word: 'h23' becomes 'train'. exit 1
+  killed    web/src/lib/couches/trains/departs.ts:42  word: 'h23' becomes 'ReponseIllisible'. exit 1
+  survived  web/src/lib/couches/trains/departs.ts:46  word: 'T' becomes 'numeric'
+  killed    web/src/lib/couches/trains/departs.ts:53  arithmetic: - becomes +. exit 1
+  killed    web/src/lib/couches/trains/departs.ts:53  arithmetic: * becomes /. exit 1
+  killed    web/src/lib/couches/trains/departs.ts:55  word: 'train' becomes 'sv-SE'. exit 1
+  killed    web/src/lib/couches/trains/departs.ts:55  word: 'train' becomes 'T'. exit 1
+  survived  web/src/lib/couches/trains/departs.ts:102  word: 'ReponseIllisible' becomes 'numeric'
+  killed    web/src/lib/couches/trains/departs.ts:106  logic: || becomes &&. exit 1
+  survived  web/src/lib/couches/trains/departs.ts:110  operand: delete !numero ||
+  killed    web/src/lib/couches/trains/departs.ts:117  condition: !s || Number.isNaN(prevu) becomes true. exit 1
+  killed    web/src/lib/couches/trains/departs.ts:118  word: 'number' becomes 'sv-SE'. exit 1
+  killed    web/src/lib/couches/trains/departs.ts:118  word: 'number' becomes 'h23'. exit 1
+  killed    web/src/lib/couches/trains/departs.ts:118  word: 'number' becomes 'T'. exit 1
+  killed    web/src/lib/couches/trains/departs.ts:118  word: 'number' becomes 'train'. exit 1
+  survived  web/src/lib/couches/trains/departs.ts:118  logic: && becomes ||
+  killed    web/src/lib/couches/trains/departs.ts:120  number: 0 becomes 1. exit 1
+  survived  web/src/lib/couches/trains/departs.ts:121  word: 'Train' becomes 'T'
+  killed    web/src/lib/couches/trains/departs.ts:132  compare: !== becomes ===. exit 1
+  killed    web/src/lib/couches/trains/departs.ts:132  compare: !== becomes ===. exit 1
+  survived  web/src/lib/couches/trains/departs.ts:132  logic: && becomes ||
+  killed    web/src/lib/couches/trains/departs.ts:132  compare: !== becomes ===. exit 1
+  killed    web/src/lib/couches/trains/departs.ts:140  condition: !Array.isArray(liste) becomes true. exit 1
+  survived  web/src/lib/couches/trains/departs.ts:151  compare: >= becomes >
+  killed    web/src/lib/couches/trains/departs.ts:152  arithmetic: - becomes +. exit 1
+  killed    web/src/lib/couches/trains/departs.ts:158  condition: retard === null becomes true. exit 1
+  killed    web/src/lib/couches/trains/departs.ts:158  condition: retard === null becomes false. exit 1
+  killed    web/src/lib/couches/trains/departs.ts:159  condition: retard <= 0 becomes true. exit 1
+  killed    web/src/lib/couches/trains/departs.ts:159  condition: retard <= 0 becomes false. exit 1
+  killed    web/src/lib/couches/trains/departs.ts:159  compare: <= becomes <. exit 1
+  survived  web/src/lib/couches/trains/departs.ts:159  number: 0 becomes 1
+  survived  web/src/lib/couches/trains/departs.ts:163  word: 'fr-CH' becomes 'sv-SE'
+  killed    web/src/lib/couches/trains/departs.ts:163  word: '2-digit' becomes 'h23'. exit 1
+  killed    web/src/lib/couches/trains/departs.ts:163  word: '2-digit' becomes 'T'. exit 1
+  killed    web/src/lib/couches/trains/departs.ts:163  word: '2-digit' becomes 'train'. exit 1
+  killed    web/src/lib/couches/trains/departs.ts:163  word: '2-digit' becomes 'ReponseIllisible'. exit 1
+  survived  web/src/lib/couches/trains/departs.ts:163  word: '2-digit' becomes 'numeric'
+  killed    web/src/lib/couches/trains/departs.ts:163  word: '2-digit' becomes 'train'. exit 1
+  killed    web/src/lib/couches/trains/departs.ts:163  word: 'h23' becomes '2-digit'. exit 1
+  killed    web/src/lib/couches/trains/departs.ts:163  word: 'h23' becomes 'train'. exit 1

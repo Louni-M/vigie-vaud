@@ -2,7 +2,7 @@
 
 > Ce fichier est temporaire : il garde la planification jusqu'à sa migration vers GitHub, avec un milestone par
 > jalon et une issue par élément. Il sera supprimé une fois cette migration faite. Le vocabulaire est défini dans
-> `CONTEXT.md`, les décisions dans `docs/adr/` et les sources dans `docs/sources.md`.
+> `GLOSSARY.md`, les décisions dans `docs/adr/` et les sources dans `docs/sources.md`.
 
 ## Point de départ
 
@@ -12,48 +12,59 @@ propre PR.
 
 ## Interface visée (J0)
 
-- **Écrans** : conçu d'abord pour le bureau ; sur mobile, la carte passe en plein écran et la fiche en tiroir.
-- **Couches** activables depuis un panneau : Permis, Hôtels de ville, Routes, Trains, Incidents, Météo, Presse…
+- **Écrans** : conçu d'abord pour le bureau ; sur téléphone, une vue plein écran à la fois : le panneau, la carte ou
+  la fiche (ADR 0018).
+- **Sommaire** à l'arrivée, dans un panneau posé sur la carte : une ligne par rubrique (Permis de construire, Routes,
+  Conseils communaux, Grand Conseil, puis Trains, Incidents, Météo, Presse…), avec son nombre ; une ligne ouvre la
+  liste de son sujet, et la carte ne dessine que lui.
 - **Un marqueur « hôtel de ville » par commune** (position : voir `docs/sources.md`).
-- Un clic sur ce marqueur ouvre la **fiche commune**, organisée en onglets : Conseil, Permis, Presse, Radio,
-  Météo. Elle remplace et étend `/commune/[slug]`.
+- Un clic sur ce marqueur ouvre la **fiche commune**, organisée en onglets, un par sujet : Permis de construire,
+  Conseils communaux, Routes, puis Presse, Radio, Météo. Elle remplace et étend `/commune/[slug]`.
 - **Le Grand Conseil** a son propre marqueur, au Parlement vaudois (Cité, Lausanne).
-- **Fil cantonal** en colonne latérale : les nouveautés de toutes les sources, filtrables par type et recadrées
-  sur la zone visible de la carte.
-- **État dans l'URL** : couches actives et commune ouverte, comme aujourd'hui.
+- **Une légende de la carte** expliquait chaque marqueur visible, hôtels de ville compris ; elle est retirée
+  (novembre 2026, ADR 0018).
+- **État dans l'URL** : rubrique ouverte et commune ouverte. Le fil cantonal des premiers jalons est retiré
+  (ADR 0018).
 - **Transparence** :
-  - une page **Couverture** liste les 300 communes avec l'état de chaque source (API, scrapé, non couvert, en
+  - une page **Couverture** (« Sources par commune ») liste les 300 communes avec l'état de chaque source (API, scrapé, non couvert, en
     panne depuis…) ;
   - les communes non couvertes sont grisées sur la carte ;
   - chaque couche porte un **badge de fraîcheur** (« consulté il y a 2 min · DGMR ») et l'attribution de sa source.
 
 ## Jalons
 
-Chaque jalon est publiable seul. L'ordre suit les priorités : conseils, routes, trains, presse, météo, radios,
-accidents.
+Chaque jalon est publiable seul. L'ordre suit les priorités : conseils, routes, conseils communaux, trains, presse,
+météo, radios, accidents.
 
 | Jalon | Contenu |
 |---|---|
 | **J0 Socle** | Renommage, licence, registre des couches, fiche commune à onglets (seulement ceux des couches présentes), hôtels de ville, dépôt de données et cron (qui surveille les sources pour la Couverture), page Couverture, badges de fraîcheur, permis migrés en couche, suppression du code de la version hébergée ; à la fin, dépôt rendu public sous le nom `vigie-vaud` et GitHub Pages activé. Décisions : carte [#1](https://github.com/Louni-M/CyberSwissNews/issues/1) |
-| **J1 Conseils** | OpenParlData (Grand Conseil, conseil communal de Lausanne, séances d'Yverdon) ; section « Au Grand Conseil » dans la fiche de chaque commune mentionnée ; fil cantonal |
+| **J1 Conseils** | OpenParlData (Grand Conseil, conseil communal de Lausanne, séances d'Yverdon) ; section « Au Grand Conseil » dans la fiche de chaque commune mentionnée ; fil cantonal (retiré depuis, ADR 0018) |
 | **J2 Routes** | Restrictions de circulation DGMR en cours et à venir |
-| **J3 Trains** | Panneau des perturbations CFF filtré sur Vaud ; gares sur la carte, départs et retards au clic |
-| **J4 Presse et incidents** | Flux RSS via le cron ; couche « Incidents » tirée des communiqués de police et rattachée aux communes |
-| **J5 Météo** | Mesures actuelles MétéoSuisse ; prévisions Open-Meteo dans la fiche ; pas d'alertes officielles (pas en données ouvertes), lien vers MétéoSuisse à la place |
-| **J6 Radios** | Lecteur persistant, environ 8 stations choisies à la main, « Radios locales ici » par commune, raccourci vers le dernier journal RTS |
+| **J3 Conseils communaux** | Scrapers des sites communaux pour couvrir le plus de communes possible dans la couche Conseils, plateforme par plateforme : i-web, Quicksite (avec Montreux et Vevey), Webcommunes et COMMUNEapp, publiés l'un après l'autre, en une étape de J3 par plateforme, chacune avec sa branche et sa PR (environ 80 communes et 230 000 habitants) ; une commune est couverte dès ses Séances. Décisions : carte « J3 Conseils communaux spécifié » ; spécification [#144](https://github.com/Louni-M/vigie-vaud/issues/144) |
+| **J4 Trains** | Gares sur la carte (Didok, voie Préparée), départs et retards en direct au clic (transport.opendata.ch) : fait, branche `100x/couche-trains`. Reste le panneau des Perturbations : le flux des CFF (`rail-traffic-information`) est figé depuis le 17 novembre 2026, il attend une source vivante (SIRI-SX, Worker de la phase 2) |
+| **J5 Presse et incidents** | Flux RSS via le cron ; couche « Incidents » tirée des communiqués de police et rattachée aux communes : faite, branche `100x/couche-incidents` (ADR 0021). Reste la presse |
+| **J6 Météo** | Mesures actuelles MétéoSuisse ; prévisions Open-Meteo dans la fiche ; pas d'alertes officielles (pas en données ouvertes), lien vers MétéoSuisse à la place |
+| **J7 Radios** | Lecteur persistant, environ 8 stations choisies à la main, « Radios locales ici » par commune, raccourci vers le dernier journal RTS |
 
 ### Phase 2
 
-- **Scrapers communaux** pour Yverdon (objets), Montreux, Nyon, Renens, Vevey, Pully, Morges et Gland.
+- **Scrapers communaux, suite** : ce que J3 Conseils communaux ne couvre pas. Dans l'ordre :
+  - les villes sur mesure : Nyon et Renens (même développement), Pully, Morges, Gland, La Tour-de-Peilz et Prilly,
+    environ 120 000 habitants, presque toutes avec leurs Objets complets ;
+  - puis imedia, OIOI web et WebForge, dont les pages rédigées à la main demandent des règles par commune ;
+  - les objets d'Yverdon, qu'OpenParlData ne donne pas.
   - Ils produisent ce qu'OpenParlData appelle *affairs* et *meetings* :
     - les **séances**, avec leur date et leur ordre du jour ;
     - les **objets** (interpellations, motions, postulats, préavis, questions), avec type, titre, auteur·e, date
       et statut ;
     - le lien vers le PDF.
   - Chaque scraper est testé sur des pages HTML enregistrées.
-  - En production, un résultat vide ou un format inattendu ouvre une **issue GitHub** et passe la commune « en
-    panne » sur la page Couverture.
+  - Pannes, sondes et issues suivent les règles de J3 (ADR-0010) : seules les sondes décident d'une panne, et les
+    issues s'ouvrent par plateforme.
   - Le format compatible avec OpenParlData permet de leur proposer ces scrapers (le contact est pris par Loulou).
+- **Statuts et auteur·e·s des Objets communaux tirés des PDF** (règles fixes, OCR ou IA) : les scrapers de J3
+  ne lisent que le HTML et les noms de fichiers.
 - **Worker Cloudflare** :
   - bouchons et incidents autoroutiers (ASTRA DATEX II) ;
   - carte des retards du réseau (GTFS-RT).
@@ -71,11 +82,16 @@ accidents.
 - **Résumés IA** et **mode dense**.
 - **Recherche des restrictions de circulation par le nom de leurs travaux** : il faudrait charger les données
   au moment de chercher, alors que `chercher` reste synchrone. En J2, la commune suffit.
-- **Nom de domaine** (par exemple `vigievaud.ch`), après J4, acheté par Loulou. En attendant, le site garde
+- **Nom de domaine** (par exemple `vigievaud.ch`), après J5, acheté par Loulou. En attendant, le site garde
   l'adresse GitHub Pages ouverte à la fin de J0.
 
 ## Actions de Loulou
 
+- Permis et Routes (branche `100x/retour-permis-routes`, ADR 0019) : relire et fusionner sur `main` ; après le
+  premier passage du cron, vérifier que les deux issues « Panne : … » se sont fermées et que la page Sources par
+  commune montre une réussite récente ; ensuite seulement, retirer « (MapServer/537) » et « (MapServer/596 et 595) »
+  des noms des deux sources dans `sources.json`. Si les nombres de Permis changent sans raison, remesurer la portée
+  du pixel (3 côtés) et le plafond (2000).
 - Contacter OpenParlData au sujet des scrapers communaux.
 - Créer le compte opentransportdata.swiss et accepter les conditions OFROU (phase 2).
-- Acheter le nom de domaine (après J4).
+- Acheter le nom de domaine (après J5).
