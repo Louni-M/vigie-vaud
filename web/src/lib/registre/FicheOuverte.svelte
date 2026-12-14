@@ -99,7 +99,8 @@
 		if (!pas || !courant) return;
 		e.preventDefault();
 		const i = (onglets.indexOf(courant) + pas + onglets.length) % onglets.length;
-		registre.onglet = onglets[i].id;
+		// Comme un clic : l'élément ouvert se ferme, la rubrique du panneau suit.
+		registre.choisirOnglet(onglets[i].id, element !== null);
 		document.getElementById(`onglet-${onglets[i].id}`)?.focus();
 	}
 

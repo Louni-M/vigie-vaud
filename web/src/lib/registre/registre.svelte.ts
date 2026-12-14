@@ -10,6 +10,14 @@ import { coucheDessinee, toujoursSurLaCarte } from './dessin.js';
 import { rubriqueAVolet } from './rubriques.js';
 import { ongletCourant as ongletMontre, ongletsDeLaFiche } from './onglet.js';
 import {
+	choisirElement,
+	choisirRubrique,
+	ongletALOuverture,
+	ongletDeLaRubrique,
+	panneauQuiSuit,
+	SUJET_UNIQUE
+} from './sujet.js';
+import {
 	affichageApres,
 	affichageArrivee,
 	affichageDeLAdresse,
@@ -178,8 +186,12 @@ export function creerRegistre(
 		garde = null;
 		panneau = g ? g.panneau : e.panneau;
 		affichage = g ? g.affichage : affichageDeLAdresse(e.affichage, ouvertureDe(fiche, e.ouvert), e.vue !== null);
-		// Sur la carte seule ou une fiche propre, l'onglet de la fiche commune reste celui d'avant.
-		if (fiche && 'commune' in fiche) onglet = g ? g.onglet : e.onglet;
+		// Sur la carte seule ou une fiche propre, l'onglet de la fiche commune reste celui d'avant. Une adresse qui ne
+		// nomme pas l'onglet, sans élément, ouvre celui de la rubrique du panneau : l'écran ne montre qu'un sujet.
+		if (fiche && 'commune' in fiche)
+			onglet = g
+				? g.onglet
+				: (e.onglet ?? (SUJET_UNIQUE && !e.ouvert ? ongletDeLaRubrique(couches, panneau) : null));
 	}
 
 	/* ---- Composants, importés une seule fois chacun, à la demande ---- */
@@ -349,15 +361,20 @@ export function creerRegistre(
 	async function ouvrirElement(cible: Ouvert & { position?: [number, number] }, rubrique: boolean) {
 		const o: Ouvert = { couche: cible.couche, element: cible.element };
 		avis = null;
-		/** Le panneau passe à la rubrique de l'élément, avec lui : une fois trouvé, dans l'entrée qu'il écrit. */
-		const suivreRubrique = () => {
+		/**
+		 * Le panneau passe à la rubrique de l'élément, avec lui : une fois trouvé, dans l'entrée qu'il écrit. Hors de la
+		 * recherche, une rubrique d'une autre couche ouverte à gauche suit l'élément ouvert dans une fiche commune
+		 * (`choisirElement`) : l'écran ne montre qu'un sujet.
+		 */
+		const suivreRubrique = (dans: Fiche | null) => {
 			if (rubrique) panneau = panneauDeLElement(couches, o);
+			else if (dans && 'commune' in dans) panneau = choisirElement(couches, { panneau, onglet, ouvert }, o).panneau;
 		};
 		if (cible.position) carteSocle()?.voler(cible.position[0], cible.position[1], ZOOM_ELEMENT);
 		// Téléphone : depuis le panneau, la carte tout de suite, pour l'aperçu.
 		const quitte = telephone() && affichageOuverture(affichage) !== affichage;
 		if (memeElement(ouvert, o)) {
-			suivreRubrique();
+			suivreRubrique(fiche);
 			if (quitte) montrer(affichageOuverture(affichage));
 			return;
 		}
@@ -374,7 +391,7 @@ export function creerRegistre(
 		if (lieu === 'echec') return void (avis = avisNonCherche(couches, o));
 		const k = corrigerChemin(fiche, lieu);
 		if (k === 'retirer') return introuvable(o);
-		suivreRubrique();
+		suivreRubrique(k ?? fiche);
 		if (!cible.position) montrerElement(lieu!, k ?? fiche!, false);
 		if (k === null) {
 			// Même fiche : l'adresse suit l'état (entrée poussée si rien n'était ouvert, ou si l'on a quitté le panneau du
@@ -433,7 +450,8 @@ export function creerRegistre(
 	 */
 	function ouvrir(cible: Cible, { rubrique = false }: { rubrique?: boolean } = {}) {
 		if ('commune' in cible) {
-			if (cible.onglet) onglet = cible.onglet;
+			// Sans onglet demandé, la fiche s'ouvre sur le sujet de la rubrique ouverte : on regardait celui-là.
+			onglet = ongletALOuverture(couches, { panneau, onglet, ouvert }, cible.onglet);
 			return ouvrirFiche({ commune: cible.commune });
 		}
 		if ('fiche' in cible) return ouvrirFiche({ fiche: cible.fiche });
@@ -453,8 +471,13 @@ export function creerRegistre(
 		} else ouvert = null;
 	}
 
-	/** Choisit un onglet de la fiche commune ; `fermerElement` : il ferme aussi l'élément ouvert, sur cet onglet. */
+	/**
+	 * Choisit un onglet de la fiche commune ; `fermerElement` : il ferme aussi l'élément ouvert, sur cet onglet. Une
+	 * rubrique d'une autre couche ouverte dans le panneau suit (`panneauQuiSuit`), dans la même entrée d'historique que
+	 * l'onglet.
+	 */
 	function choisirOnglet(id: string, fermerElement: boolean) {
+		panneau = panneauQuiSuit(couches, panneau, id);
 		onglet = id;
 		if (fermerElement) fermer();
 	}
@@ -692,10 +715,22 @@ export function creerRegistre(
 		get panneau() {
 			return panneau;
 		},
+		/**
+		 * Une rubrique choisie avec une fiche commune ouverte fait passer la fiche sur l'onglet de sa couche, et ferme
+		 * l'élément d'une autre couche (`choisirRubrique`) : la carte dessine ce que le visiteur vient de choisir. Le
+		 * précédent du navigateur rouvre l'élément.
+		 */
 		set panneau(id: string) {
 			if (id === panneau) return;
-			panneau = id;
-			nouvelleEntree = pardessus();
+			const s = choisirRubrique(couches, { panneau, onglet, ouvert }, id, slug !== null);
+			// L'élément fermé n'est plus refermable par le retour arrière : l'entrée poussée ne le porte pas.
+			const ferme = ouvert !== null && s.ouvert === null;
+			panneau = s.panneau;
+			onglet = s.onglet;
+			ouvert = s.ouvert;
+			nouvelleEntree = ferme ? {} : pardessus();
+			// La carte quitte le zoom de l'élément fermé pour cadrer la commune : le nouveau sujet s'y voit en entier.
+			if (ferme && fiche) cadrerFiche(fiche, true);
 		},
 		/** La couche que la carte dessine, en plus de celles qui le sont toujours ; `null` au sommaire. */
 		get dessinee() {
