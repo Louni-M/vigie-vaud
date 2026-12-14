@@ -14,7 +14,7 @@
 	// sommaire et les diagrammes (#165) résument le texte sans rien y ajouter : la page se lit sans eux.
 
 	/** À changer quand le fond de la page change, pas pour une retouche de forme. */
-	const MISE_A_JOUR = '2026-11-03';
+	const MISE_A_JOUR = '2026-12-14';
 	const miseAJour = new Intl.DateTimeFormat('fr-CH', { dateStyle: 'long', timeZone: 'UTC' }).format(
 		new Date(MISE_A_JOUR)
 	);
@@ -320,6 +320,18 @@
 							<td role="cell" data-titre="Données reçues">
 								votre adresse IP et la gare que vous ouvrez, une fois par minute tant que sa fiche est ouverte, gardées
 								30&nbsp;jours dans son journal&nbsp;; rien tant qu’aucune gare n’est ouverte
+							</td>
+							<td role="cell" data-titre="Garantie">en Suisse</td>
+						</tr>
+						<tr role="row" data-destinataire="meteo">
+							<th scope="row" role="rowheader" data-titre="Service">
+								<strong translate="no">Open-Meteo</strong> (<span translate="no">OpenMeteo GmbH</span>), pour la prévision météo
+							</th>
+							<td role="cell" data-titre="Pays">Suisse</td>
+							<td role="cell" data-titre="Données reçues">
+								votre adresse IP et la position de l’hôtel de ville de la commune ouverte, une fois par quart d’heure
+								tant que son onglet Météo est ouvert, gardées 90&nbsp;jours dans son journal&nbsp;; rien tant qu’aucun onglet
+								Météo n’est ouvert
 							</td>
 							<td role="cell" data-titre="Garantie">en Suisse</td>
 						</tr>

@@ -37,6 +37,7 @@
 	// Le lien vers la page vd.ch des Routes est celui de l'attribution, déclaré une fois dans sources.json.
 	const DGMR = source('dgmr-restrictions');
 	const DEPARTS = source('transport-departs');
+	const PREVISION = source('open-meteo-prevision');
 
 	// Le sommaire (#165) suit les parties de la page ; l'intro et les diagrammes la résument sans rien y ajouter.
 	const sommaire: Partie[] = [
@@ -49,7 +50,8 @@
 				{ id: 'conseils', titre: 'Conseils' },
 				{ id: 'rattachement', titre: 'Rattachement aux communes' },
 				{ id: 'routes', titre: 'Routes' },
-				{ id: 'trains', titre: 'Trains' }
+				{ id: 'trains', titre: 'Trains' },
+				{ id: 'meteo', titre: 'Météo' }
 			]
 		},
 		{ id: 'robot', titre: 'Le robot de Vigie Vaud' },
@@ -278,6 +280,22 @@
 				<p>
 					Ni les trains supprimés, que le service ne distingue pas et qui peuvent manquer au tableau sans
 					mention, ni les perturbations du réseau n’y sont signalés. <strong>Les annonces en gare font foi</strong>.
+				</p>
+
+				<h3 id="meteo">Météo</h3>
+				<p>
+					Le temps qu’il fait dans une commune et la prévision de ses 24&nbsp;prochaines heures&nbsp;: température, ciel,
+					pluie, vent et rafales. C’est la prévision du modèle ICON-CH1 de MétéoSuisse, calculée à la position de son hôtel
+					de ville, et non une mesure&nbsp;: «&nbsp;maintenant&nbsp;» est aussi une valeur du modèle, pas une mesure d’une
+					station. Le village et les hauts d’une même commune peuvent différer de plusieurs degrés&nbsp;: l’onglet donne
+					l’altitude du point.
+				</p>
+				<p>
+					Votre navigateur la demande à <a href={PREVISION.attribution.lien} target="_blank" rel="noopener"
+						translate="no">Open-Meteo</a
+					> à l’ouverture de l’onglet Météo, puis tous les quarts d’heure tant qu’il reste ouvert. Le badge donne l’heure
+					du calcul du modèle, qui revient toutes les 3&nbsp;heures. Les avertissements officiels de MétéoSuisse n’y sont
+					pas&nbsp;: ils ne sont pas publiés en données ouvertes, et l’onglet renvoie à leur page.
 				</p>
 
 				<h3 id="incidents">Incidents</h3>
