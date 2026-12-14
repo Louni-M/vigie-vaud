@@ -25,6 +25,8 @@ test('l’onglet Météo dit que la prévision vaut pour l’hôtel de ville et 
 	await expect(heures).toHaveCount(24);
 	// Chaque heure donne sa température, son ciel en mot, ses précipitations, le vent et ses rafales.
 	await expect(heures.first()).toHaveText(/^(demain\s*)?\d+\s*h\s*[-−]?\d+\s*°C\s*[a-zéè ]+\s*précipitations [\d,]+\s*mm\s*vent \d+\s*km\/h, rafales \d+\s*km\/h$/);
+	// Aucune ligne ne commence par une espace, et « demain » est séparé de l'heure qui le suit.
+	for (const texte of await heures.allTextContents()) expect(texte).toMatch(/^(demain\s)?\d/);
 	// La prévision est demandée à la position de l'hôtel de ville de Leysin.
 	const demande = new URL(reseau.meteo.previsions[0]).searchParams;
 	expect([demande.get('latitude'), demande.get('longitude')]).toEqual(['46.33985', '7.00816']);
