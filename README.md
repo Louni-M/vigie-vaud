@@ -18,6 +18,8 @@ une seule carte du canton. On tape le nom de sa commune ou son adresse, et on vo
 - **Conseils communaux** : les textes déposés et les séances de près de 70 communes à ce jour, dont Lausanne et
   Yverdon-les-Bains.
 - **Trains** : les gares de toutes les compagnies et, au clic, leurs prochains départs avec les retards en direct.
+- **Météo** : dans la fiche d'une commune, le temps qu'il fait et la prévision des 24 prochaines heures à son hôtel
+  de ville, tirés du modèle de MétéoSuisse.
 - **Incidents** : les communiqués de la police cantonale des 90 derniers jours, commune par commune, publiés après
   coup.
 - **Grand Conseil** : les textes déposés au parlement cantonal, rattachés aux communes qu'ils nomment.
@@ -27,8 +29,9 @@ Chacune des 300 communes vaudoises a sa fiche, qui regroupe tout ce qui la conce
 **Les principes**
 
 - Vigie Vaud informe sans prendre position.
-- Les permis et les routes sont lus en direct sur le service du canton, et les départs des trains sur
-  transport.opendata.ch, depuis votre navigateur : le site ne les stocke ni ne les rediffuse.
+- Les permis et les routes sont lus en direct sur le service du canton, les départs des trains sur
+  transport.opendata.ch et la prévision météo sur Open-Meteo, depuis votre navigateur : le site ne les stocke ni ne
+  les rediffuse.
 - Les noms de particuliers sont masqués ; les entreprises et les collectivités restent nommées.
 - Gratuit, sans compte, et le code est ouvert (AGPL-3.0).
 
@@ -53,7 +56,7 @@ Une carte du canton et, posé dessus, un **panneau** qui montre à l'arrivée le
 affichée. Une ligne ouvre la liste de sa rubrique, ou la fiche du Grand Conseil ; la carte ne dessine que ce sujet, en
 plus des hôtels de ville et du marqueur du Grand Conseil (ADR 0018). Un clic sur l'hôtel de
 ville d'une commune ouvre sa **fiche commune**, qui a un onglet par couche (sauf Hôtels de ville) ; la carte dessine
-alors l'onglet ouvert. Sur téléphone, une seule vue à la fois (Sujets, Carte, Détail), choisie dans la barre du bas.
+alors l'onglet ouvert, sauf Météo, qui ne dessine rien. Sur téléphone, une seule vue à la fois (Sujets, Carte, Détail), choisie dans la barre du bas.
 
 ### Les couches
 
@@ -82,6 +85,13 @@ sommaire vient du rang que chaque couche donne à ses rubriques. Chaque couche a
   comme actuel (`web/src/lib/couches/trains/tableau.ts`). Les Perturbations n'y sont pas : le flux des CFF est figé
   depuis le 17 novembre 2026. Rubrique ou onglet Trains ouvert, les Gares sont le sujet de la carte : les hôtels de
   ville s'estompent, et un clic près d'une Gare l'ouvre (`Contexte.reclamer`).
+- **Météo** (`web/src/lib/couches/meteo/`) : un onglet de la fiche commune, sans rubrique ni dessin sur la carte
+  (ADR 0022). Il montre le temps qu'il fait et la prévision des 24 prochaines heures du modèle ICON-CH1 de MétéoSuisse,
+  à la position de l'hôtel de ville et à l'altitude que donne Open-Meteo. Voie d'accès Direct : une lecture fait deux
+  requêtes à Open-Meteo, la prévision et l'heure du calcul du modèle (le badge), à l'ouverture de l'onglet puis tous
+  les quarts d'heure tant qu'il l'est, et chaque minute après un échec. « Maintenant » est retiré quand la dernière
+  lecture réussie a plus de 30 minutes (`web/src/lib/couches/meteo/prevision.ts`). Pas d'avertissements officiels :
+  un lien vers la page des dangers de MétéoSuisse.
 - **Incidents** (`web/src/lib/couches/incidents/`) : les communiqués de la Police cantonale vaudoise des 90 derniers
   jours, réduits à leur titre, leur date et leur lien, et rattachés aux communes que nomme leur titre (ADR 0021).
   Voie d'accès Cron : `pipeline/incidents.py` lit le flux RSS de vd.ch à chaque passage, dans sa propre phase, et

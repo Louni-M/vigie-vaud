@@ -14,8 +14,10 @@ Météo, Presse…). Une couche s'appuie sur une ou plusieurs sources et déclar
 onglet par couche. La carte ne dessine qu'une couche à la fois, la **couche dessinée** : celle de l'onglet de la fiche
 commune ouverte, sinon celle de la rubrique ouverte, sinon aucune. Le dernier sujet choisi l'emporte : une rubrique
 ouverte fait passer la fiche commune sur l'onglet de sa couche, et un onglet choisi fait suivre la rubrique ouverte ;
-la carte, le panneau et la fiche montrent le même sujet (ADR-0018). La couche Hôtels de ville est **permanente** :
-toujours dessinée, comme le marqueur du Grand Conseil.
+la carte, le panneau et la fiche montrent le même sujet (ADR-0018). Une couche peut n'avoir qu'un onglet, sans
+rubrique ni dessin (Météo) : dessinée au sens du registre, elle ne montre rien sur la carte, et choisir son onglet
+ramène le panneau au sommaire (ADR-0022). La couche Hôtels de ville est **permanente** : toujours dessinée, comme le
+marqueur du Grand Conseil.
 _Mot visiteur_ : aucun ; le visiteur voit des rubriques.
 _À éviter_ : calque, layer, module
 
@@ -116,11 +118,25 @@ Une information sur le trafic ferroviaire (interruption, travaux, retards…) pu
 canton.
 _À éviter_ : incident (réservé à la police), restriction (réservé aux Routes)
 
+**Prévision** :
+Ce que le modèle ICON-CH1 de MétéoSuisse calcule pour l'hôtel de ville d'une commune, heure par heure : température,
+ciel, pluie, vent et rafales, lus sur Open-Meteo. « Maintenant » en est une aussi : la couche Météo ne montre aucune
+mesure de station. Elle vaut pour le point et l'altitude de l'hôtel de ville, que l'onglet donne.
+_Mot visiteur_ : « prévision », « maintenant ».
+_À éviter_ : mesure, observation, bulletin
+
+**Calcul** :
+Un passage du modèle de MétéoSuisse, qui produit une prévision à partir de l'heure où il commence. Un calcul revient
+toutes les 3 heures, est disponible environ 2 heures plus tard et donne 32 à 33 heures de valeurs. Le badge de la
+Météo donne l'heure de son début.
+_À éviter_ : run, mise à jour (pour le calcul)
+
 **Badge de fraîcheur** :
 L'indication, sur chaque couche, de l'âge de la dernière donnée et de sa source. Pour une source lue en direct qui ne
 date pas ses données (la CAMAC, la DGMR), c'est l'heure de la dernière consultation (« consulté il y a 2 min ·
 DGMR ») ; pour une source qui passe par le cron une fois par jour (les conseils), l'âge du dernier import réussi
-(« mis à jour il y a 6 h · Grand Conseil »). Les sites d'une plateforme ont un seul badge, qui ne nomme pas la
+(« mis à jour il y a 6 h · Grand Conseil ») ; pour une prévision, l'heure de son calcul (« prévision du calcul de
+15 h · MétéoSuisse par Open-Meteo »). Les sites d'une plateforme ont un seul badge, qui ne nomme pas la
 plateforme (« mis à jour il y a 1 j · sites de 19 communes »). Dans une fiche commune, les badges de l'onglet choisi
 sont sur une ligne sous la barre d'onglets. Une source que le cron n'arrive plus à lire le dit (« flux injoignable
 depuis 3 j, dernier import il y a 4 j · Police cantonale »).
@@ -132,8 +148,9 @@ surveillée ou inconnu), mesuré par les sondes. Seules les sources des couches 
 ont une Couverture, et parmi elles seulement celles dont les éléments appartiennent à une commune, par leur position
 (dossiers, restrictions de circulation) ou parce qu'ils viennent de son conseil : une source dont les éléments
 n'atteignent une commune que par rattachement par nom (le Grand Conseil, la presse) **porte sur le canton** et n'a pas
-de Couverture. Une couche couvre une commune dès qu'une de ses sources la couvre ; une couche dont aucune source n'a de
-Couverture les couvre toutes.
+de Couverture. La source de la Météo n'en a pas non plus : sa prévision vaut pour chaque commune, et rien n'y est à
+surveiller commune par commune (ADR-0022). Une couche couvre une commune dès qu'une de ses sources la couvre ; une
+couche dont aucune source n'a de Couverture les couvre toutes.
 La source d'un conseil communal déclare aussi son **niveau**, ce qu'elle en donne : « objets et séances »,
 « séances et préavis » ou « séances seulement ». Un niveau ne change ni le mode ni l'état.
 Une source peut déclarer ses **limites** : ce qu'elle ne publie pas toujours dans les communes qu'elle couvre (la

@@ -19,8 +19,7 @@ après la fermeture de l'API REST du MapServer du canton (ADR 0019).
 | Trains (Gares) | Répertoire Didok, `data.sbb.ch/api/explore/v2.1/catalog/datasets/dienststellen-gemass-opentransportdataswiss` | Préparé une fois | Données ouvertes des CFF. Lu par `pipeline/gares.py` : points d'arrêt vaudois en service desservis par `TRAIN` ou `RACK_RAILWAY` (258 au 10 décembre 2026), écrits dans `web/static/gares.json` avec le n° OFS de leur commune ; relancé au changement d'horaire |
 | Trains (départs) | `transport.opendata.ch/v1/stationboard` | Direct | CORS ouvert, sans clé ni limite fixe par client (documentation de l'API, 10 décembre 2026), hébergé en Suisse, journal d'accès gardé 30 jours (page Privacy du service). Données d'opentransportdata.swiss : publication permise en citant la source. Une requête par Gare ouverte, puis une par minute tant qu'elle l'est. Le service ne rend que les départs dont l'heure **prévue** est à venir : un train en retard disparaît dès son heure prévue passée (Epesses, 10 décembre 2026, 17 h 12 +2 absent à 17 h 13). On demande donc le tableau depuis une heure plus tôt (`datetime`) et l'heure attendue décide ; `fields[]` réduit la réponse de 670 Ko à 21 Ko à Lausanne. `delay` vaut `null` sans temps réel (TPC, LEB au-delà de l'heure qui vient, CFF pour les départs lointains). Aucun champ ne marque un train supprimé (champs de la réponse relevés le 10 décembre 2026) ; le même soir, un IC 5 que search.ch donnait supprimé manquait au tableau. La fiche dit qu'elle ne signale pas les suppressions |
 | Trains (réseau) | `api.opentransportdata.swiss/la/gtfs-rt`, `/la/siri-sx` | Worker | Clé, 2 à 5 requêtes/min |
-| Météo | `data.geo.admin.ch/ch.meteoschweiz.messwerte-*-10min/…_fr.json` | Direct | GeoJSON EPSG:2056, « Source: MeteoSwiss » |
-| Météo | `api.open-meteo.com/v1/forecast?models=meteoswiss_icon_ch1` | Direct | CC BY 4.0, non commercial |
+| Météo | `api.open-meteo.com/v1/forecast?models=meteoswiss_icon_ch1`, et l'heure du calcul dans `api.open-meteo.com/data/meteoswiss_icon_ch1/static/meta.json` (`last_run_initialisation_time`) | Direct | Prévision du modèle ICON-CH1 de MétéoSuisse, CC BY 4.0, « MétéoSuisse par Open-Meteo » ; un site sans abonnement ni publicité est un usage non commercial selon les conditions d'Open-Meteo (ADR 0002). CORS ouvert, sans clé ; limites de 600 appels par minute, 5 000 par heure et 10 000 par jour, par adresse IP. Exploité par OpenMeteo GmbH (Bürglen, Suisse), journaux gardés 90 jours, qui peuvent contenir les coordonnées demandées (conditions lues le 14 décembre 2026). Une lecture, deux requêtes, à l'ouverture de l'onglet Météo d'une commune, à la position de son hôtel de ville, puis une par quart d'heure tant qu'il l'est (ADR 0022). Mesuré le 14 décembre 2026 : un calcul revient toutes les 3 heures, disponible environ 2 heures après son début, et donne 32 à 33 heures de valeurs, puis `null` ; `current` porte le quart d'heure commencé et cumule ses précipitations sur 15 minutes, la série horaire cumule l'heure qui précède ; la réponse donne l'altitude du point (`elevation`) ; avec `timezone=Europe/Zurich`, un seul décalage vaut pour toute la série, ce qui fausse d'une heure les lignes situées de l'autre côté d'un changement d'heure (le site demande `timeformat=unixtime`) ; une erreur est un JSON `{"error": true, "reason": …}`. Deux réponses sur quatre ont mis plus de 40 s ce soir-là. Pas de Couverture ni de sonde : la source est non surveillée |
 | Presse | 24 heures (`24heures.ch/rss.html`), Le Temps (`letemps.ch/suisse/vaud.rss`) | Cron | CORS ouvert, mais passés par le cron pour l'archive de 30 jours |
 | Presse | RTS Vaud (`rts.ch/info/regions/vaud/?format=rss/news`), 20 minutes (`partner-feeds.20min.ch/rss/20minutes/suisse-romande`), Le Courrier (`lecourrier.ch/feed/`) | Cron | Sans CORS |
 | Officiel | vd.ch : communiqués (`/actualites/communiques-de-presse-de-letat-de-vaud/flux.rss`), Grand Conseil (`/gc/flux.rss`) | Cron | Sans CORS |
@@ -35,6 +34,11 @@ après la fermeture de l'API REST du MapServer du canton (ADR 0019).
 
 ## Sources écartées
 
+- **Mesures des stations de MétéoSuisse** (`data.geo.admin.ch/ch.meteoschweiz.messwerte-*-10min/…_fr.json`,
+  GeoJSON EPSG:2056, « Source: MeteoSwiss ») : 14 stations de température dans le canton (19 pour les
+  précipitations), donc une mesure souvent prise à plusieurs kilomètres de la commune, parfois à une autre altitude.
+  La couche Météo montre la prévision du modèle à l'hôtel de ville, « maintenant » compris (ADR 0022, 14 décembre
+  2026).
 - **Perturbations CFF** (`data.sbb.ch … rail-traffic-information`) : figé depuis le 17 novembre 2026 (dernier
   enregistrement et `data_processed` ce jour-là, alors que le jeu se dit mis à jour toutes les 5 minutes), textes en
   anglais seulement. Les Perturbations attendent une source vivante ; SIRI-SX passe par le Worker (phase 2).
@@ -57,7 +61,10 @@ après la fermeture de l'API REST du MapServer du canton (ADR 0019).
 
 ## Introuvables au 13 octobre 2026
 
-- alertes météo officielles en données ouvertes (annoncées par MétéoSuisse pour fin 2026 au plus tôt) ;
+- alertes météo officielles en données ouvertes : toujours absentes au 14 décembre 2026 (aucune collection sur
+  `data.geo.admin.ch`), et la feuille de route open data de MétéoSuisse d'octobre 2026 à mars 2027
+  (`opendatadocs.meteoswiss.ch/general/roadmap`) ne les annonce plus. L'onglet Météo renvoie à la page des dangers
+  de MétéoSuisse ;
 - chantiers de la Ville de Lausanne ;
 - API de qualité de l'air vaudoise ;
 - journal régional vaudois en podcast.
