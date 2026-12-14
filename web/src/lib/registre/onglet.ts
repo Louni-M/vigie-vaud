@@ -53,6 +53,16 @@ export function nomOnglet(couche: Pick<CoucheInscrite, 'nom' | 'rubriques'>, fic
 }
 
 /**
+ * Le sujet que nomme l'aperçu d'une fiche commune sur téléphone (« Lausanne · Incidents · Voir la fiche › ») : le nom
+ * de l'onglet de la couche dessinée, qu'elle ait une rubrique à volet ou non (« Lausanne · Météo · … ») ; `null` quand
+ * la carte n'en dessine aucune.
+ */
+export function sujetDeLApercu(couches: readonly CoucheInscrite[], dessinee: string | null): string | null {
+	const couche = couches.find((c) => c.id === dessinee);
+	return couche ? nomOnglet(couche) : null;
+}
+
+/**
  * En tête de l'onglet d'une commune que la couche ne couvre pas : « Pas encore de données Routes pour cette
  * commune. », suivi de l'explication de la couche quand elle en donne une, et de son lien s'il y en a un.
  */

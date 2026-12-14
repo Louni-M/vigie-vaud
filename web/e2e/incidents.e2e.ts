@@ -81,17 +81,45 @@ test.describe('sur bureau', { tag: '@bureau' }, () => {
 		await expect(page.locator('#panneau-incidents').getByRole('heading', { name: /2\s*communiqués/ })).toBeVisible();
 	});
 
-	for (const largeur of [1024, 1280, 1920])
-		test(`à ${largeur} px, l’onglet choisi d’une fiche commune est dans la barre, et chaque nom en entier`, async ({ page }) => {
-			await page.setViewportSize({ width: largeur, height: 800 });
-			await arriver(page, '/commune/lausanne?onglet=incidents');
-			const barre = await page.getByRole('tablist', { name: 'Sujets de la fiche' }).boundingBox();
-			for (const nom of ['Permis de construire', 'Conseils communaux', 'Routes', 'Trains', 'Incidents']) {
-				const onglet = await page.getByRole('tab', { name: nom }).boundingBox();
-				expect(onglet!.x, nom).toBeGreaterThanOrEqual(barre!.x - 0.5);
-				expect(onglet!.x + onglet!.width, nom).toBeLessThanOrEqual(barre!.x + barre!.width + 0.5);
-			}
-		});
+	// Six onglets : en police large (DejaVu Sans, la police système de la CI sous Linux, ou Verdana), leurs noms dépassent
+	// la largeur de la fiche d'une quarantaine de pixels, et la barre défile de côté. L'onglet choisi y est en vue, et
+	// chaque nom s'y lit en entier, au besoin en la faisant défiler.
+	for (const police of [
+		{ nom: 'système', css: '' },
+		{ nom: 'large', css: `:root { --font-display: 'DejaVu Sans', Verdana, sans-serif !important; }` }
+	])
+		for (const largeur of [1024, 1280, 1920])
+			test(`à ${largeur} px, en police ${police.nom}, l’onglet choisi d’une fiche commune est dans la barre, et chaque nom en entier`, async ({
+				page
+			}) => {
+				await page.setViewportSize({ width: largeur, height: 800 });
+				// La police est posée avant que la page ne place la barre sur l'onglet choisi, comme une police du système.
+				if (police.css)
+					await page.addInitScript((css) => {
+						document.addEventListener('DOMContentLoaded', () => {
+							const style = document.createElement('style');
+							style.textContent = css;
+							document.head.append(style);
+						});
+					}, police.css);
+				await arriver(page, '/commune/lausanne?onglet=incidents');
+				const barre = page.getByRole('tablist', { name: 'Sujets de la fiche' });
+				const dans = async (nom: string) => {
+					const b = (await barre.boundingBox())!;
+					const o = (await page.getByRole('tab', { name: nom }).boundingBox())!;
+					expect(o.x, nom).toBeGreaterThanOrEqual(b.x - 0.5);
+					expect(o.x + o.width, nom).toBeLessThanOrEqual(b.x + b.width + 0.5);
+				};
+				await expect(page.getByRole('tab', { name: 'Incidents', selected: true })).toBeVisible();
+				await dans('Incidents');
+				for (const nom of ['Permis de construire', 'Conseils communaux', 'Routes', 'Trains', 'Météo', 'Incidents']) {
+					const onglet = page.getByRole('tab', { name: nom });
+					await onglet.scrollIntoViewIfNeeded();
+					await dans(nom);
+					// Le nom n'est pas coupé : l'onglet garde la largeur de son plus long mot.
+					expect(await onglet.evaluate((o) => o.scrollWidth <= o.clientWidth), nom).toBe(true);
+				}
+			});
 
 	test('un clic sur la marque d’une commune nommée par un seul communiqué ouvre ce communiqué', async ({ page }) => {
 		await arriver(page, '/?volet=incidents&vue=46.52179,6.63293,11.00');

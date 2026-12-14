@@ -268,9 +268,10 @@
 	}
 	/* Les onglets se partagent la largeur de la fiche ; un nom long passe à la ligne entre deux mots, jamais au milieu
 	   d'un mot (chaque onglet garde la largeur de son plus long mot). Quand même cela n'y tient pas (un petit
-	   téléphone), la barre défile de côté. Les marges sont au plus juste et la place en trop s'y ajoute : avec une
-	   police système large (DejaVu Sans sous Linux, Verdana), les cinq onglets tiennent sur bureau, où des marges de
-	   7 px les faisaient défiler de 28 px. */
+	   téléphone), la barre défile de côté. Les marges sont au plus juste et la place en trop s'y ajoute. Avec une
+	   police système large (DejaVu Sans sous Linux, Verdana), les six onglets dépassent la fiche de bureau d'une
+	   quarantaine de pixels : la barre défile, l'onglet choisi en vue (cinq y tenaient, et des marges de 7 px les
+	   faisaient défiler de 28 px). */
 	.onglets button {
 		flex: 1 1 auto;
 		min-width: min-content;
@@ -289,8 +290,8 @@
 		color: var(--color-muted);
 		cursor: pointer;
 	}
-	/* Les badges de fraîcheur des sources de l'onglet choisi, sur une ligne sous la barre : sous chaque onglet, cinq
-	   colonnes de badges coupés au milieu des mots prenaient plus de 200 px. */
+	/* Les badges de fraîcheur des sources de l'onglet choisi, sur une ligne sous la barre : sous chaque onglet, des
+	   colonnes de badges coupés au milieu des mots prenaient plus de 200 px dès le cinquième onglet. */
 	.sources {
 		display: flex;
 		flex-wrap: wrap;
