@@ -72,6 +72,12 @@
 	// Fondu à l'arrivée : le marqueur est ajouté transparent, puis apparaît.
 	map.setPaintProperty(MARQUEUR, 'icon-opacity', 1);
 
+	/** Taille de l'épingle quand la fiche du Grand Conseil est ouverte : plus grande, comme l'hôtel de ville ouvert. */
+	const OUVERT = 1.25;
+	const ouvert = $derived(ctx.fiche?.id === FICHE_GRAND_CONSEIL);
+	// L'épingle grandit autour de sa pointe (`icon-anchor` : bottom), qui reste sur le Parlement.
+	$effect(() => void map.setLayoutProperty(MARQUEUR, 'icon-size', ouvert ? OUVERT : 1));
+
 	/** Le marqueur ouvre la fiche du Grand Conseil ; l'hôtel de ville de Lausanne, dessiné au-dessus, l'emporte. */
 	function clic(e: MapLayerMouseEvent) {
 		if (ctx.recouvert([e.point.x, e.point.y])) return;
@@ -105,7 +111,7 @@
 			contenu.append(titre, lieu);
 			const [dx, dy] = decalage();
 			bulle
-				.setOffset([dx, dy - HAUTEUR_EPINGLE])
+				.setOffset([dx, dy - HAUTEUR_EPINGLE * (ouvert ? OUVERT : 1)])
 				.setLngLat(PARLEMENT)
 				.setDOMContent(contenu)
 				.addTo(map);
