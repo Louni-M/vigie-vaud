@@ -539,3 +539,5 @@ ts	id	event	commit	hash	note	result
 2026-12-14T11:53:40Z	sujet-se-revele	sync	9e8c795	544276fb98b30673	sujet.ts : ajout de ouvrirCommune (onglet demandé fait suivre la rubrique) ; modèle resserré (interrupteur fixé à true, texte du Grand Conseil, onglet-sans-suivre) ; vérificateur relancé, exhaustif, 43 états	holds
 2026-12-14T12:44:07Z	clic-reclame	run	2644edb	164c13149c38dfee	exit 0, 15.5 s	holds
 2026-12-14T12:44:23Z	clic-reclame	sync	2644edb	164c13149c38dfee	registre.svelte.ts : règle du sujet unique (accorder, sujet.ferme, parcours des onglets) ; reclamer et cede inchangés ; e2e trains rejoué, passe	holds
+2026-12-14T13:20:43Z	clic-reclame	run	cd9ea4e	ccc1d206ff71964a	exit 0, 8.2 s	holds
+2026-12-14T13:20:52Z	clic-reclame	sync	cd9ea4e	ccc1d206ff71964a	registre.svelte.ts : réécriture de l'adresse accordée (ecrites++ à la lecture initiale) ; reclamer et cede inchangés ; e2e trains rejoué, passe	holds
