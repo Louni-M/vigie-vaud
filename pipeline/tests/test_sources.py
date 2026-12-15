@@ -13,7 +13,7 @@ from schema import Conseil, lire_sources, niveau_de, nom_du_conseil
 RACINE = Path(__file__).resolve().parents[2]
 
 
-def test_sources_json_declare_les_sources_de_j0_la_dgmr_les_trains_les_incidents_et_les_trois_conseils():
+def test_sources_json_declare_les_sources_de_j0_la_dgmr_les_trains_la_meteo_les_incidents_et_les_trois_conseils():
     fichier = lire_sources(RACINE / "sources.json")
 
     # Les sources communales (`site-<n° OFS>`, bloc `site`) suivent : voir `test_declarations_sources.py`.
@@ -21,6 +21,7 @@ def test_sources_json_declare_les_sources_de_j0_la_dgmr_les_trains_les_incidents
         "camac-permis",
         "dgmr-restrictions",
         "transport-departs",
+        "open-meteo-prevision",
         "didok-gares",
         "swisstopo-fond",
         "swisstopo-recherche",

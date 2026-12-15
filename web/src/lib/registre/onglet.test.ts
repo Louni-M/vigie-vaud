@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { messageNonCouvert, nomOnglet, sourcesDeLOnglet } from './onglet.js';
+import { messageNonCouvert, nomOnglet, sourcesDeLOnglet, sujetDeLApercu } from './onglet.js';
+import { COUCHES } from './couches.js';
 import { coucheConseils } from '#lib/couches/conseils/index.js';
 import { couchePermis } from '#lib/couches/permis/index.js';
 import type { Source } from '#lib/schema.js';
@@ -114,5 +115,20 @@ describe('nom d’un onglet et du fil d’Ariane', () => {
 
 	it('est à défaut le nom de la couche', () => {
 		expect(nomOnglet({ nom: 'Trains' })).toBe('Trains');
+	});
+});
+
+describe('sujet nommé par l’aperçu d’une fiche commune, sur téléphone', () => {
+	it('est le nom de l’onglet de la couche dessinée, même sans rubrique : « Lausanne · Météo · Voir la fiche › »', () => {
+		expect(sujetDeLApercu(COUCHES, 'meteo')).toBe('Météo');
+	});
+
+	it('est le nom de la rubrique à volet des autres couches', () => {
+		expect(sujetDeLApercu(COUCHES, 'incidents')).toBe('Incidents');
+		expect(sujetDeLApercu(COUCHES, 'conseils')).toBe('Conseils communaux');
+	});
+
+	it('n’est rien quand la carte ne dessine aucune couche', () => {
+		expect(sujetDeLApercu(COUCHES, null)).toBeNull();
 	});
 });

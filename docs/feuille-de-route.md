@@ -14,11 +14,12 @@ Fait : l'étiquette `chantiers-hebergee` conserve l'ancienne version, qui héber
 - **Écrans** : conçu d'abord pour le bureau ; sur téléphone, une vue plein écran à la fois : le panneau, la carte ou
   la fiche (ADR 0018).
 - **Sommaire** à l'arrivée, dans un panneau posé sur la carte : une ligne par rubrique (Permis de construire, Routes,
-  Conseils communaux, Grand Conseil, puis Trains, Incidents, Météo, Presse…), avec son nombre ; une ligne ouvre la
+  Conseils communaux, Grand Conseil, puis Trains, Incidents, Presse…), avec son nombre ; une ligne ouvre la
   liste de son sujet, et la carte ne dessine que lui.
 - **Un marqueur « hôtel de ville » par commune** (position : voir `docs/sources.md`).
 - Un clic sur ce marqueur ouvre la **fiche commune**, organisée en onglets, un par sujet : Permis de construire,
-  Conseils communaux, Routes, puis Presse, Radio, Météo. Elle remplace et étend `/commune/[slug]`.
+  Conseils communaux, Routes, puis Trains, Météo, Incidents, Presse, Radio. Météo n'a qu'un onglet, sans ligne au
+  sommaire (ADR 0022). Elle remplace et étend `/commune/[slug]`.
 - **Le Grand Conseil** a son propre marqueur, au Parlement vaudois (Cité, Lausanne).
 - **Une légende de la carte** expliquait chaque marqueur visible, hôtels de ville compris ; elle est retirée
   (novembre 2026, ADR 0018).
@@ -43,7 +44,7 @@ météo, radios, accidents.
 | **J3 Conseils communaux** | Scrapers des sites communaux pour couvrir le plus de communes possible dans la couche Conseils, plateforme par plateforme : i-web, Quicksite (avec Montreux et Vevey), Webcommunes et COMMUNEapp, publiés l'un après l'autre, en une étape de J3 par plateforme, chacune avec sa branche et sa PR (environ 80 communes et 230 000 habitants) ; une commune est couverte dès ses Séances. Décisions : carte « J3 Conseils communaux spécifié » ; spécification [#144](https://github.com/Louni-M/vigie-vaud/issues/144) |
 | **J4 Trains** | Gares sur la carte (Didok, voie Préparée), départs et retards en direct au clic (transport.opendata.ch) : fait (PR #248). Reste le panneau des Perturbations : le flux des CFF (`rail-traffic-information`) est figé depuis le 17 novembre 2026, il attend une source vivante (SIRI-SX, Worker de la phase 2) |
 | **J5 Presse et incidents** | Flux RSS via le cron ; couche « Incidents » tirée des communiqués de police et rattachée aux communes : faite (PR #252, ADR 0021). Reste la presse |
-| **J6 Météo** | Mesures actuelles MétéoSuisse ; prévisions Open-Meteo dans la fiche ; pas d'alertes officielles (pas en données ouvertes), lien vers MétéoSuisse à la place |
+| **J6 Météo** | Un onglet Météo dans la fiche commune : le temps qu'il fait et la prévision des 24 prochaines heures, tirés du modèle ICON-CH1 de MétéoSuisse par Open-Meteo, à l'hôtel de ville, lus en direct (ADR 0022). Ni ligne au sommaire ni dessin sur la carte ; pas de mesures de stations (14 stations de température pour 300 communes) ni de prévision sur plusieurs jours. Pas d'avertissements officiels, toujours absents des données ouvertes : un lien vers la page des dangers de MétéoSuisse à la place |
 | **J7 Radios** | Lecteur persistant, environ 8 stations choisies à la main, « Radios locales ici » par commune, raccourci vers le dernier journal RTS |
 
 ### Phase 2

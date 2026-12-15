@@ -36,8 +36,9 @@ const couche = (id, { onglet = true, fiche = true, rubriques = [{ id, rang: 10 }
 
 /**
  * Le registre du modèle : Permis (premier onglet), Routes, Conseils (une rubrique à volet et une à fiche propre,
- * comme le Grand Conseil), Hôtels de ville (permanente, ni rubrique ni onglet), et Météo, une rubrique à volet dont
- * la couche n'a pas d'onglet dans la fiche commune.
+ * comme le Grand Conseil), Météo (un onglet sans rubrique ni élément), Hôtels de ville (permanente, ni rubrique ni
+ * onglet), et Liste, une rubrique à volet dont la couche n'a pas d'onglet dans la fiche commune (aucune couche du site
+ * n'a cette forme aujourd'hui ; sujet.ts la prévoit).
  */
 const COUCHES = [
 	couche('permis'),
@@ -47,12 +48,13 @@ const COUCHES = [
 		// Un texte du Grand Conseil (« gc-… ») va à la rubrique Grand Conseil, une séance communale à Conseils communaux.
 		rubriqueDe: (el) => (el.startsWith('gc') ? 'grand-conseil' : 'conseils')
 	},
+	couche('meteo', { fiche: false, rubriques: [] }),
 	couche('hotels-de-ville', { onglet: false, fiche: false, rubriques: [], permanente: true }),
-	couche('meteo', { onglet: false, fiche: false, rubriques: [{ id: 'meteo', rang: 40 }] })
+	couche('liste', { onglet: false, fiche: false, rubriques: [{ id: 'liste', rang: 40 }] })
 ];
-const ONGLETS = ['permis', 'routes', 'conseils'];
-/** Les valeurs du panneau : le sommaire, les rubriques à volet, et deux qui n'en sont pas (fiche propre, inconnue). */
-const PANNEAUX = [SOMMAIRE, 'permis', 'routes', 'conseils', 'meteo'];
+const ONGLETS = ['permis', 'routes', 'conseils', 'meteo'];
+/** Les valeurs du panneau : le sommaire et les rubriques à volet. Météo n'en a pas. */
+const PANNEAUX = [SOMMAIRE, 'permis', 'routes', 'conseils', 'liste'];
 
 /** L'onglet que montre la fiche commune ouverte, et la couche que dessine la carte : les fonctions du site. */
 const montre = (st) => (st.commune ? (ongletCourant(ongletsDeLaFiche(COUCHES, null), st.s.onglet, st.s.ouvert)?.id ?? null) : null);
@@ -60,12 +62,21 @@ const dessinee = (st) => coucheDessinee(COUCHES, { panneau: st.s.panneau, onglet
 /** Le sujet de la rubrique ouverte, quand la fiche commune peut le montrer ; `null` sinon. */
 const sujetAGauche = (st) => ongletDeLaRubrique(COUCHES, st.s.panneau);
 const element = (c) => (c === 'gc' ? { couche: 'conseils', element: 'gc-1' } : { couche: c, element: `${c}-1` });
-/** Les éléments du modèle : un par couche à onglet, et un texte du Grand Conseil ouvert dans la fiche commune. */
-const ELEMENTS = [...ONGLETS, 'gc'];
+/**
+ * Les éléments du modèle : un par couche à onglet qui en a (Météo n'en a pas), et un texte du Grand Conseil ouvert dans
+ * la fiche commune.
+ */
+const ELEMENTS = ['permis', 'routes', 'conseils', 'gc'];
 /** La couche de la rubrique ouverte à gauche (ici, une rubrique porte le nom de sa couche) ; `null` au sommaire. */
 const coucheAGauche = (st) => (st.s.panneau === SOMMAIRE ? null : st.s.panneau);
-/** Spécification : le panneau reste au sommaire et sur une rubrique de la même couche ; sinon, il suit `c`. */
-const panneauAttendu = (a, c) => (!SUJET_UNIQUE || coucheAGauche(a) === null || coucheAGauche(a) === c ? a.s.panneau : c);
+/** Les couches à onglet sans rubrique : choisir leur onglet ramène le panneau au sommaire. */
+const SANS_RUBRIQUE = ['meteo'];
+/**
+ * Spécification : le panneau reste au sommaire et sur une rubrique de la même couche ; sinon, il suit `c`, ou revient
+ * au sommaire quand `c` n'a pas de rubrique.
+ */
+const panneauAttendu = (a, c) =>
+	!SUJET_UNIQUE || coucheAGauche(a) === null || coucheAGauche(a) === c ? a.s.panneau : SANS_RUBRIQUE.includes(c) ? SOMMAIRE : c;
 /** Hors de sa précondition, le registre n'appelle pas la fonction : l'état revient tel quel. */
 const si = (pre, apply) => (st) => (pre(st) ? apply(st) : st);
 const meme = (a, b) => JSON.stringify(a) === JSON.stringify(b);
@@ -75,7 +86,8 @@ export const model = {
 	assumptions: [
 		"une seule fiche commune à la fois, ouverte ou non ; la fiche propre (Grand Conseil) n'est pas modélisée : sans fiche commune, la carte suit la rubrique",
 		"un élément par couche à onglet, ouvert dans la fiche commune ; l'historique et l'adresse ne sont pas modélisés (vérifiés par les tests du registre)",
-		"le panneau reçoit le sommaire, une rubrique à volet, ou la rubrique d'une couche sans onglet (météo) ; une valeur inconnue est donnée au sommaire par l'adresse avant d'arriver ici",
+		"le panneau reçoit le sommaire, une rubrique à volet, ou la rubrique d'une couche sans onglet (liste) ; une valeur inconnue est donnée au sommaire par l'adresse avant d'arriver ici",
+		"météo a un onglet sans rubrique : la choisir ne peut ouvrir aucune rubrique dans le panneau",
 		'liveness sous équité forte : un pas toujours possible finit par être fait'
 	],
 	// Les fonctions de sujet.ts ne refusent rien : chaque pas est permis partout où sa précondition l'est.
@@ -184,7 +196,7 @@ export const model = {
 		},
 		{
 			name: 'sans-fiche-la-rubrique',
-			holds: (st) => st.commune || dessinee(st) === (sujetAGauche(st) ?? (st.s.panneau === 'meteo' ? 'meteo' : null)) || 'sans fiche commune, la carte ne dessine pas la rubrique ouverte'
+			holds: (st) => st.commune || dessinee(st) === (sujetAGauche(st) ?? (st.s.panneau === 'liste' ? 'liste' : null)) || 'sans fiche commune, la carte ne dessine pas la rubrique ouverte'
 		},
 		{
 			name: 'element-dans-son-onglet',

@@ -45,10 +45,10 @@
 >
 
 <style>
-	/* La couleur vient de `.muted`, ou de `.erreur` en cas d'échec (almanach.css). */
+	/* La couleur vient de `.muted`, ou de `.erreur` en cas d'échec (almanach.css). Un badge trop long pour la fiche passe
+	   à la ligne ; ses heures (« 19 h ») ont des espaces insécables. */
 	.badge {
 		font-size: 12px;
 		font-weight: 400;
-		white-space: nowrap;
 	}
 </style>

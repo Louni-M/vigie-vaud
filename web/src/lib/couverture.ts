@@ -1,5 +1,6 @@
 // Couverture déduite (décisions de #10) : il n'existe pas de fichier Couverture. Le site la déduit de la
 // Couverture déclarée dans `sources.json`, de l'état des sources écrit par le cron et de l'heure courante.
+import { heureDe } from './dates.js';
 import type { CoucheInscrite } from './registre/types.js';
 import type { EtatSource, EtatSources, Plateforme, RaisonNonCouvert, Source } from './schema.js';
 import { libelleDonne, niveauDe, nomDePlateforme } from './sources.js';
@@ -273,7 +274,6 @@ export const RAISONS: Record<RaisonNonCouvert, { cellule: string; onglet: (de: s
 };
 
 const jour = new Intl.DateTimeFormat('fr-CH', { day: 'numeric', month: 'short', timeZone: 'Europe/Zurich' });
-const heure = new Intl.DateTimeFormat('fr-CH', { hour: 'numeric', minute: '2-digit', timeZone: 'Europe/Zurich' });
 
 /**
  * Un instant à l'heure de Lausanne, à la minute : « 12 oct., 14 h », « 1 déc., 8 h 47 ». L'heure ne se coupe pas en fin
@@ -281,8 +281,7 @@ const heure = new Intl.DateTimeFormat('fr-CH', { hour: 'numeric', minute: '2-dig
  */
 export function dateHeure(iso: string): string {
 	const d = new Date(iso);
-	const [h, m] = heure.format(d).split(':').map(Number);
-	return `${jour.format(d)}, ${h} h${m ? ` ${String(m).padStart(2, '0')}` : ''}`;
+	return `${jour.format(d)}, ${heureDe(d)}`;
 }
 
 /** Libellé du mode : « API », « Scrapé » ou « Non couvert ». */

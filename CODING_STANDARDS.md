@@ -15,6 +15,7 @@ Les défauts qu'un changement doit éviter dans ce dépôt, et qu'une revue cher
 
 - **Les tests ne quittent pas la machine.** Git se teste contre un dépôt nu, les services par leurs faux, sans requête DNS ni appel réseau réel. (`774cb9a`)
 - **Le code et les tests tournent aussi sous Windows.** Toute lecture ou écriture de texte et tout appel de sous-processus nomment l'encodage utf-8. Un chemin se compare sous sa forme à barres obliques. Un test ne dépend ni de la fin de ligne du système ni d'un délai fixe : il attend l'état qu'il vérifie. (`b94f92a`, `8b5b371`, `80ba7b6`, `fc29ada`, `436c615`, `2fa6fb1` ; PR #237 : `30b546f`)
+- **Un test de bout en bout passe à toute heure.** Les faux services du banc (`web/tests/`) placent leurs données par rapport à l'horloge réelle. Un libellé qui change avec l'heure du jour ou au passage de minuit (« demain », « d’hier ») prend donc une autre forme quand la CI tourne la nuit. Un test qui vérifie un tel libellé accepte chacune de ses formes, ou fixe l'horloge de la page. (revue de l'onglet Météo : `df96042`)
 
 ## Pipeline
 

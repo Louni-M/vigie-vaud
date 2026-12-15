@@ -37,7 +37,7 @@ export type Lien = string;
  */
 export type Retraits = Retrait[];
 export type VoieAcces = 'direct' | 'cron' | 'worker' | 'preparee';
-export type SorteFraicheur = 'donnee' | 'requete' | 'millesime' | 'import';
+export type SorteFraicheur = 'donnee' | 'requete' | 'millesime' | 'import' | 'calcul';
 export type ModeCouverture = 'api' | 'scrape' | 'non_couvert';
 export type RaisonNonCouvert =
 	'preavis_seuls' | 'rien_en_ligne' | 'demande_commune' | 'refus_robots' | 'nouveau_site' | 'forme_non_lue';

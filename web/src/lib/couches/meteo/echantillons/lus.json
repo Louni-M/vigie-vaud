@@ -1,0 +1,15 @@
+{
+ "lausanne.json": {
+  "adresse": "https://api.open-meteo.com/v1/forecast?latitude=46.52179&longitude=6.63293&models=meteoswiss_icon_ch1&current=temperature_2m%2Cweather_code%2Cis_day%2Cprecipitation%2Cwind_speed_10m%2Cwind_gusts_10m&hourly=temperature_2m%2Cweather_code%2Cis_day%2Cprecipitation%2Cwind_speed_10m%2Cwind_gusts_10m&wind_speed_unit=kmh&timeformat=unixtime",
+  "lu_a": "2026-12-14T21:42:26"
+ },
+ "meta.json": {
+  "adresse": "https://api.open-meteo.com/data/meteoswiss_icon_ch1/static/meta.json",
+  "lu_a": "2026-12-14T21:41:41"
+ },
+ "nuit-heure-hiver.json": {
+  "adresse": "https://historical-forecast-api.open-meteo.com/v1/forecast?latitude=46.52179&longitude=6.63293&models=meteoswiss_icon_ch1&current=temperature_2m,weather_code,is_day,precipitation,wind_speed_10m,wind_gusts_10m&hourly=temperature_2m,weather_code,is_day,precipitation,wind_speed_10m,wind_gusts_10m&wind_speed_unit=kmh&timeformat=unixtime&start_date=2026-10-24&end_date=2026-10-25",
+  "lu_a": "2026-12-14T21:38:00",
+  "derive": "La série horaire est celle de la réponse. Le bloc current, qui donnait l'instant de la lecture (14 décembre), est remplacé par celui du 24 octobre à 23 h 30 : valeurs de l'heure de 23 h, précipitations sur 15 min inventées (0,05 mm)."
+ }
+}

@@ -36,6 +36,23 @@ describe('Protection des données, destinataires', () => {
 		expect(ligne).toContain('la gare que vous ouvrez');
 		expect(ligne).toContain('rien tant qu’aucune gare n’est ouverte');
 	});
+
+	it('nomme Open-Meteo, qui reçoit l’adresse IP et la position de la commune, seulement tant que l’onglet Météo est ouvert', () => {
+		const ligne = html.match(/<tr[^>]*data-destinataire="meteo"[^>]*>([\s\S]*?)<\/tr>/)![1];
+		const texteLigne = sansBalises(ligne);
+		expect(texteLigne).toContain('Open-Meteo (OpenMeteo GmbH), pour la prévision météo');
+		expect(texteLigne).toContain('votre adresse IP et la position de l’hôtel de ville de la commune ouverte');
+		expect(texteLigne).toContain('rien tant qu’aucun onglet Météo n’est ouvert');
+		const cases = Object.fromEntries(
+			[...ligne.matchAll(/data-titre="([^"]+)"[^>]*>([\s\S]*?)<\/t[dh]>/g)].map((m) => [m[1], sansBalises(m[2])])
+		);
+		expect(cases.Pays).toBe('Suisse');
+		expect(cases.Garantie).toBe('en Suisse');
+	});
+
+	it('montre Open-Meteo dans le trajet de la visite', () => {
+		expect(html).toMatch(/>Open-Meteo<\/strong>\s*<span class="role[^"]*">prévision météo<\/span>/);
+	});
 });
 
 describe('Protection des données, sommaire et ancres', () => {

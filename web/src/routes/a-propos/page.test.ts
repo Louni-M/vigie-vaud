@@ -187,6 +187,35 @@ describe('À propos, section Trains', () => {
 	});
 });
 
+describe('À propos, section Météo', () => {
+	const meteo = section(couches, 'Météo');
+
+	it('a une ancre, et vient après Trains et avant Incidents', () => {
+		expect(couches).toContain('<h3 id="meteo"');
+		expect(couches.search(titreH3('Météo'))).toBeGreaterThan(couches.search(titreH3('Trains')));
+		expect(couches.search(titreH3('Météo'))).toBeLessThan(couches.search(titreH3('Incidents')));
+	});
+
+	it('dit que c’est la prévision d’un modèle pour un point par commune, et non une mesure', () => {
+		expect(texte(meteo)).toContain('prévision du modèle ICON-CH1 de MétéoSuisse');
+		expect(texte(meteo)).toContain('à la position de son hôtel de ville');
+		expect(texte(meteo)).toContain('pas une mesure');
+		expect(meteo).toContain('href="https://open-meteo.com/"');
+	});
+
+	it('dit que les avertissements officiels n’y sont pas', () => {
+		expect(texte(meteo)).toContain('Les avertissements officiels de MétéoSuisse n’y sont pas');
+	});
+});
+
+describe('À propos, liste Sources, Météo', () => {
+	it('montre la prévision d’Open-Meteo sous Météo, avec sa licence et sa voie d’accès', () => {
+		const t = texte(section(sources, 'Météo'));
+		expect(t).toContain('Prévision du modèle ICON-CH1 de MétéoSuisse (Open-Meteo)');
+		expect(t).toContain('CC BY 4.0');
+	});
+});
+
 describe('À propos, liste Sources, Trains', () => {
 	it('montre Didok et transport.opendata.ch sous Trains', () => {
 		const t = texte(section(sources, 'Trains'));

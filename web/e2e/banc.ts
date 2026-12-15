@@ -3,6 +3,7 @@ import { test as base, expect, type BrowserContext, type Page, type Route } from
 import { entite, fauxCanton } from '../tests/faux-canton.js';
 import { DONNEES, GENERE, fauxDepotConseils, indexConseils, ligneObjet, type FauxDepotConseils } from '../tests/faux-conseils.js';
 import { fauxDeparts } from '../tests/faux-departs.js';
+import { fauxMeteo } from '../tests/faux-meteo.js';
 import { fichierIncidents } from '../tests/faux-incidents.js';
 import { fauxDgmr } from '../tests/faux-dgmr.js';
 import { margeDuPanneau } from '../src/lib/socle/marge.js';
@@ -92,7 +93,7 @@ async function servir(route: Route, faux: typeof fetch, adresse = route.request(
 
 async function installerServices(
 	context: BrowserContext
-): Promise<{ departs: ReturnType<typeof fauxDeparts>; depot: FauxDepotConseils }> {
+): Promise<{ departs: ReturnType<typeof fauxDeparts>; meteo: ReturnType<typeof fauxMeteo>; depot: FauxDepotConseils }> {
 	const canton = fauxCanton(DOSSIERS);
 	const dgmr = fauxDgmr({});
 	const depot = fauxDepotConseils({
@@ -126,7 +127,10 @@ async function installerServices(
 	// Tableau des départs d'une Gare ouverte (transport.opendata.ch).
 	const departs = fauxDeparts();
 	await context.route('https://transport.opendata.ch/**', (r) => servir(r, departs.fetch));
-	return { departs, depot };
+	// Prévision de l'onglet Météo et heure du calcul du modèle (Open-Meteo) ; toute autre adresse y répond 404.
+	const meteo = fauxMeteo();
+	await context.route('https://api.open-meteo.com/**', (r) => servir(r, meteo.fetch));
+	return { departs, meteo, depot };
 }
 
 /**
@@ -163,6 +167,8 @@ export interface Reseau {
 	inattendues: string[];
 	/** Le faux tableau des départs : ses requêtes, et sa panne. */
 	departs: ReturnType<typeof fauxDeparts>;
+	/** Le faux Open-Meteo : ses requêtes, et sa panne. */
+	meteo: ReturnType<typeof fauxMeteo>;
 	/** Le faux dépôt de données : ses fichiers, ses requêtes, sa panne. */
 	depot: FauxDepotConseils;
 }

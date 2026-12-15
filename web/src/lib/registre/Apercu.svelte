@@ -6,7 +6,7 @@
 	 * La croix ferme la fiche, et l'aperçu avec elle.
 	 */
 	import { deNom } from './elision.js';
-	import { rubriquesDuSommaire } from './rubriques.js';
+	import { sujetDeLApercu } from './onglet.js';
 	import type { Registre } from './registre.svelte.js';
 	import type { Chargeur } from './types.js';
 
@@ -16,17 +16,12 @@
 	const couche = $derived(
 		registre.couches.find((c) => c.id === registre.ouvert?.couche && c.composants.Apercu) ?? null
 	);
-	/** « Fermer l’aperçu d’Yverdon-les-Bains » pour une commune ; une fiche propre est nommée telle quelle. */
 	/**
-	 * Le sujet que la carte dessine, nommé comme sa rubrique (« Pully · Incidents · Voir la fiche › ») : sur téléphone,
-	 * la liste qui le dit est sur un autre écran.
+	 * Le sujet que la carte dessine, nommé comme son onglet (« Pully · Incidents · Voir la fiche › », « Pully · Météo ·
+	 * … ») : sur téléphone, la liste ou l'onglet qui le dit est sur un autre écran.
 	 */
-	const sujet = $derived(
-		registre.commune
-			? rubriquesDuSommaire(registre.couches).find((x) => !x.rubrique.fiche && x.couche.id === registre.dessinee)
-					?.rubrique.nom
-			: undefined
-	);
+	const sujet = $derived(registre.commune ? sujetDeLApercu(registre.couches, registre.dessinee) : null);
+	/** « Fermer l’aperçu d’Yverdon-les-Bains » pour une commune ; une fiche propre est nommée telle quelle. */
 	const fermerLibelle = $derived(registre.commune ? `Fermer l’aperçu ${deNom(nom)}` : `Fermer l’aperçu : ${nom}`);
 	const chargerApercu = (c: NonNullable<typeof couche>) =>
 		registre.composant(c, 'Apercu') as ReturnType<Chargeur<unknown, { voir: () => void }>>;

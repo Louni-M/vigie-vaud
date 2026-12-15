@@ -16,3 +16,18 @@ export function joursRestants(fin?: string | null, aujourdhui = new Date()): num
 const JOUR_A_LAUSANNE = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Zurich' });
 /** Le jour d'un instant à Lausanne, AAAA-MM-JJ. */
 export const jourDe = (d: Date) => JOUR_A_LAUSANNE.format(d);
+
+const HEURE_A_LAUSANNE = new Intl.DateTimeFormat('fr-CH', {
+	hour: 'numeric',
+	minute: '2-digit',
+	hourCycle: 'h23',
+	timeZone: 'Europe/Zurich'
+});
+/**
+ * L'heure d'un instant à Lausanne, quel que soit le fuseau de l'appareil : « 17 h 23 », et « 2 h » à l'heure pile.
+ * Elle ne se coupe pas en fin de ligne : ses espaces sont insécables (U+00A0).
+ */
+export function heureDe(d: Date | number): string {
+	const [h, m] = HEURE_A_LAUSANNE.format(d).split(':').map(Number);
+	return `${h} h${m ? ` ${String(m).padStart(2, '0')}` : ''}`;
+}

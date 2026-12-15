@@ -265,6 +265,9 @@ describe('grisage de la carte', () => {
 		expect(c.grisees('permis')).toEqual([]);
 		expect(c.grisees('routes')).toEqual([]);
 		expect(c.grisees('hotels-de-ville')).toEqual([]);
+		// Météo : sa source n'a pas de Couverture, la couche couvre toutes les communes et n'a pas de ligne sur la page.
+		expect(c.grisees('meteo')).toEqual([]);
+		expect(c.sources.map((s) => s.source.id)).not.toContain('open-meteo-prevision');
 	});
 });
 

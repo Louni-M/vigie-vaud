@@ -79,7 +79,7 @@ class Enveloppe(Modele):
 
 IdSource = TypeAliasType("IdSource", Annotated[str, StringConstraints(pattern=r"^[a-z0-9]+(-[a-z0-9]+)*$")])
 VoieAcces = TypeAliasType("VoieAcces", Literal["direct", "cron", "worker", "preparee"])
-SorteFraicheur = TypeAliasType("SorteFraicheur", Literal["donnee", "requete", "millesime", "import"])
+SorteFraicheur = TypeAliasType("SorteFraicheur", Literal["donnee", "requete", "millesime", "import", "calcul"])
 ModeCouverture = TypeAliasType("ModeCouverture", Literal["api", "scrape", "non_couvert"])
 RaisonNonCouvert = TypeAliasType(
     "RaisonNonCouvert",
