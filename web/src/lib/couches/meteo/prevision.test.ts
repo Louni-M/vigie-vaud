@@ -3,6 +3,7 @@ import {
 	adressePrevision,
 	affichage,
 	ciel,
+	pictogramme,
 	lireCalcul,
 	lirePrevision,
 	META,
@@ -53,6 +54,7 @@ describe('affichage d’une réponse normale', () => {
 	it('montre le temps qu’il fait maintenant, avec la pluie de l’heure en cours', () => {
 		expect(a?.maintenant).toEqual({
 			ciel: 'couvert',
+			pictogramme: { dessin: 'couvert', nuit: true },
 			temperature: '7 °C',
 			precipitation: '0 mm',
 			vent: '4 km/h',
@@ -73,14 +75,15 @@ describe('affichage d’une réponse normale', () => {
 			heure: '22 h',
 			jour: null,
 			ciel: 'couvert',
+			pictogramme: { dessin: 'couvert', nuit: true },
 			temperature: '7 °C',
 			precipitation: '0 mm',
 			vent: '5 km/h',
 			rafales: '10 km/h'
 		});
 		// Ciel dégagé avant et après le lever du jour.
-		expect(a?.lignes[8]).toMatchObject({ heure: '6 h', ciel: 'clair' });
-		expect(a?.lignes[11]).toMatchObject({ heure: '9 h', ciel: 'soleil' });
+		expect(a?.lignes[8]).toMatchObject({ heure: '6 h', ciel: 'clair', pictogramme: { dessin: 'degage', nuit: true } });
+		expect(a?.lignes[11]).toMatchObject({ heure: '9 h', ciel: 'soleil', pictogramme: { dessin: 'degage', nuit: false } });
 	});
 });
 
@@ -136,6 +139,7 @@ describe('nuit du retour à l’heure d’hiver', () => {
 	it('donne à « Maintenant » la pluie de l’heure en cours tirée de la série horaire, pas celle du quart d’heure', () => {
 		expect(a?.maintenant).toEqual({
 			ciel: 'bruine',
+			pictogramme: { dessin: 'bruine', nuit: true },
 			temperature: '8 °C',
 			precipitation: '0,2 mm',
 			vent: '10 km/h',
@@ -218,6 +222,16 @@ describe('ciel', () => {
 			expect(ciel(code, false)).toMatch(/\p{L}/u);
 		}
 		expect(() => ciel(4, true)).toThrow(ReponseIllisible);
+	});
+
+	it('a un pictogramme pour chaque code documenté, la lune remplaçant le soleil la nuit', () => {
+		for (const code of DOCUMENTES) {
+			expect(pictogramme(code, true).nuit).toBe(false);
+			expect(pictogramme(code, false)).toEqual({ dessin: pictogramme(code, true).dessin, nuit: true });
+		}
+		expect(pictogramme(0, true).dessin).toBe('degage');
+		expect(pictogramme(96, false).dessin).toBe('orage');
+		expect(() => pictogramme(4, true)).toThrow(ReponseIllisible);
 	});
 });
 

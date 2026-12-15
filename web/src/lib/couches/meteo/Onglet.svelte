@@ -12,6 +12,7 @@
 	import type { CauseEchec } from '#lib/fraicheur.js';
 	import type { Contexte } from '#lib/registre/types.js';
 	import { meteo, type SuiviMeteo } from './donnees.svelte.js';
+	import Pictogramme from './Pictogramme.svelte';
 	import { affichage } from './prevision.js';
 
 	let { ctx }: { ctx: Contexte<undefined> } = $props();
@@ -84,6 +85,7 @@
 		<section class="maintenant" aria-labelledby="meteo-maintenant">
 			<h3 id="meteo-maintenant">Maintenant</h3>
 			<p class="principal">
+				{#if vue.maintenant.pictogramme}<Pictogramme p={vue.maintenant.pictogramme} taille={48} />{/if}
 				<span class="temperature">{vue.maintenant.temperature}</span>
 				<span class="ciel">{vue.maintenant.ciel}</span>
 			</p>
@@ -101,6 +103,7 @@
 				<span class="heure"
 					>{#if l.jour}<span class="jour">{`${l.jour} `}</span>{/if}<time datetime={new Date(l.a).toISOString()}>{l.heure}</time></span
 				>
+				<span class="picto">{#if l.pictogramme}<Pictogramme p={l.pictogramme} taille={28} />{/if}</span>
 				<span class="temperature">{l.temperature}</span>
 				<span class="ciel">{l.ciel}</span>
 				<span class="details">
@@ -152,7 +155,7 @@
 	.principal {
 		display: flex;
 		flex-wrap: wrap;
-		align-items: baseline;
+		align-items: center;
 		gap: 0 12px;
 		margin: 0 0 6px;
 	}
@@ -185,8 +188,8 @@
 	dd {
 		margin: 0;
 	}
-	/* Une heure par ligne : l'heure, la température et le ciel (qui prend la place qui reste), puis dessous les
-	   précipitations et le vent, nommés : la fiche est étroite, sur bureau comme sur téléphone. */
+	/* Une heure par ligne : l'heure, le pictogramme, la température et le ciel (qui prend la place qui reste), puis
+	   dessous les précipitations et le vent, nommés : la fiche est étroite, sur bureau comme sur téléphone. */
 	.heures {
 		list-style: none;
 		margin: 0;
@@ -197,7 +200,7 @@
 	}
 	.heures li {
 		display: grid;
-		grid-template-columns: 4.6em 3.8em minmax(0, 1fr);
+		grid-template-columns: 4.6em 28px 3.8em minmax(0, 1fr);
 		align-items: baseline;
 		gap: 0 8px;
 		padding: 7px 2px;
@@ -216,6 +219,10 @@
 		letter-spacing: 0.04em;
 		text-transform: uppercase;
 		color: var(--color-muted);
+	}
+	.picto {
+		display: flex;
+		align-self: center;
 	}
 	.heures .temperature {
 		font-weight: 600;

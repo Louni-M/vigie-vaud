@@ -62,32 +62,60 @@ export class ReponseIllisible extends Error {
 	}
 }
 
-/** Le mot du ciel de chaque code WMO de `weather_code`, de jour puis de nuit. */
-const CIEL: Record<number, readonly [string, string]> = {};
-const famille = (codes: number[], jour: string, nuit = jour) => {
-	for (const c of codes) CIEL[c] = [jour, nuit];
+/** Le dessin du ciel d'une famille de codes WMO. */
+export type Dessin =
+	| 'degage'
+	| 'peu-nuageux'
+	| 'nuageux'
+	| 'couvert'
+	| 'brouillard'
+	| 'bruine'
+	| 'pluie-verglacante'
+	| 'pluie'
+	| 'neige'
+	| 'averses'
+	| 'averses-neige'
+	| 'orage';
+
+/** Le pictogramme du ciel d'une heure : son dessin, la lune remplaçant le soleil la nuit. */
+export interface Pictogramme {
+	dessin: Dessin;
+	nuit: boolean;
+}
+
+/** Le dessin et le mot du ciel de chaque code WMO de `weather_code`, de jour puis de nuit. */
+const CIEL: Record<number, { dessin: Dessin; mots: readonly [string, string] }> = {};
+const famille = (codes: number[], dessin: Dessin, jour: string, nuit = jour) => {
+	for (const c of codes) CIEL[c] = { dessin, mots: [jour, nuit] };
 };
-famille([0], 'soleil', 'clair');
-famille([1], 'peu nuageux');
-famille([2], 'nuageux');
-famille([3], 'couvert');
-famille([45, 48], 'brouillard');
-famille([51, 53, 55], 'bruine');
-famille([56, 57, 66, 67], 'pluie verglaçante');
-famille([61, 63, 65], 'pluie');
-famille([71, 73, 75, 77], 'neige');
-famille([80, 81, 82], 'averses');
-famille([85, 86], 'averses de neige');
-famille([95, 96, 99], 'orage');
+famille([0], 'degage', 'soleil', 'clair');
+famille([1], 'peu-nuageux', 'peu nuageux');
+famille([2], 'nuageux', 'nuageux');
+famille([3], 'couvert', 'couvert');
+famille([45, 48], 'brouillard', 'brouillard');
+famille([51, 53, 55], 'bruine', 'bruine');
+famille([56, 57, 66, 67], 'pluie-verglacante', 'pluie verglaçante');
+famille([61, 63, 65], 'pluie', 'pluie');
+famille([71, 73, 75, 77], 'neige', 'neige');
+famille([80, 81, 82], 'averses', 'averses');
+famille([85, 86], 'averses-neige', 'averses de neige');
+famille([95, 96, 99], 'orage', 'orage');
 
 /**
  * Le ciel d'un code WMO, de jour ou de nuit : « soleil » le jour, « clair » la nuit. Lève `ReponseIllisible` sur un
  * code inconnu.
  */
 export function ciel(code: number, jour: boolean): string {
-	const mots = CIEL[code];
-	if (!mots) throw new ReponseIllisible();
-	return mots[jour ? 0 : 1];
+	const c = CIEL[code];
+	if (!c) throw new ReponseIllisible();
+	return c.mots[jour ? 0 : 1];
+}
+
+/** Le pictogramme d'un code WMO, de jour ou de nuit. Lève `ReponseIllisible` sur un code inconnu. */
+export function pictogramme(code: number, jour: boolean): Pictogramme {
+	const c = CIEL[code];
+	if (!c) throw new ReponseIllisible();
+	return { dessin: c.dessin, nuit: !jour };
 }
 
 /** Les grandeurs d'une heure de la série, telles que le modèle les donne ; `null` : valeur absente. */
@@ -197,9 +225,13 @@ export function lireCalcul(json: unknown): number {
 	return exige(objet(json)?.last_run_initialisation_time) * 1000;
 }
 
-/** Les grandeurs écrites : « 7 °C », « couvert », « 0,2 mm », « 15 km/h » ; « — » pour une valeur absente. */
+/**
+ * Les grandeurs écrites : « 7 °C », « couvert », « 0,2 mm », « 15 km/h » ; « — » pour une valeur absente. Le
+ * pictogramme du ciel l'accompagne, `null` quand le ciel est absent.
+ */
 export interface GrandeursEcrites {
 	ciel: string;
+	pictogramme: Pictogramme | null;
 	temperature: string;
 	precipitation: string;
 	vent: string;
@@ -238,6 +270,7 @@ const ecrit = (x: number | null, format: (x: number) => string) => (x === null ?
 function ecrire(g: Grandeurs): GrandeursEcrites {
 	return {
 		ciel: g.code === null || g.jour === null ? ABSENT : ciel(g.code, g.jour),
+		pictogramme: g.code === null || g.jour === null ? null : pictogramme(g.code, g.jour),
 		temperature: ecrit(g.temperature, (x) => `${entier(x)} °C`),
 		precipitation: ecrit(g.precipitation, (x) => `${nombre.format(x)} mm`),
 		vent: ecrit(g.vent, (x) => `${entier(x)} km/h`),
