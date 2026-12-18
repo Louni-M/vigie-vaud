@@ -17,7 +17,7 @@ dependencies = [
 dev = [
     "jsonschema>=4.26.0",
     "pytest>=9.2.0",
-    "ruff>=0.17.6",
+    "ruff>=0.17.7",
 ]
 # Pile géographique : seulement pour la préparation des communes (voie d'accès Préparée : communes.py,
 # hotels_de_ville.py), hors du cron. À installer à la demande : « uv run --group geo python communes.py ».
