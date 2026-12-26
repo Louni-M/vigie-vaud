@@ -2,7 +2,7 @@
 
 **Ce qui se passe dans votre commune.**
 
-https://github.com/user-attachments/assets/734a6688-b7a7-4a8f-9d78-08d9177e520f
+https://github.com/user-attachments/assets/77631a8a-d1da-437d-a5b3-fae1aa3a75d5
 
 **[→ Ouvrir Vigie Vaud](https://louni-m.github.io/vigie-vaud)**
 
