@@ -96,7 +96,7 @@ jobs:
           ${RATTRAPAGE_CIBLE:+--rattrapage-cible "$RATTRAPAGE_CIBLE"}
 
       # `upload-pages-artifact` laisse de côté `.git`, `.github` et, depuis sa v4, tout fichier caché.
-      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:
           path: donnees
       # Un artefact finalisé n'est pas tout de suite listé pour le run : au passage du 21 novembre 2026,
@@ -118,7 +118,7 @@ jobs:
         with:
           timeout: 300000
       - if: steps.deploiement.outcome == 'failure'
-        uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:
           path: donnees
           name: github-pages-2
