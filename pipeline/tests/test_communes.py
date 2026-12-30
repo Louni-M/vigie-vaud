@@ -182,3 +182,34 @@ def test_chaque_commune_porte_ses_anciennes_communes_et_ses_anciens_noms(tmp_pat
         {"nom": "Pampigny", "slug": "pampigny", "type": "Ancienne commune", "annee": 2021},
     ]
     assert anciens["Assens"] == []
+
+
+def test_les_quatre_fusions_de_2027_conservent_les_anciens_slugs(tmp_path, monkeypatch):
+    # Fiches OFS 4006 à 4009, approuvées pour le 01.01.2027 (pas encore dans l'API effective au 30.12.2026).
+    monkeypatch.setattr(reference, "ANNEE", 2027)
+    monde = Monde(
+        communes=[
+            Commune(5940, "La Vallée de Joux", carre(2506000, 1162000)),
+            Commune(5941, "Mathod-Suscévaz", carre(2533000, 1179000)),
+            Commune(5675, "Lucens", carre(2554000, 1172000)),
+            Commune(5428, "Gimel", carre(2513000, 1151000)),
+        ],
+        mutations=[
+            Mutation("01.01.2027", [Etat(14821, 5669, "Curtilles"), Etat(16073, 5675, "Lucens")],
+                     Etat(16676, 5675, "Lucens")),
+            Mutation("01.01.2027", [Etat(14646, 5872, "Le Chenit"), Etat(14648, 5873, "Le Lieu"),
+                                    Etat(14654, 5871, "L'Abbaye")], Etat(16677, 5940, "La Vallée de Joux")),
+            Mutation("01.01.2027", [Etat(14583, 5437, "Saubraz"), Etat(14586, 5436, "Saint-Oyens"),
+                                    Etat(14730, 5428, "Gimel")], Etat(16678, 5428, "Gimel")),
+            Mutation("01.01.2027", [Etat(14634, 5919, "Mathod"), Etat(14899, 5930, "Suscévaz")],
+                     Etat(16679, 5941, "Mathod-Suscévaz")),
+        ],
+    )
+    index = preparer(monde, tmp_path, [], jusqu_au=date(2027, 1, 1))
+    assert {c["slug"]: {a["slug"] for a in c["anciens"]} for c in index} == {
+        "la-vallee-de-joux": {"l-abbaye", "le-chenit", "le-lieu"},
+        "mathod-suscevaz": {"mathod", "suscevaz"},
+        "lucens": {"curtilles"},
+        "gimel": {"saubraz", "saint-oyens"},
+    }
+    assert all(a["annee"] == 2027 and a["type"] == "Ancienne commune" for c in index for a in c["anciens"])

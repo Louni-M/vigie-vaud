@@ -10,15 +10,16 @@ Quatre fusions, d'après la page du Canton
 [« Fusions au 1er janvier 2027 »](https://www.vd.ch/territoire-et-construction/cadastre-et-geoinformation/geodonnees/fusions-de-communes/fusions-au-1er-janvier-2027)
 (consultée le 13 novembre 2026). Le nom de chaque nouvelle commune vient de l'article 2 de la convention de fusion,
 cité dans l'exposé des motifs et projet de décret du Conseil d'État au Grand Conseil. Les n° OFS sont ceux
-d'aujourd'hui (`web/static/communes.json`) ; ceux des nouvelles communes ne se lisent pas dans le service des
-mutations de l'OFS avant le 1er janvier 2027 (étape 1).
+de 2026 (`web/static/communes.json`). Les projets approuvés et les fiches de mutation de l'OFS donnent déjà
+les n° de 2027, vérifiés le 30 décembre 2026 ; le service des mutations effectives ne les rendra qu'à partir du
+1er janvier 2027 (étape 1).
 
-| Nouvelle commune | Communes qui fusionnent (n° OFS actuel) | Source du nom |
+| Nouvelle commune (n° OFS 2027) | Communes qui fusionnent (n° OFS 2026) | Source du nom et mutation OFS |
 |---|---|---|
-| La Vallée de Joux | L'Abbaye (5871), Le Chenit (5872), Le Lieu (5873) | [24_LEG_213](https://www.vd.ch/fileadmin/user_upload/organisation/gc/fichiers_pdf/2022-2027/24_LEG_213_TexteCE.pdf), mars 2025 |
-| Lucens | Lucens (5675), Curtilles (5669) | [25_LEG_103](https://www.vd.ch/fileadmin/user_upload/organisation/gc/fichiers_pdf/2022-2027/25_LEG_103_TexteCE.pdf), juillet 2025 |
-| Mathod-Suscévaz | Mathod (5919), Suscévaz (5930) | [25_LEG_172](https://www.vd.ch/fileadmin/user_upload/organisation/gc/fichiers_pdf/2022-2027/25_LEG_172_TexteCE.pdf), octobre 2025 |
-| Gimel | Gimel (5428), Saint-Oyens (5436), Saubraz (5437) | [25_LEG_173](https://www.vd.ch/fileadmin/user_upload/organisation/gc/fichiers_pdf/2022-2027/25_LEG_173_TexteCE.pdf), octobre 2025 |
+| La Vallée de Joux (5940) | L'Abbaye (5871), Le Chenit (5872), Le Lieu (5873) | [24_LEG_213](https://www.vd.ch/fileadmin/user_upload/organisation/gc/fichiers_pdf/2022-2027/24_LEG_213_TexteCE.pdf), mars 2025 ; [OFS 4007](https://www.agvchapp.bfs.admin.ch/fr/mutations/4007) |
+| Lucens (5675, inchangé) | Lucens (5675), Curtilles (5669) | [25_LEG_103](https://www.vd.ch/fileadmin/user_upload/organisation/gc/fichiers_pdf/2022-2027/25_LEG_103_TexteCE.pdf), juillet 2025 ; [OFS 4006](https://www.agvchapp.bfs.admin.ch/fr/mutations/4006) |
+| Mathod-Suscévaz (5941) | Mathod (5919), Suscévaz (5930) | [25_LEG_172](https://www.vd.ch/fileadmin/user_upload/organisation/gc/fichiers_pdf/2022-2027/25_LEG_172_TexteCE.pdf), octobre 2025 ; [OFS 4009](https://www.agvchapp.bfs.admin.ch/fr/mutations/4009) |
+| Gimel (5428, inchangé) | Gimel (5428), Saint-Oyens (5436), Saubraz (5437) | [25_LEG_173](https://www.vd.ch/fileadmin/user_upload/organisation/gc/fichiers_pdf/2022-2027/25_LEG_173_TexteCE.pdf), octobre 2025 ; [OFS 4008](https://www.agvchapp.bfs.admin.ch/fr/mutations/4008) |
 
 Dix communes en font quatre : le canton passe de 300 à **294 communes**.
 
@@ -37,7 +38,9 @@ curl -s "https://data.geo.admin.ch/api/stac/v1/collections/ch.swisstopo.swissbou
   | python -c "import json,sys; [print(f['id'], f['properties']['created']) for f in json.load(sys.stdin)['features']]"
 ```
 
-Les fusions de 2027 sont dedans quand `swissboundaries3d_2027-01` apparaît. Jusqu'ici, l'édition de janvier est
+**Vérifié le 30 décembre 2026 :** [l'item STAC exact](https://data.geo.admin.ch/api/stac/v1/collections/ch.swisstopo.swissboundaries3d/items/swissboundaries3d_2027-01)
+a été créé le 16 décembre, et son produit GPKG contient bien 294 communes vaudoises. Les fusions de 2027 sont dedans
+quand `swissboundaries3d_2027-01` apparaît. Jusqu'ici, l'édition de janvier est
 parue mi-décembre de l'année d'avant (`2024-01` le 19 décembre 2023, `2025-01` le 18 décembre 2024, `2026-01` le
 17 décembre 2025) : c'est un constat, pas un engagement. Des éditions intermédiaires existent (`2025-04`, `2022-05`) ;
 on lit toujours celle de janvier.
@@ -55,6 +58,18 @@ nouvelles communes ne s'y lisent qu'**à partir du 1er janvier 2027**.
 curl -s "https://www.agvchapp.bfs.admin.ch/api/communes/mutations?startPeriod=01-01-2027&endPeriod=$(date +%d-%m-%Y)"
 ```
 
+Contrôle sans écriture, depuis `pipeline/` :
+
+```bash
+uv run python fusions_2027.py
+```
+
+Ce contrôle vérifie l'item et le produit STAC précis, puis les dix communes initiales et leurs quatre n° OFS
+d'aboutissement à la date du 1er janvier. Il rend un code de sortie non nul avant la confirmation, même si le
+catalogue STAC est prêt. Le 30 décembre, la requête OFS avec les dates de janvier a effectivement rendu HTTP 400 :
+ne pas basculer. Pour l'aperçu local sans données publiables, voir
+[le journal de préparation #198](fusions-2027-apercu.md).
+
 **Registres du Canton.** La même page du Canton annonce les limites administratives cantonales pour le 11 janvier
 2027, et le registre des bâtiments (RCBat, RegBL) pour le 19 février 2027, en coordination avec l'OFS. Le
 répertoire des adresses de bâtiments, d'où l'outil d'initialisation tire les hôtels de ville, est apparié sur le n°
@@ -71,8 +86,8 @@ Le cache (`data/cache/`) est rangé par édition : les limites de 2026 n'y sont 
 d'initialisation garde en revanche l'annuaire de l'UCV et le répertoire des adresses sans édition : vider
 `data/cache/hotels-de-ville/ucv/` et `data/cache/hotels-de-ville/adresses.csv.zip` avant l'étape 4.
 
-Relever dans le répertoire de l'OFS (étape 1) le n° OFS de chaque nouvelle commune. Lucens et Gimel gardent leur
-nom : rien ne dit encore s'ils gardent leur numéro.
+Confirmer dans le service des mutations de l'OFS (étape 1) les n° OFS déjà annoncés ci-dessus : Lucens et Gimel
+gardent leur numéro. Ne pas modifier `ANNEE` ni publier les fichiers d'aperçu avant cette confirmation.
 
 ## 3. Liste des communes
 
@@ -90,6 +105,9 @@ les `anciens` qui serviront au Rattachement : Curtilles pour Lucens ; L'Abbaye, 
 de Joux ; Mathod et Suscévaz pour Mathod-Suscévaz ; Saint-Oyens et Saubraz pour Gimel, tous en « Ancienne commune »
 de 2027. Une commune qui garde son nom (Lucens, Gimel) n'apparaît pas dans ses propres `anciens`.
 
+Une fois le fichier écrit : `uv run python fusions_2027.py --index ../web/static/communes.json` vérifie aussi
+les 294 fiches, l'unicité des n° et slugs, et les rattachements attendus.
+
 ## 4. Hôtels de ville
 
 ```bash
@@ -99,8 +117,10 @@ cd pipeline && uv run --group geo python hotels_de_ville.py
 L'outil réécrit `hotels-de-ville.csv` et `hotels-de-ville-a-revoir.csv` pour les communes actuelles ; les lignes
 `manuel` ne bougent jamais. Avant de le lancer :
 
-- La ligne `manuel` de Gimel est sous le n° 5428. Si Gimel reçoit un nouveau numéro, la recopier sous celui-ci après
-  avoir vérifié sur le site de la commune que l'administration est toujours Place de l'Union 4.
+- La ligne `manuel` de Gimel est sous le n° 5428, conservé d'après l'OFS : ne pas la déplacer.
+- Les deux sièges annoncés sont l'Hôtel de Ville du Sentier (Grand-Rue 31, coordonnées du n° 5872) pour La Vallée
+  de Joux et Rue de la Forge 22 à Mathod (coordonnées du n° 5919) pour Mathod-Suscévaz. Les sources communales
+  et coordonnées à reprendre si nécessaire figurent dans [le journal de préparation](fusions-2027-apercu.md).
 - Si le répertoire des adresses ne connaît pas encore les nouveaux n° OFS (étape 1, 19 février 2027), les nouvelles
   communes passent en repli et leur position est **approximative**. On peut attendre, ou écrire une ligne `manuel`
   d'après le site de la commune.
@@ -138,7 +158,21 @@ cd pipeline && uv run --group geo pytest
 cd web && pnpm test && pnpm build
 ```
 
-## 6. Rattrapage
+## 6. Gares
+
+La couche Trains a été ajoutée après la rédaction initiale de cette liste. Dix Gares de la Vallée portent encore
+les n° 5871, 5872 ou 5873 dans `web/static/gares.json`. Le test `test_gares.py` vérifie que chaque n° OFS est
+une commune actuelle ; une régénération des communes sans les Gares ne passe donc pas la CI. Après la bascule,
+relire Didok (ADR 0020) :
+
+```bash
+cd pipeline && uv run python gares.py
+```
+
+Si Didok n'a pas encore les n° OFS à jour, ne pas supprimer les Gares ni considérer le fichier comme relu :
+attendre la source officielle, ou revoir ensemble la règle de rattachement dans l'ADR 0020.
+
+## 7. Rattrapage
 
 Le Rattachement par le nom se recalcule en relançant le rattrapage (`pipeline/rattachement.py`) : un Objet du Grand
 Conseil qui nomme Curtilles ou Saubraz mène alors à Lucens ou à Gimel. Une fois la PR fusionnée, depuis le dépôt de
@@ -146,15 +180,18 @@ données, lancer le workflow « Cron » avec la case `rattrapage` cochée, puis,
 scrapée, avec `rattrapage_cible` rempli de son n° OFS. Les précautions de la README (un rattrapage à la fois, hors
 d'un passage) s'appliquent.
 
-## 7. Vérifications sur le site
+## 8. Vérifications sur le site
 
 - `/commune/la-vallee-de-joux` et `/commune/mathod-suscevaz` ouvrent la fiche commune, avec « Anciennes communes : … »
   dans l'en-tête.
 - `/commune/le-lieu`, `/commune/curtilles`, `/commune/saubraz` mènent à la nouvelle commune (« Le Lieu fait partie
   de La Vallée de Joux depuis 2027 »).
-- La Recherche propose « Curtilles → Lucens » et « Suscévaz → Mathod-Suscévaz ».
+- La Recherche propose « Curtilles → Lucens » ; une saisie « Suscévaz » donne directement Mathod-Suscévaz
+  (le nom actuel contient déjà la saisie, et la Recherche évite le doublon).
 - Le marqueur Hôtel de ville de chaque nouvelle commune est en terre ferme, sur son administration ou signalé comme
   approximatif.
 - La page `/couverture` liste 294 communes ; l'onglet Conseil de La Vallée de Joux et de Lucens suit leur
   déclaration (étape 5).
 - Le badge de fraîcheur des limites et des hôtels de ville indique « édition 2027 ».
+- Les dix Gares de La Vallée de Joux sont rattachées au n° 5940 ; aucune Gare ne porte un n° OFS disparu.
+- `cd web && pnpm test:e2e fusions-2027.e2e.ts` vérifie les fiches, anciennes adresses, Recherche et Couverture.
