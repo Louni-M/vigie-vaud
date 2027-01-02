@@ -48,8 +48,17 @@ const COMPTE_RE = new RegExp(
 	'giu'
 );
 const NOM = String.raw`[A-ZÀ-Ý](?:\.(?:-[A-ZÀ-Ý]\.)?|[\p{L}\p{N}_’'´-]*)`;
+/** Ce qui suit une particule sans être un nom de famille : l'organe ou le groupe de la personne. */
+const ORGANE =
+	String.raw`(?:Commissions?|Municipalit[ée]|Commune|Ville|Conseil|Groupe|Canton|[ÉE]tat|Conf[ée]d[ée]ration|Parti|Entente|` +
+	String.raw`Soci[ée]t[ée]|Association|Fondation|Syndicat|Paroisse)(?!${W})`;
+/** Une particule au début ou au milieu d'un nom (« M. de Montexemple », « Mme Anne de la Rivière »), comme au cron. */
+const PARTICULE =
+	String.raw`(?:(?:de\s+(?:la|le|les)|von\s+der|van\s+(?:der|den|de))\s+|de\s+l[’'´]\s*|` +
+	String.raw`(?:de|du|des|von|van|der|da|dos|di|del|della)\s+|d[’'´])(?!${ORGANE}|${CIVILITE}\s)`;
 const CIVILITE_RE = new RegExp(
-	String.raw`${B}${CIVILITE}(?:\s+(?:et|&)\s+${CIVILITE})*\s+${NOM}(?:\s+(?:et\s+|&\s+)?${NOM})*`,
+	String.raw`${B}${CIVILITE}(?:\s+(?:et|&)\s+${CIVILITE})*\s+(?:${PARTICULE})?${NOM}` +
+		String.raw`(?:\s+(?:(?:et|&)\s+)?(?:${PARTICULE})?${NOM})*`,
 	'gu'
 );
 const LIAISONS = new Set(['et', '&', 'de', 'du', 'des', 'da', 'dos', 'von', 'van', 'der', 'le', 'la']);

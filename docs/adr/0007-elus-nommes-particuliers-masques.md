@@ -20,6 +20,10 @@ Les élu·e·s sont nommé·e·s, puisqu'ils exercent un mandat public. Les noms
   (« Pétition déposée le 27 août 2024 de [particulier] - [coordonnées] : »). Une adresse qui ne suit pas un particulier
   reste : c'est celle d'une entité, ou d'un immeuble ou d'un bien-fonds sujet de l'Objet (« Préavis N° 2023/44 -
   Chemin de la Colline 6-8 - Vente du bien-fonds »).
+  Une particule fait partie du nom, au début comme au milieu, d'un mot ou de deux (« M. de Montexemple », « Mme Alice
+  de la Rivière », « Jean de l'Exemple ») : au cron comme sur le site, le masque va jusqu'au bout du nom. Elle
+  n'emporte pas l'organe qui suit (« [particulier] de la Commission des finances »), et un·e élu·e connu·e suivi·e
+  d'une commune ou d'un groupe (« M. Paul Modèle de la Tour-de-Peilz ») reste nommé·e.
   Un titre de document est souvent le nom du fichier (« 17_17_mai_reponse_interpellation_exemple.pdf v1.0 ») ou, au
   Grand Conseil, une URL : il passe par le même masquage, qui n'y voit un nom qu'après une civilité ou « Pétition
   de ».

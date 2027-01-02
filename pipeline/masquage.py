@@ -53,9 +53,20 @@ COMPTE_RE = re.compile(
     re.I,
 )
 NOM = r"[A-ZÀ-Ý](?:\.(?:-[A-ZÀ-Ý]\.)?|[\w’'´-]*)"  # « Dupont », « J. », « J.-P. »
-# Une particule au milieu d'un nom, après une civilité (« Mme Anne de Montexemple ») ; `PARTICULE`, plus bas, sert aux
-# pétitionnaires sans civilité.
-PARTICULE_DE_NOM = r"(?:(?:de|du|des|von|van|der|da|dos|di|del)\s+|d[’'])"
+# Une particule de deux mots (« Alice de la Rivière », « Jean de l’Exemple », « Anna von der Exemple ») : elle se lit
+# avant la particule d'un mot, qui laisserait sinon la fin du nom lisible.
+PARTICULE_COMPOSEE = r"(?:(?:de\s+(?:la|le|les)|von\s+der|van\s+(?:der|den|de))\s+|de\s+l[’'´]\s*)"
+# Ce qui suit une particule sans être un nom de famille : l'organe ou le groupe de la personne (« M. Exemple de la
+# Commission des finances », « du Groupe des Verts »).
+ORGANE = (
+    r"(?:Commissions?|Municipalit[ée]|Commune|Ville|Conseil|Groupe|Canton|[ÉE]tat|Conf[ée]d[ée]ration|Parti|Entente|"
+    r"Soci[ée]t[ée]|Association|Fondation|Syndicat|Paroisse)(?!\w)"
+)
+# Une particule au début ou au milieu d'un nom, après une civilité (« M. de Montexemple », « Mme Anne de la
+# Rivière ») ; `PARTICULE`, plus bas, sert aux pétitionnaires sans civilité.
+PARTICULE_DE_NOM = (
+    rf"(?:{PARTICULE_COMPOSEE}|(?:de|du|des|von|van|der|da|dos|di|del|della)\s+|d[’'´])(?!{ORGANE}|{CIVILITE}\s)"
+)
 # La suite d'un nom composé écrit avec un tiret entre espaces, quand elle commence par une particule (« Zwart - Van
 # Blooijs ») ; « Dupont - Rapport de la commission » n'en a pas, et s'arrête au tiret.
 SUITE_DE_NOM = (
@@ -65,15 +76,18 @@ SUITE_DE_NOM = (
 # Les correspondances de `CIVILITE_RE` du site, la ou les civilités (groupe 1) séparées des noms (groupe 2), et en plus
 # la suite d'un nom composé (le site ne masque que les permis).
 CIVILITE_RE = re.compile(
-    rf"\b({CIVILITE}(?:\s+(?:et|&)\s+{CIVILITE})*\s+)({NOM}(?:\s+(?:et\s+|&\s+|{PARTICULE_DE_NOM})?{NOM})*{SUITE_DE_NOM})"
+    rf"\b({CIVILITE}(?:\s+(?:et|&)\s+{CIVILITE})*\s+)"
+    rf"((?:{PARTICULE_DE_NOM})?{NOM}(?:\s+(?:(?:et|&)\s+)?(?:{PARTICULE_DE_NOM})?{NOM})*{SUITE_DE_NOM})"
 )
+# Ce qui précède une particule composée : « Paul Exemple de la Tour-de-Peilz » peut dire la commune d'un·e élu·e.
+AVANT_PARTICULE_COMPOSEE = re.compile(rf"\s+{PARTICULE_COMPOSEE}")
 ENTRE_PERSONNES = re.compile(r"(\s+(?:et|&)\s+)")
 LIAISONS = {"et", "&", "de", "du", "des", "da", "dos", "von", "van", "der", "le", "la"}
 # L'auteur·e d'une pétition, sans civilité : une suite de noms propres, les particules comprises (« Paul de
 # Montexemple »), après « Pétition [au CC] [déposée le <date>] de » ; plusieurs auteur·e·s séparé·e·s par « et » ou une
 # virgule. La suite n'est prise que si un séparateur la termine (« et crts », « : », « - », « déposée »…) : « Pétition
 # de Montelly vit ! » n'est pas un nom.
-PARTICULE = r"(?:(?:de|du|des|von|van|der|da|dos|di|le|la)\s+|d[’'])"
+PARTICULE = rf"(?:{PARTICULE_COMPOSEE}|(?:de|du|des|von|van|der|da|dos|di|le|la)\s+|d[’'])"
 PERSONNE = rf"(?!{CIVILITE}\s){NOM}(?:\s+{PARTICULE}?{NOM})*"
 DATE = r"\d{1,2}(?:er)?\s+\w+\s+\d{4}"
 PETITION_RE = re.compile(
@@ -147,9 +161,11 @@ def masquer(titre: str, elus: Iterable[str] = (), petitionnaires: Iterable[tuple
     def personne(m: re.Match) -> str:
         parties = ENTRE_PERSONNES.split(m[2])
         en_contexte = _en_contexte_d_elu(m.string[: m.start()], m.string[m.end() :])
-        garde = [
-            _cle(n) in connus or (en_contexte and _nom_partiel_connu(n, noms_de_famille)) for n in parties[0::2]
-        ]
+
+        def est_connu(nom: str) -> bool:
+            return _cle(nom) in connus or (en_contexte and _nom_partiel_connu(nom, noms_de_famille))
+
+        garde = [est_connu(n) or est_connu(AVANT_PARTICULE_COMPOSEE.split(n)[0]) for n in parties[0::2]]
         if all(garde):
             return m[0]
         if not any(garde):
