@@ -10,7 +10,7 @@ toutes les 5 minutes), et ses textes ne sont qu'en anglais.
   vaudois en service, valides le jour de la préparation, desservis par `TRAIN` ou `RACK_RAILWAY` : 258 Gares au
   10 décembre 2026, tous exploitants (CFF, MOB, LEB, TPC, MBC, NStCM…), Glion–Rochers-de-Naye compris, sans métro,
   bus, bateau ni funiculaire. Chaque Gare porte le n° OFS de sa commune selon Didok ; la préparation échoue si ce
-  numéro manque à `communes.json`. Le fichier (`web/static/gares.json`) est publié avec le site.
+  numéro manque à `communes.json`, ou si Didok donne moins de 200 Gares (réponse vide ou tronquée). Le fichier (`web/static/gares.json`) est publié avec le site.
 - **Les départs sont Directs : le navigateur du visiteur lit `transport.opendata.ch/v1/stationboard`**, service
   d'Opendata.ch sur les données d'opentransportdata.swiss (CORS ouvert, sans clé, sans limite fixe par client,
   hébergé en Suisse). Une lecture à l'ouverture d'une Gare, puis une par minute tant que sa fiche est ouverte et la
