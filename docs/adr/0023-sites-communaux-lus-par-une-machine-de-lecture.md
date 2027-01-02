@@ -29,7 +29,7 @@ Chaque fichier a un seul auteur, pour que deux push simultanés se rebasent sans
 | Fichiers | Auteur |
 |---|---|
 | `etat-sites.json` ; Objets, Séances et `membres.json` des communes scrapées | la machine de lecture |
-| `etat-sources.json`, `schema/`, `conseils/import.json`, fichiers de lecture, archive d'OpenParlData | le cron |
+| `etat-sources.json`, `incidents.json`, `schema/`, `conseils/import.json`, fichiers de lecture, archive d'OpenParlData | le cron |
 | `retraits.json`, `corrections.json`, `.github/` | une personne, à la main |
 
 Une exception : la passe des retraits du cron corrige aussi l'archive des communes scrapées.

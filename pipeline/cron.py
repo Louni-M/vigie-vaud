@@ -81,7 +81,7 @@ from conseils import (
 )
 from incidents import ID_SOURCE as ID_INCIDENTS
 from incidents import Bilan as BilanIncidents
-from incidents import importer_les_incidents
+from incidents import FICHIER_INCIDENTS, importer_les_incidents
 from retraits import FICHIER_RETRAITS, ConstatRetraits, cible_affichee, cle_des_retraits, constat_des_retraits
 from robot_communal import Alternance, CrawlDelayTropLong, Robot, alterner, erreur_tls, robot_des_sources
 from schema import (
@@ -1324,11 +1324,13 @@ def _git(depot: Path, *args: str, verifier: bool = True, capturer: bool = False)
         ) from None
 
 
-CHEMINS_DU_PASSAGE = (FICHIER_ETAT, "schema", "conseils")
+# Chaque fichier que le passage écrit, à la racine du dépôt de données : un fichier oublié ici ne serait jamais committé,
+# et le clone neuf du passage suivant ne l'aurait pas.
+CHEMINS_DU_PASSAGE = (FICHIER_ETAT, FICHIER_INCIDENTS, "schema", "conseils")
 
 
 def committer(depot: Path, message: str, chemins: Collection[str] = CHEMINS_DU_PASSAGE) -> bool:
-    """Committe `chemins` (par défaut, l'état, le schéma et les conseils) sous `message`, sauf ceux qui n'existent
+    """Committe `chemins` (par défaut, l'état, les Incidents, le schéma et les conseils) sous `message`, sauf ceux qui n'existent
     pas ; rien, et rend `False`, si rien n'a changé."""
     presents = [c for c in chemins if (depot / c).exists()]
     if not presents:
