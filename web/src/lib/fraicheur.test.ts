@@ -67,6 +67,12 @@ describe('libellé du badge de fraîcheur', () => {
 			);
 		});
 
+		it('donne la date d’un calcul plus ancien que la veille', () => {
+			expect(libelleBadge(meteo, { derniere: calcul, erreur: null }, new Date('2026-12-18T09:00:00Z'))).toBe(
+				'prévision du calcul du 14 décembre 2026, 15\u00a0h · MétéoSuisse par Open-Meteo'
+			);
+		});
+
 		it('écrit les minutes d’un calcul qui ne tombe pas à l’heure pile', () => {
 			expect(
 				libelleBadge(meteo, { derniere: new Date('2026-12-14T21:30:00Z'), erreur: null }, new Date('2026-12-14T22:00:00Z'))
@@ -133,6 +139,15 @@ describe('message d’échec d’une source Direct', () => {
 		// Un état périmé ne dit plus rien de la source.
 		expect(messageEchec(PERMIS, 'indisponible', { etat: 'surveillance_interrompue' })).toBe(
 			'Les permis n’ont pas pu être chargés : le service est indisponible pour le moment.'
+		);
+	});
+
+	it('n’impute pas à la source l’échec du fichier des limites, même si la surveillance la dit en panne', () => {
+		expect(messageEchec(PERMIS, 'limites', panne)).toBe(
+			'Les permis n’ont pas pu être chargés : les limites des communes, un fichier de ce site, n’ont pas pu être lues.'
+		);
+		expect(libelleBadge(camac, { derniere: ilYa(0), erreur: 'limites' }, maintenant)).toBe(
+			'limites des communes non chargées · CAMAC'
 		);
 	});
 

@@ -137,16 +137,29 @@ function texte(contenu: string): string {
 		.trim();
 }
 
-function coordonnees(contenu: string): Coordonnees[] {
-	return [...contenu.matchAll(POINTS)].map(([, xy]) => {
-		const [x, y] = xy.split(',').map(Number);
-		return [x, y];
-	});
+/** Une emprise large autour du canton (longitudes, latitudes) : un point au-dehors n'est pas une position lue. */
+const AUTOUR_DU_CANTON: Emprise = [5.5, 45.7, 7.8, 47.5];
+const NOMBRE = /^-?\d+(?:\.\d+)?$/;
+
+/** « 6.67,46.5 », ou `null` si une composante manque, n'est pas un nombre ou tombe loin du canton. */
+function coordonnee(xy: string): Coordonnees | null {
+	const composantes = xy.split(',').map((c) => c.trim());
+	if (composantes.length < 2 || !composantes.slice(0, 2).every((c) => NOMBRE.test(c))) return null;
+	const [x, y] = composantes.map(Number);
+	const [w, s, e, n] = AUTOUR_DU_CANTON;
+	return x >= w && x <= e && y >= s && y <= n ? [x, y] : null;
+}
+
+/** Les points d'un élément, ou `null` si l'un d'eux ne se lit pas : un tracé auquel il en manque un serait faux. */
+function coordonnees(contenu: string): Coordonnees[] | null {
+	const points = [...contenu.matchAll(POINTS)].map(([, xy]) => coordonnee(xy));
+	return points.every((p) => p !== null) ? points : null;
 }
 
 /**
  * Les entités d'une réponse `application/vnd.esri.wms_raw_xml`. Une exception WMS (`ServiceException`), ou une
- * réponse qui n'est pas un `FeatureInfoResponse`, rejette par `Error`.
+ * réponse qui n'est pas un `FeatureInfoResponse`, rejette par `Error`. Une géométrie dont un point ne se lit pas vaut
+ * `null`, comme une géométrie absente.
  */
 export function lireReponseWms(xml: string): EntiteWms[] {
 	if (/<(?:\w+:)?ServiceExceptionReport\b/.test(xml)) {
@@ -162,8 +175,8 @@ export function lireReponseWms(xml: string): EntiteWms[] {
 			if (g !== undefined) {
 				const chemins = [...g.matchAll(CHEMINS)].map(([, c]) => coordonnees(c));
 				const points = coordonnees(g);
-				if (chemins.length) geometrie = { lignes: chemins };
-				else if (points.length) geometrie = { point: points[0] };
+				if (chemins.length) geometrie = chemins.every((c) => c !== null) ? { lignes: chemins } : null;
+				else if (points?.length) geometrie = { point: points[0] };
 				continue;
 			}
 			const valeur = texte(champ.match(VALEUR)?.[1] ?? '');
@@ -262,12 +275,18 @@ export type Attributs = Record<string, string | number | null>;
 /** Un dossier CAMAC, ses champs sous leurs noms (`NO_CAMAC`, `ETAT`…), sa position en WGS84. */
 export interface Entite {
 	attributes: Attributs;
-	geometry?: { x: number; y: number };
+	geometry: { x: number; y: number };
 }
 export interface Requete {
 	where: string;
 	/** Emprise [ouest, sud, est, nord] en WGS84 : seuls les dossiers qui y sont, bords compris. */
 	enveloppe?: Emprise;
+	/**
+	 * Le message de l'échec quand la réponse est vide, pour une requête qui a toujours des dossiers : le WMS rend une
+	 * réponse vide, sans erreur, quand il refuse la clause. Vérifié ici, avant le cache, pour que la réponse rejetée n'y
+	 * reste pas et qu'un nouvel essai interroge vraiment le canton. Absent : une réponse vide est juste.
+	 */
+	siVide?: string;
 }
 
 /** Les champs d'une entité sous leurs noms, d'après `alias` ; un alias absent rejette par `ErreurApi`. */
@@ -284,19 +303,29 @@ export function renommer<N extends string>(
 	return r;
 }
 
-function versEntite(e: EntiteWms): Entite {
+/**
+ * Un dossier, ou `null` s'il n'a pas de n° CAMAC ou pas de position : sans l'un, rien ne l'identifie ; sans l'autre,
+ * rien ne dit sa commune.
+ */
+function versEntite(e: EntiteWms): Entite | null {
 	const a: Attributs = renommer(e, ALIAS_PERMIS, CANTON_NOM);
 	a.OBJECTID = Number(a.OBJECTID);
 	a.NO_CAMAC = Number(a.NO_CAMAC);
 	const g = e.geometrie && 'point' in e.geometrie ? e.geometrie.point : null;
-	return g ? { attributes: a, geometry: { x: g[0], y: g[1] } } : { attributes: a };
+	return g && Number.isInteger(a.NO_CAMAC) && a.NO_CAMAC > 0 ? { attributes: a, geometry: { x: g[0], y: g[1] } } : null;
 }
 
-const dans = ([w, s, e, n]: Emprise, { geometry: g }: Entite) => !!g && g.x >= w && g.x <= e && g.y >= s && g.y <= n;
+const dans = ([w, s, e, n]: Emprise, { geometry: g }: Entite) => g.x >= w && g.x <= e && g.y >= s && g.y <= n;
 
 export interface ClientCanton {
-	/** Tous les dossiers d'une requête, sans troncature (voir `chercherSansTroncature`). */
+	/**
+	 * Tous les dossiers d'une requête, sans troncature (voir `chercherSansTroncature`). Un dossier sans n° ou sans
+	 * position est sauté ; une réponse dont aucun dossier ne se lit, ou vide quand elle ne devrait pas l'être
+	 * (`siVide`), rejette par `ErreurApi`.
+	 */
 	chercher(q: Requete): Promise<Entite[]>;
+	/** Retire du cache la réponse à cette requête, que l'appelant juge fausse : la suivante interroge le canton. */
+	oublier(q: Requete): void;
 }
 
 const CANTON_NOM: NomService = { sujet: 'Le service du canton', complement: 'du service du canton' };
@@ -310,19 +339,24 @@ export function creerClientCanton(f: Fetch): ClientCanton {
 	const tour = fileDAttente();
 	const enCache = memoPromesse<string>();
 
+	const cleDe = (q: Requete) => `${q.where}|${q.enveloppe?.join(',') ?? ''}`;
+
 	function chercher(q: Requete): Promise<Entite[]> {
-		const cle = `${q.where}|${q.enveloppe?.join(',') ?? ''}`;
-		return enCache(cle, async () => {
+		return enCache(cleDe(q), async () => {
 			const es = await chercherSansTroncature(
 				(where) => tour(() => appelWms(f, CANTON_NOM, adresseWms(COUCHE_PERMIS, where, q.enveloppe))),
 				q.where
 			);
-			const entites = es.map(versEntite);
-			return q.enveloppe ? entites.filter((e) => dans(q.enveloppe!, e)) : entites;
+			const lues = es.flatMap((e) => versEntite(e) ?? []);
+			if (es.length && !lues.length)
+				throw new ErreurApi(`Réponse illisible ${CANTON_NOM.complement} : aucun dossier n’a de n° et de position.`);
+			const entites = q.enveloppe ? lues.filter((e) => dans(q.enveloppe!, e)) : lues;
+			if (!entites.length && q.siVide) throw new ErreurApi(q.siVide);
+			return entites;
 		});
 	}
 
-	return { chercher };
+	return { chercher, oublier: (q) => enCache.oublier(cleDe(q)) };
 }
 
 /** Rejette dès que `signal` est interrompu ; la requête sous-jacente continue et reste en cache. */

@@ -23,6 +23,12 @@ de l'archive) ; l'`id` d'OpenParlData comme nom de fichier (rien ne garantit qu'
   main.
 - L'import ne supprime jamais un élément : une absence chez OpenParlData n'efface rien de l'archive. Seule une
   réécriture à la main (ADR-0007) retire quelque chose.
+- Un élément relu chez OpenParlData remplace le sien en entier : la réponse doit donc être complète. Une page qui ne
+  dit pas si une suite existe, une page vide qui en annonce une, moins d'identifiants distincts que le plus grand
+  total annoncé par les pages de la liste (`total_records`), une relation plus courte qu'annoncé ou une relation
+  demandée (documents, étapes, points) absente de l'enregistrement met l'import du conseil en échec, sans rien
+  écrire ni avancer sa date. Une relation
+  `null` est une relation vide, et l'élément perd alors ce que la source n'a plus.
 - Les fichiers de lecture se recalculent sans import : un changement de leur forme, de la règle de rattachement ou de
   `communes.json` se règle par une reconstruction, ou par le rattrapage quand il faut relire OpenParlData.
 - Les communes y sont désignées par leur n° OFS ; le site les traduit en slug par `communes.json`.

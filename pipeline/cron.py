@@ -59,7 +59,7 @@ import subprocess
 import sys
 import time
 import traceback
-from collections.abc import Callable, Collection, Mapping
+from collections.abc import Callable, Collection, Iterable, Mapping
 from dataclasses import dataclass, replace
 from datetime import UTC, date, datetime, timedelta
 from datetime import time as time_du_jour
@@ -81,7 +81,7 @@ from conseils import (
 )
 from incidents import ID_SOURCE as ID_INCIDENTS
 from incidents import Bilan as BilanIncidents
-from incidents import importer_les_incidents
+from incidents import FICHIER_INCIDENTS, importer_les_incidents
 from retraits import FICHIER_RETRAITS, ConstatRetraits, cible_affichee, cle_des_retraits, constat_des_retraits
 from robot_communal import Alternance, CrawlDelayTropLong, Robot, alterner, erreur_tls, robot_des_sources
 from schema import (
@@ -94,6 +94,7 @@ from schema import (
     FichierSources,
     ImportConseils,
     Plateforme,
+    Retrait,
     Sonde,
     Source,
     lire_sources,
@@ -498,13 +499,15 @@ def _retraits_listes(corps: str) -> set[str]:
 
 def identifiants_retraits(constat: ConstatRetraits) -> set[str]:
     """Ce que l'issue liste, pour que le passage suivant la compare au constat : `<élément>|<cible>` de chaque
-    retrait sans effet, et `cle-absente` s'il y a des retraits non vérifiés."""
+    retrait sans effet, `<élément>|<cible>|texte` de chaque retrait au texte à rendre distinct, et `cle-absente` s'il y
+    a des retraits non vérifiés."""
     ids = {f"{r.element}|{cible_affichee(r)}" for r in constat.sans_effet}
+    ids |= {f"{r.element}|{cible_affichee(r)}|texte" for r in constat.a_distinguer}
     return ids | ({_CLE_ABSENTE} if constat.non_verifies else set())
 
 
-def _liste_retraits(constat: ConstatRetraits) -> list[str]:
-    return list(dict.fromkeys(f"`{r.element}` : `{cible_affichee(r)}`" for r in constat.sans_effet))
+def _liste_retraits(retraits: Iterable[Retrait]) -> list[str]:
+    return list(dict.fromkeys(f"`{r.element}` : `{cible_affichee(r)}`" for r in retraits))
 
 
 def _phrase_cle_absente(constat: ConstatRetraits) -> str:
@@ -518,32 +521,41 @@ def _phrase_cle_absente(constat: ConstatRetraits) -> str:
 
 
 def commentaire_retraits(constat: ConstatRetraits) -> str:
-    """Une ligne : les retraits sans effet, et la clé absente s'il y a lieu."""
+    """Une ligne : les retraits sans effet, ceux au texte à rendre distinct, et la clé absente s'il y a lieu."""
     phrases = []
     if constat.sans_effet:
-        phrases.append(f"{TITRE_RETRAITS} : {', '.join(_liste_retraits(constat))}.")
+        phrases.append(f"{TITRE_RETRAITS} : {', '.join(_liste_retraits(constat.sans_effet))}.")
+    if constat.a_distinguer:
+        phrases.append(f"Textes corrigés à rendre distincts : {', '.join(_liste_retraits(constat.a_distinguer))}.")
     if constat.non_verifies:
         phrases.append(_phrase_cle_absente(constat))
     return " ".join(phrases)
 
 
 def corps_retraits(constat: ConstatRetraits) -> str:
-    """Le corps de l'issue : les retraits sans effet, la clé absente s'il y a lieu, la suite, puis les identifiants
-    pour le passage suivant. Ni le texte corrigé ni le lien d'un document : seulement la clé et la cible."""
+    """Le corps de l'issue : les retraits sans effet, ceux au texte à rendre distinct, la clé absente s'il y a lieu,
+    la suite, puis les identifiants pour le passage suivant. Ni le texte corrigé ni le lien d'un document : seulement la clé et la cible."""
     parties = []
     if constat.sans_effet:
-        lignes = "\n".join(f"- {ligne}" for ligne in _liste_retraits(constat))
+        lignes = "\n".join(f"- {ligne}" for ligne in _liste_retraits(constat.sans_effet))
         parties.append(
             "Ces retraits de `retraits.json` sont sans effet : leur cible est introuvable dans l'élément de l'archive, "
             "ou aucun point n'a plus l'empreinte du titre d'origine (la source l'a changé). Le nom retiré peut être "
             f"revenu.\n\n{lignes}"
         )
+    if constat.a_distinguer:
+        lignes = "\n".join(f"- {ligne}" for ligne in _liste_retraits(constat.a_distinguer))
+        parties.append(
+            "Ces retraits donnent à plusieurs points d'une même Séance le même texte corrigé : l'archive ne dit pas "
+            "lequel a corrigé quoi, et l'un d'eux peut ne plus avoir d'effet. Vérifier chaque point, puis donner à "
+            f"chaque retrait un texte distinct.\n\n{lignes}"
+        )
     if constat.non_verifies:
         parties.append(_phrase_cle_absente(constat))
     parties.append(
         "Marche à suivre : `docs/retrait.md` du dépôt principal (vérifier l'élément, recalculer l'empreinte ou le "
-        "rang). Le cron tient cette issue à jour à chaque passage et la fermera quand chaque retrait aura de nouveau "
-        "effet."
+        "rang, rendre les textes distincts). Le cron tient cette issue à jour à chaque passage et la fermera quand il "
+        "n'y aura plus rien à signaler."
     )
     parties.append(f"<!-- retraits : {' '.join(sorted(identifiants_retraits(constat)))} -->")
     return "\n\n".join(parties)
@@ -627,8 +639,8 @@ def passage(
     Un `rattrapage` relit tout l'historique des conseils d'OpenParlData, à toute heure, sans toucher aux sites des
     communes. Un `rattrapage_cible` (une plateforme ou le n° OFS d'une commune scrapée, lancé à la main) relit tout
     le site des seules communes visées, à toute heure, chacune sondée d'abord comme au passage ordinaire, sans
-    plafond de requêtes mais au même débit, sans toucher à OpenParlData, aux sondes des sources ni aux autres
-    communes ; une cible qui ne désigne aucune commune scrapée lève `ValueError` avant toute écriture.
+    plafond de requêtes mais au même débit, sans toucher à OpenParlData, aux sondes des sources, à l'heure de
+    `etat-sources.json` (`genere`, celle du dernier tour des sondes) ni aux autres communes ; une cible qui ne désigne aucune commune scrapée lève `ValueError` avant toute écriture.
 
     Dès que `etat-sites.json` existe, la machine de lecture lit les sites (ADR 0023) et le passage ne leur envoie plus
     aucune requête, même si ce fichier est illisible. Il en copie les états et les réseaux bloqués dans
@@ -681,7 +693,10 @@ def passage(
     if incidents is not None and incidents.id in precedent:
         # L'état des Incidents est celui de leur propre phase, qui suit : celui du passage précédent jusque-là.
         etats[incidents.id] = precedent[incidents.id]
-    etat = EtatSources(version=1, genere=genere, sources=etats, reseaux=bloques)
+    # Le site tient la surveillance pour interrompue d'après l'heure de cet état : un rattrapage ciblé, qui ne sonde que
+    # les sites visés, garde donc celle du dernier tour des sondes.
+    heure_de_l_etat = lu.genere if rattrapage_cible is not None and lu else genere
+    etat = EtatSources(version=1, genere=heure_de_l_etat, sources=etats, reseaux=bloques)
     ecrire_etat(depot / FICHIER_ETAT, etat)
     shutil.rmtree(depot / "schema", ignore_errors=True)
     shutil.copytree(DOSSIER_SCHEMA, depot / "schema")
@@ -1224,7 +1239,7 @@ def _accorder_issues_a_verifier(issues: ClientIssues, depot: Path, sources: Fich
 
 def _accorder_issue_retraits(issues: ClientIssues, depot: Path) -> None:
     """L'issue `retrait-sans-effet` : ouverte au premier retrait sans effet (ou non vérifié faute de `RETRAITS_CLE`),
-    complétée quand la liste change, fermée quand chaque retrait a de nouveau effet. Le constat porte sur l'archive
+    complétée quand la liste change, fermée quand chaque retrait a de nouveau effet et son propre texte. Le constat porte sur l'archive
     écrite, à chaque passage : un retrait n'est appliqué qu'à l'import, mais l'archive ne change qu'avec lui. Sans
     `retraits.json`, rien à faire ; un `retraits.json` illisible fait déjà échouer l'import, qui le dit."""
     if not (depot / FICHIER_RETRAITS).is_file():
@@ -1324,11 +1339,13 @@ def _git(depot: Path, *args: str, verifier: bool = True, capturer: bool = False)
         ) from None
 
 
-CHEMINS_DU_PASSAGE = (FICHIER_ETAT, "schema", "conseils")
+# Chaque fichier que le passage écrit, à la racine du dépôt de données : un fichier oublié ici ne serait jamais committé,
+# et le clone neuf du passage suivant ne l'aurait pas.
+CHEMINS_DU_PASSAGE = (FICHIER_ETAT, FICHIER_INCIDENTS, "schema", "conseils")
 
 
 def committer(depot: Path, message: str, chemins: Collection[str] = CHEMINS_DU_PASSAGE) -> bool:
-    """Committe `chemins` (par défaut, l'état, le schéma et les conseils) sous `message`, sauf ceux qui n'existent
+    """Committe `chemins` (par défaut, l'état, les Incidents, le schéma et les conseils) sous `message`, sauf ceux qui n'existent
     pas ; rien, et rend `False`, si rien n'a changé."""
     presents = [c for c in chemins if (depot / c).exists()]
     if not presents:

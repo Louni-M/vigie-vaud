@@ -1,13 +1,13 @@
 /**
  * « Tous (n) », « Toutes les séances (n) » et « Objets de 2025 » disparaissent au clic : le focus irait au corps de
- * la page. Il va plutôt à la première ligne nouvellement affichée de `liste`, la `i`-ième : sur son lien ou son
- * bouton s'il en a un, sinon sur la ligne elle-même, rendue focalisable par le script seulement. Rend `false` s'il
+ * la page. Il va plutôt à la première ligne nouvellement affichée de `liste`, la `i`-ième : sur son lien s'il
+ * en a un, sinon sur la ligne elle-même, rendue focalisable par le script seulement. Rend `false` s'il
  * n'y a pas de telle ligne, pour que l'appelant choisisse une autre cible.
  */
 export function focaliserLigne(liste: HTMLElement | null | undefined, i: number): boolean {
 	const ligne = liste?.children.item(i);
 	if (!(ligne instanceof HTMLElement)) return false;
-	const action = ligne.querySelector<HTMLElement>(':scope > a.ligne, :scope > button.ligne');
+	const action = ligne.querySelector<HTMLElement>(':scope > a.ligne');
 	if (action) action.focus();
 	else {
 		ligne.tabIndex = -1;

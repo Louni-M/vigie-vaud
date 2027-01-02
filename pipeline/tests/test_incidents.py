@@ -4,11 +4,13 @@ par le titre, fenêtre de 90 jours, écriture de `incidents.json`."""
 import json
 import re
 from datetime import UTC, datetime, timedelta
+from email.utils import format_datetime
 from pathlib import Path
 
 import httpx
 import pytest
 
+import incidents
 from incidents import (
     FENETRE,
     FICHIER_INCIDENTS,
@@ -802,3 +804,25 @@ def test_une_commune_ecrite_comme_la_police_une_localite_ou_un_trajet_sont_connu
 )
 def test_un_corps_retrouve_n_est_pas_un_avis_meme_quand_le_lien_n_a_plus_ses_mots(titre):
     assert not est_avis_de_disparition(titre, "https://www.vd.ch/actualites/actualite/news/1-appel-a-temoins")
+
+
+def test_la_commande_locale_applique_un_retrait_et_le_dit_sans_le_titre(tmp_path, monkeypatch, capsys):
+    """La vérification de `docs/retrait.md`, étape 3 : l'import des conseils ne touche pas `incidents.json`."""
+    retrait = {"element": "polcant/news-1", "cible": "titre", "texte": "-", "date": "2027-01-02"}
+    (tmp_path / "retraits.json").write_text(json.dumps([retrait]), encoding="utf-8")
+    hier = format_datetime(datetime.now(UTC) - timedelta(days=1))
+    contenu = flux(element("news-1", "Accident à Aigle", hier), element("news-2", "Accident à Bex", hier))
+    monkeypatch.setattr(incidents, "telecharger", lambda client: contenu)
+
+    incidents.main(["--depot", str(tmp_path)])
+
+    sortie = capsys.readouterr().out
+    assert "polcant/news-1 : retrait" in sortie and "Aigle" not in sortie
+    assert set(lire_archive(tmp_path)) == {"news-2"}
+
+
+def test_la_commande_locale_echoue_quand_rien_n_est_ecrit(tmp_path, monkeypatch):
+    monkeypatch.setattr(incidents, "telecharger", lambda client: b"<rss><channel></channel></rss>")
+    with pytest.raises(SystemExit, match="flux vide"):
+        incidents.main(["--depot", str(tmp_path)])
+    assert not (tmp_path / FICHIER_INCIDENTS).exists()

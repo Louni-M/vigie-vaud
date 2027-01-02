@@ -194,6 +194,140 @@ def test_un_titre_change_par_la_source_rend_le_retrait_sans_effet(tmp_path, monk
     assert constat.non_verifies == []
 
 
+# Deux ventes à deux particuliers, que le retrait remplace par le même texte.
+AUTRE_TITRE_NOMME = TITRE_NOMME.replace("Jeanne Rochat", "Luc Favre")
+
+
+def _deux_retraits_au_meme_texte(depot, horloge, capsys):
+    """La Séance de Lausanne archivée avec deux points nommés, et un retrait à empreinte pour chacun."""
+    monde, lausanne = _monde_avec_vente(horloge)
+    lausanne.points.append(Point(3, AUTRE_TITRE_NOMME))
+    _passer(depot, monde, horloge)
+    commun = {"element": "5586/2026-10-06", "texte": TEXTE_CORRIGE, "date": "2026-10-16"}
+    cibles = ["point:2", "point:3"]
+    _retirer(
+        depot,
+        *({**commun, "cible": c, "empreinte": _empreinte(depot, "5586/2026-10-06", c, capsys)} for c in cibles),
+    )
+    return monde, lausanne
+
+
+def _cibles(retraits):
+    return [r.cible for r in retraits]
+
+
+def test_deux_retraits_au_meme_texte_sont_appliques_et_signales_jusqu_a_ce_que_leurs_textes_soient_distincts(
+    tmp_path, monkeypatch, capsys
+):
+    monkeypatch.setenv("RETRAITS_CLE", CLE)
+    horloge = HorlogeFactice(T0)
+    monde, _ = _deux_retraits_au_meme_texte(tmp_path, horloge, capsys)
+    for jours in (1, 2):  # corrigés, puis déjà corrigés
+        horloge.heure = T0 + timedelta(days=jours)
+        _passer(tmp_path, monde, horloge)
+        assert _titres(tmp_path) == ["Postulat - Préaux ouverts", TEXTE_CORRIGE, TEXTE_CORRIGE]
+        constat = constat_des_retraits(tmp_path, CLE.encode())
+        assert (_cibles(constat.sans_effet), _cibles(constat.a_distinguer)) == ([], ["point:2", "point:3"])
+        erreurs = capsys.readouterr().err
+        assert "Texte corrigé à rendre distinct : 5586/2026-10-06, cible « point:3 »" in erreurs
+        assert TEXTE_CORRIGE not in erreurs and "sans effet" not in erreurs
+
+    entrees = json.loads((tmp_path / "retraits.json").read_text(encoding="utf-8"))
+    entrees[1]["texte"] = f"{TEXTE_CORRIGE} (lot B)"
+    _retirer(tmp_path, *entrees)
+    assert constat_des_retraits(tmp_path, CLE.encode()).a_distinguer == []
+
+
+def test_un_titre_en_double_ne_fait_pas_passer_l_autre_retrait_pour_effectif(tmp_path, monkeypatch, capsys):
+    """Le premier retrait corrige deux points : autant de textes corrigés que de retraits, mais le second n'a rien fait."""
+    monkeypatch.setenv("RETRAITS_CLE", CLE)
+    horloge = HorlogeFactice(T0)
+    monde, lausanne = _deux_retraits_au_meme_texte(tmp_path, horloge, capsys)
+    lausanne.points[2].titre = lausanne.points[1].titre
+    lausanne.points.append(Point(4, f"{AUTRE_TITRE_NOMME} (rectifié)"))
+    lausanne.updated_at = "2026-10-17"
+    horloge.heure = T0 + timedelta(days=1)
+
+    _passer(tmp_path, monde, horloge)
+
+    assert _titres(tmp_path)[1:] == [TEXTE_CORRIGE, TEXTE_CORRIGE, f"{AUTRE_TITRE_NOMME} (rectifié)"]
+    assert "Retrait sans effet : 5586/2026-10-06, cible « point:3 » introuvable" in capsys.readouterr().err
+    assert _cibles(constat_des_retraits(tmp_path, CLE.encode()).a_distinguer) == ["point:2", "point:3"]
+
+
+def test_un_meme_retrait_ecrit_deux_fois_n_est_ni_a_distinguer_ni_sans_effet(tmp_path, monkeypatch, capsys):
+    monkeypatch.setenv("RETRAITS_CLE", CLE)
+    horloge = HorlogeFactice(T0)
+    monde, lausanne = _monde_avec_vente(horloge)
+    lausanne.points.append(Point(3, TITRE_NOMME))
+    _passer(tmp_path, monde, horloge)
+    commun = {"element": "5586/2026-10-06", "texte": TEXTE_CORRIGE, "date": "2026-10-16"}
+    commun["empreinte"] = _empreinte(tmp_path, "5586/2026-10-06", "point:2", capsys)
+    _retirer(tmp_path, {**commun, "cible": "point:2"}, {**commun, "cible": "point:3"})
+
+    horloge.heure = T0 + timedelta(days=1)
+    _passer(tmp_path, monde, horloge)
+
+    assert _titres(tmp_path)[1:] == [TEXTE_CORRIGE, TEXTE_CORRIGE]
+    constat = constat_des_retraits(tmp_path, CLE.encode())
+    assert constat.sans_effet == constat.a_distinguer == []
+    erreurs = capsys.readouterr().err
+    assert "sans effet" not in erreurs and "distinct" not in erreurs
+
+
+def test_sans_la_cle_deux_retraits_au_meme_texte_corrigent_chacun_leur_rang(tmp_path, monkeypatch, capsys):
+    monkeypatch.setenv("RETRAITS_CLE", CLE)
+    horloge = HorlogeFactice(T0)
+    monde, _ = _deux_retraits_au_meme_texte(tmp_path, horloge, capsys)
+    monkeypatch.delenv("RETRAITS_CLE")
+    horloge.heure = T0 + timedelta(days=1)
+
+    _passer(tmp_path, monde, horloge)
+
+    assert _titres(tmp_path) == ["Postulat - Préaux ouverts", TEXTE_CORRIGE, TEXTE_CORRIGE]
+
+
+def test_sans_la_cle_une_archive_deja_corrigee_aux_points_deplaces_ne_bouge_pas(tmp_path, monkeypatch, capsys):
+    """La source a inséré un point : au rang, chaque retrait écraserait le voisin du point qu'il a corrigé."""
+    monkeypatch.setenv("RETRAITS_CLE", CLE)
+    horloge = HorlogeFactice(T0)
+    monde, lausanne = _deux_retraits_au_meme_texte(tmp_path, horloge, capsys)
+    vendus = [Point(3, lausanne.points[1].titre), Point(4, lausanne.points[2].titre)]
+    lausanne.points[1:] = [Point(2, "Budget 2027"), *vendus]
+    lausanne.updated_at = "2026-10-17"
+    horloge.heure = T0 + timedelta(days=1)
+    _passer(tmp_path, monde, horloge)
+    corrige = ["Postulat - Préaux ouverts", "Budget 2027", TEXTE_CORRIGE, TEXTE_CORRIGE]
+    assert _titres(tmp_path) == corrige
+
+    monkeypatch.delenv("RETRAITS_CLE")
+    lausanne.updated_at = "2026-10-01"  # la Séance n'est pas relue
+    horloge.heure = T0 + timedelta(days=5)
+    _passer(tmp_path, monde, horloge)
+
+    assert _titres(tmp_path) == corrige
+    constat = constat_des_retraits(tmp_path, None)
+    assert _cibles(constat.non_verifies) == _cibles(constat.a_distinguer) == ["point:2", "point:3"]
+
+
+def test_sans_la_cle_un_second_retrait_au_meme_texte_pas_encore_applique_l_est_a_son_rang(tmp_path, monkeypatch, capsys):
+    monkeypatch.setenv("RETRAITS_CLE", CLE)
+    horloge = HorlogeFactice(T0)
+    monde, _ = _deux_retraits_au_meme_texte(tmp_path, horloge, capsys)
+    entrees = json.loads((tmp_path / "retraits.json").read_text(encoding="utf-8"))
+    _retirer(tmp_path, entrees[0])
+    horloge.heure = T0 + timedelta(days=5)
+    _passer(tmp_path, monde, horloge)
+    assert _titres(tmp_path)[1:] == [TEXTE_CORRIGE, AUTRE_TITRE_NOMME]
+
+    _retirer(tmp_path, *entrees)
+    monkeypatch.delenv("RETRAITS_CLE")
+    horloge.heure = T0 + timedelta(days=6)
+    _passer(tmp_path, monde, horloge)
+
+    assert _titres(tmp_path)[1:] == [TEXTE_CORRIGE, TEXTE_CORRIGE]
+
+
 def test_on_ne_retrouve_pas_le_nom_retire_en_essayant_des_noms_sans_la_cle(tmp_path, monkeypatch, capsys):
     """Ce que voit le public : `retraits.json` (le texte corrigé, l'empreinte) et le site. Il remet chaque nom d'un
     dictionnaire à la place de « [particulier] » et compare l'empreinte : sans la clé, rien ne correspond."""

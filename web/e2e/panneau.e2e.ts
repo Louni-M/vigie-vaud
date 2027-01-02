@@ -44,10 +44,14 @@ async function releverLesImages(page: Page) {
 }
 const images = (page: Page) => page.evaluate(() => (window as unknown as { images: Image[][] }).images);
 
-/** Le premier clip relevé sur la feuille `id` : le cercle de départ de sa bulle. */
+/**
+ * Le premier clip relevé sur la feuille `id` : le cercle de départ de sa bulle. Le focus et l'adresse peuvent changer
+ * avant l'image qui montre la feuille : on attend ce premier relevé, sans en chercher un autre ensuite.
+ */
 async function premierClip(page: Page, id: string) {
-	const toutes = await images(page);
-	return toutes.flat().find((f) => f.feuille === id)?.clip;
+	const premier = async () => (await images(page)).flat().find((f) => f.feuille === id)?.clip;
+	await expect.poll(premier, `une image de la feuille ${id}`).toBeDefined();
+	return premier();
 }
 
 /** Le centre et le rayon d'un `circle(… px at … px … px)`. */
@@ -86,8 +90,10 @@ test.describe('sur bureau', { tag: '@bureau' }, () => {
 
 		const volet = page.getByRole('region', { name: 'Routes' });
 		await expect(volet.getByRole('group', { name: /^Sortes affichées/ })).toBeVisible();
-		const premiereImage = await page.evaluate(() => (window as unknown as { premiereImage?: boolean }).premiereImage);
-		expect(premiereImage, 'la légende de la feuille, dès sa première image').toBe(true);
+		const premiereImage = () => page.evaluate(() => (window as unknown as { premiereImage?: boolean }).premiereImage);
+		// La légende peut être dans la page avant l'image qui la relève : on attend ce relevé, qui ne change plus ensuite.
+		await expect.poll(premiereImage, 'une image de la feuille').toBeDefined();
+		expect(await premiereImage(), 'la légende de la feuille, dès sa première image').toBe(true);
 	});
 
 	test('une feuille dont la liste n’a pas pu se charger s’affiche quand même, et le dit', async ({ page }) => {
@@ -105,6 +111,8 @@ test.describe('sur bureau', { tag: '@bureau' }, () => {
 		await expect(page).toHaveURL(/volet=routes/);
 		await expect(page.getByRole('region', { name: 'Routes' })).toContainText('La liste n’a pas pu être chargée');
 		await expect(sommaire(page)).toHaveCount(0);
+		// Le code de la carte peut encore se charger : sa réponse, jetée avec la page, ferait échouer un scénario réussi.
+		await page.unrouteAll({ behavior: 'ignoreErrors' });
 	});
 
 	test.describe('pendant que la liste d’une rubrique se charge', () => {

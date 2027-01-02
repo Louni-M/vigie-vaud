@@ -15,7 +15,7 @@
 	import type { Contexte } from '#lib/registre/types.js';
 	import { retirerDeLaCarte } from '#lib/socle/carte.js';
 	import type { Dossier, PointHisto } from '#lib/types.js';
-	import { permis, type Parametres } from './donnees.svelte.js';
+	import { permis, suivreHistorique, type Parametres } from './donnees.svelte.js';
 	import { dossierOuvert, ouvrirDossier } from './index.js';
 
 	let { ctx }: { ctx: Contexte<Parametres> } = $props();
@@ -228,16 +228,7 @@
 		map.setFilter(HISTO, filtre('s', 'n', true));
 	});
 
-	/*
-	 * Historique : points lus sur le service du canton, une année à la fois, de l'année en cours
-	 * jusqu'à « depuis ». Le curseur des années passe par toutes les valeurs : on attend qu'il s'arrête.
-	 */
-	$effect(() => {
-		if (!ctx.dessinee || !ctx.parametres.historique) return;
-		const depuis = ctx.parametres.depuis;
-		const t = setTimeout(() => permis.chargerHisto(depuis), 250);
-		return () => clearTimeout(t);
-	});
+	suivreHistorique(() => (ctx.dessinee && ctx.parametres.historique ? ctx.parametres.depuis : null));
 
 	// Fondu : les points apparaissent ou disparaissent, puis les calques qui ne sont plus dessinés sont retirés du rendu.
 	$effect(() => {

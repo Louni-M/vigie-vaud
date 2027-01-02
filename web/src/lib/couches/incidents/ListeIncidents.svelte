@@ -7,6 +7,8 @@
 	 * l'onglet d'une commune.
 	 */
 	import { typographier } from '#lib/almanach/typographie.js';
+	import { midiDe } from '#lib/dates.js';
+	import { aujourdhui } from '#lib/horloge.svelte.js';
 	import { clicSimple, lienElement } from '#lib/registre/liens.js';
 	import type { Contexte } from '#lib/registre/types.js';
 	import type { Incident } from '#lib/schema.js';
@@ -22,7 +24,8 @@
 		avecCommunes = false
 	}: { ctx: Contexte<undefined>; incidents: Incident[]; ouvert?: string | null; avecCommunes?: boolean } = $props();
 
-	const maintenant = Date.now();
+	/** L'âge se compte en jours civils à Lausanne : n'importe quel instant du jour le donne. */
+	const jour = $derived(midiDe(aujourdhui()));
 
 	const nomsDesCommunes = (i: Incident) =>
 		i.communes
@@ -49,7 +52,7 @@
 						ouvrirIncident(ctx, i.id);
 					}}
 				>
-					<span class="pastille" style:background={TEINTES[ageDe(i.date, maintenant)].fond} aria-hidden="true"></span>
+					<span class="pastille" style:background={TEINTES[ageDe(i.date, jour)].fond} aria-hidden="true"></span>
 					<span class="corps">
 						<span class="meta"><time datetime={i.date}>{dateCourte(i.date)}</time>{#if communes}&nbsp;· {communes}{/if}</span>
 						<span class="titre">{typographier(i.titre)}</span>

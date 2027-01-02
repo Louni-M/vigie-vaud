@@ -3,9 +3,18 @@
 import json
 from datetime import date
 
+import httpx
 import pytest
 
-from gares import CommunesInconnues, ecrire, est_gare, gares
+from gares import (
+    GARES_AU_MOINS,
+    CommunesInconnues,
+    TropPeuDeGares,
+    ecrire,
+    est_gare,
+    gares,
+    preparer,
+)
 
 JOUR = date(2026, 12, 10)
 
@@ -84,6 +93,24 @@ def test_l_edition_de_didok_s_ajoute_aux_millesimes_sans_effacer_les_autres(tmp_
     assert json.loads((tmp_path / "gares.json").read_text(encoding="utf-8")) == []
 
 
+@pytest.mark.parametrize("nombre", [0, GARES_AU_MOINS - 1, GARES_AU_MOINS])
+def test_une_reponse_vide_ou_tronquee_de_didok_ne_remplace_pas_les_gares(tmp_path, nombre):
+    communes, sortie, millesimes = (tmp_path / f for f in ("communes.json", "gares.json", "millesimes.json"))
+    communes.write_text('[{"bfs":5586}]', encoding="utf-8")
+    sortie.write_text("[]", encoding="utf-8")
+    points = [point(8500000 + i, f"Gare {i}") for i in range(nombre)]
+
+    with httpx.Client(transport=httpx.MockTransport(lambda _: httpx.Response(200, json=points))) as client:
+        if nombre >= GARES_AU_MOINS:
+            assert len(preparer(client, JOUR, communes, sortie, millesimes)) == nombre
+            return
+        with pytest.raises(TropPeuDeGares, match=rf"^{nombre} Gare\(s\) lue\(s\)"):
+            preparer(client, JOUR, communes, sortie, millesimes)
+
+    assert sortie.read_text(encoding="utf-8") == "[]"
+    assert not millesimes.exists()
+
+
 def test_le_fichier_publie_ne_contient_que_des_gares_vaudoises_de_communes_connues():
     from pathlib import Path
 
@@ -91,7 +118,7 @@ def test_le_fichier_publie_ne_contient_que_des_gares_vaudoises_de_communes_connu
     publiees = json.loads((racine / "web" / "static" / "gares.json").read_text(encoding="utf-8"))
     communes = {c["bfs"] for c in json.loads((racine / "web" / "static" / "communes.json").read_text(encoding="utf-8"))}
 
-    assert len(publiees) > 200
+    assert len(publiees) >= GARES_AU_MOINS
     assert {g["bfs"] for g in publiees} <= communes
     assert len({g["id"] for g in publiees}) == len(publiees)
     assert all(5.9 < g["position"][0] < 7.3 and 46.1 < g["position"][1] < 47.0 for g in publiees)

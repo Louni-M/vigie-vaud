@@ -1,3 +1,4 @@
+import { joursEntre, midiDe } from '#lib/dates.js';
 import type { EtatRestriction } from './etats.js';
 
 /**
@@ -39,9 +40,8 @@ const plage = ({ heureDebut: a, heureFin: b }: Dates) => (a && b ? { debut: a, f
 const COURT = new Intl.DateTimeFormat('fr-CH', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
 const SEMAINE = new Intl.DateTimeFormat('fr-CH', { weekday: 'long', timeZone: 'UTC' });
 const LONG = new Intl.DateTimeFormat('fr-CH', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
-const midi = (jour: string) => Date.parse(`${jour}T12:00:00Z`);
-const jourCourt = (jour: string) => COURT.format(midi(jour));
-const jourLong = (jour: string) => `${SEMAINE.format(midi(jour))} ${LONG.format(midi(jour))}`;
+const jourCourt = (jour: string) => COURT.format(midiDe(jour));
+const jourLong = (jour: string) => `${SEMAINE.format(midiDe(jour))} ${LONG.format(midiDe(jour))}`;
 
 /**
  * « Du lun. 12 oct. à 7 h 30 au ven. 23 oct. », ou en toutes lettres pour la fiche (« Du lundi 12 octobre 2026 … »).
@@ -72,19 +72,19 @@ export function ligneHoraires(d: Dates): string {
 export const leveeLeWeekEnd = (weekEnd: string | null): string | null =>
 	weekEnd?.trim().toLowerCase() === 'non' ? 'Levée le week-end' : null;
 
-/** Jours entre deux jours AAAA-MM-JJ. */
-const joursEntre = (de: string, a: string) => Math.round((midi(a) - midi(de)) / 86_400_000);
-
 /**
  * L'échéance, au jour près depuis `aujourdhui` (AAAA-MM-JJ, à Lausanne) : jusqu'à `DATE_FIN` pour l'en cours
- * (« encore 4 jours »), jusqu'à `DATE_DEBUT` pour l'à venir (« commence dans 10 jours »). Le nombre et « jours »
- * sont liés par une espace insécable.
+ * (« encore 4 jours »), jusqu'à `DATE_DEBUT` pour l'à venir (« commence dans 10 jours »). Passé la date, une page
+ * restée ouverte dit seulement que la date prévue est passée : la DGMR n'est pas relue, et seule elle sait si la
+ * restriction dure encore. Le nombre et « jours » sont liés par une espace insécable.
  */
 export function echeance(r: Pick<Dates, 'dateDebut' | 'dateFin'> & { etat: EtatRestriction }, aujourdhui: string): string {
+	const fin = joursEntre(aujourdhui, instant(r.dateFin).jour);
+	if (fin < 0) return 'fin prévue passée';
 	if (r.etat === 'a_venir') {
 		const n = joursEntre(aujourdhui, instant(r.dateDebut).jour);
-		return n <= 0 ? 'commence aujourd’hui' : n === 1 ? 'commence demain' : `commence dans ${n}\u00a0jours`;
+		if (n < 0) return 'début prévu passé';
+		return n === 0 ? 'commence aujourd’hui' : n === 1 ? 'commence demain' : `commence dans ${n}\u00a0jours`;
 	}
-	const n = joursEntre(aujourdhui, instant(r.dateFin).jour);
-	return n <= 0 ? 'dernier jour' : n === 1 ? 'jusqu’à demain' : `encore ${n}\u00a0jours`;
+	return fin === 0 ? 'dernier jour' : fin === 1 ? 'jusqu’à demain' : `encore ${fin}\u00a0jours`;
 }

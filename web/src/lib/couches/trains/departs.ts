@@ -9,6 +9,7 @@
  * de ce qui est encore à venir. Un train en retard de plus de `FENETRE_PASSEE_MIN` minutes échappe à la fenêtre :
  * c'est la limite dite dans la fiche.
  */
+import { jourExiste } from '#lib/dates.js';
 
 /** Adresse du tableau des départs. */
 export const STATIONBOARD = 'https://transport.opendata.ch/v1/stationboard';
@@ -62,7 +63,7 @@ export interface Depart {
 	/** Heure prévue (ms). */
 	prevu: number;
 	/**
-	 * Retard annoncé en minutes (0 : à l'heure), ou `null` quand l'exploitant ne publie pas de temps réel pour ce
+	 * Retard annoncé en minutes (0 : à l'heure ; négatif : en avance), ou `null` quand l'exploitant ne publie pas de temps réel pour ce
 	 * train : `null` n'est jamais « à l'heure ».
 	 */
 	retard: number | null;
@@ -83,10 +84,10 @@ export interface Depart {
 }
 
 interface ArretBrut {
-	departure?: string | null;
+	departure?: unknown;
 	delay?: number | null;
 	platform?: string | null;
-	prognosis?: { platform?: string | null; departure?: string | null } | null;
+	prognosis?: { platform?: string | null; departure?: unknown } | null;
 }
 
 interface DepartBrut {
@@ -113,22 +114,31 @@ function ligneDe(categorie: string, numero: string | null): string {
 	return `${categorie} ${numero}`;
 }
 
+/** « 2026-12-10T23:16:00+0100 » : jour, heure, décalage en heures (ou « Z ») et en minutes. */
+const DATE_DU_SERVICE = /^(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?)(Z|[+-]\d{2})(?::?(\d{2}))?$/;
+
 /**
  * Une date du service en ms. Il écrit le décalage sans deux-points (`2026-12-10T23:16:00+0100`), hors du format que
- * tout navigateur doit lire : Chromium le lit, Safari pas forcément. On l'écrit `+01:00` avant de la lire.
+ * tout navigateur doit lire : Chromium le lit, Safari pas forcément. On l'écrit `+01:00` avant de la lire. `NaN` pour
+ * toute autre valeur : un nombre, une date sans heure, un jour qui n'existe pas (31 février), que `Date` reporterait.
  */
-export function lireDate(v: string | null | undefined): number {
-	if (!v) return NaN;
-	return Date.parse(v.trim().replace(/([+-]\d{2})(\d{2})$/, '$1:$2'));
+export function lireDate(v: unknown): number {
+	const m = typeof v === 'string' ? DATE_DU_SERVICE.exec(v.trim()) : null;
+	return m && jourExiste(m[1]) ? Date.parse(`${m[1]}T${m[2]}${m[3]}${m[4] ? `:${m[4]}` : ''}`) : NaN;
 }
 
-function versDepart(b: DepartBrut): Depart | null {
-	const s = b.stop;
+/**
+ * Le départ, ou `null` si la ligne ne se lit pas (`null`, sans heure, heure prévue ou annoncée illisible) : les autres
+ * restent au tableau.
+ */
+function versDepart(b: DepartBrut | null): Depart | null {
+	const s = b?.stop;
 	const prevu = lireDate(s?.departure);
-	if (!s || Number.isNaN(prevu)) return null;
+	if (!b || !s || Number.isNaN(prevu)) return null;
 	const retard = typeof s.delay === 'number' && Number.isFinite(s.delay) ? s.delay : null;
-	const annonce = lireDate(s.prognosis?.departure);
-	const attendu = !Number.isNaN(annonce) ? annonce : prevu + (retard ?? 0) * 60_000;
+	const annoncee = s.prognosis?.departure ?? null;
+	const attendu = annoncee === null ? prevu + (retard ?? 0) * 60_000 : lireDate(annoncee);
+	if (Number.isNaN(attendu)) return null;
 	const categorie = texte(b.category) ?? 'Train';
 	const voiePrevue = texte(s.platform);
 	const voieAnnoncee = texte(s.prognosis?.platform);
@@ -153,7 +163,7 @@ function versDepart(b: DepartBrut): Depart | null {
 export function lireDeparts(json: unknown): Depart[] {
 	const liste = (json as { stationboard?: unknown } | null)?.stationboard;
 	if (!Array.isArray(liste)) throw new ReponseIllisible();
-	const departs = liste.flatMap((b) => versDepart(b as DepartBrut) ?? []);
+	const departs = liste.flatMap((b) => versDepart(b as DepartBrut | null) ?? []);
 	if (liste.length > 0 && departs.length === 0) throw new ReponseIllisible();
 	return departs;
 }
@@ -182,11 +192,11 @@ export function prochains(departs: readonly Depart[], maintenant: number): Depar
 	return tous.filter((d, i) => i < NOMBRE_AFFICHE || d.prevu <= limite);
 }
 
-/** « +3 min », « à l'heure », « sans temps réel » : jamais « à l'heure » pour un retard inconnu. */
+/** « +3 min », « −2 min » (en avance), « à l'heure », « sans temps réel » : jamais « à l'heure » pour un retard inconnu. */
 export function libelleRetard(retard: number | null): string {
 	if (retard === null) return 'sans temps réel';
-	if (retard <= 0) return 'à l’heure';
-	return `+${retard} min`;
+	if (retard === 0) return 'à l’heure';
+	return `${retard > 0 ? '+' : '−'}${Math.abs(retard)} min`;
 }
 
 const HEURE = new Intl.DateTimeFormat('fr-CH', { timeZone: 'Europe/Zurich', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });

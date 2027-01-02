@@ -181,6 +181,15 @@ def point(titre: str, *, numero: str | None = None, objet: str | None = None) ->
     return {"item_number_display": numero or None, "item_title": titre, "item_affair_number": objet}
 
 
+def points_avec_titre(nom: str, points: list[dict], page: str | None) -> list[dict]:
+    """Les `points` de la Séance lue à `page`, sans ceux au titre vide, que le site afficherait comme un numéro seul :
+    leur nombre est noté dans le journal du conseil `nom`."""
+    gardes = [p for p in points if p["item_title"]]
+    if len(gardes) < len(points):
+        journal(nom, f"{len(points) - len(gardes)} point(s) sans titre : {page}")
+    return gardes
+
+
 def document(nom: str, lien: str, *, publie: date | None = None, type_: str | None = None) -> dict:
     """Un document, à la forme d'un document d'OpenParlData : son nom, son lien, sa publication et son type si le
     site les donne."""

@@ -125,6 +125,10 @@ describe('adresse du registre', () => {
 		expect(lire('vue=46.5,abc,12&affichage=plan&onglet=zzz')).toEqual(DEFAUTS);
 	});
 
+	it.each(['91,6,12', '-90.1,6,12', '46.5,181,12', '46.5,-180.5,12'])('ignore une vue hors du globe : vue=%s', (vue) => {
+		expect(lire(`vue=${vue}`)).toEqual(DEFAUTS);
+	});
+
 	it('n’accepte comme onglet qu’une couche qui en a un', () => {
 		expect(lire('onglet=a').onglet).toBeNull();
 		expect(lire('onglet=b').onglet).toBe('b');

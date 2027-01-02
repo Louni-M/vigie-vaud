@@ -1,6 +1,9 @@
 """`masquer(titre, élu·e·s connu·e·s)`, la version du cron du masquage du site (`web/src/lib/masquage.ts`), par une
 table de cas (spec de J1, « Décisions de test », point 3)."""
 
+import itertools
+import re
+
 import pytest
 from cas_partages import cas_partages
 
@@ -97,6 +100,7 @@ ELUS = frozenset({"Loris Socchi", "Jean Dupont", "Anne-Laure Métraux"})
         ("Pétition de Témoin Luc, av. de la Gare 4b, 1003 Lausanne", "Pétition de [particulier], [coordonnées]"),
         ("Pétition de Témoin Luc - 1004 Lausanne : « Un banc »", "Pétition de [particulier] - [coordonnées] : « Un banc »"),
         ("Recours pour le compte de Dupuis Marie, rue du Port 3", "Recours pour le compte de [particulier], [coordonnées]"),
+        ("Villa pour le compte de Di Stefano, Rue du Lac 7", "Villa pour le compte de [particulier], [coordonnées]"),
         # Un téléphone ou un courriel est masqué partout, quelle qu'en soit la forme.
         ("Renseignements au 021 000 00 00", "Renseignements au [coordonnées]"),
         ("Pétition de M. Exemple (+41 79 000 00 00)", "Pétition de [particulier] ([coordonnées])"),
@@ -276,3 +280,138 @@ def test_un_nom_partiel_ne_reste_qu_avec_un_contexte_d_elu_et_un_homonyme_connu(
 )
 def test_un_nom_sans_civilite_est_masque_apres_un_declencheur(titre, attendu):
     assert masquer(titre, ELUS) == (titre if attendu is None else attendu)
+
+
+@pytest.mark.parametrize(
+    ("titre", "attendu"),
+    [
+        # Une particule de deux mots, sans civilité : la fin du nom ne reste pas lisible.
+        ("Succession de Alice de la Rivière", "Succession de [particulier]"),
+        ("Pétition de Alice de la Rivière et crts : « Un banc »", "Pétition de [particulier] et crts : « Un banc »"),
+        # Un·e élu·e connu·e reste, son nom composé comme sa commune ou son groupe.
+        ("Postulat de Mme Anne de la Colline : « Des bancs »", None),
+        ("Postulat de M. Paul Modèle de la Tour-de-Peilz", None),
+        ("Interpellation de M. Paul Modèle de l’Entente communale", None),
+    ],
+)
+def test_une_particule_composee_fait_partie_du_nom(titre, attendu):
+    assert masquer(titre, {"Anne de la Colline", "Paul Modèle"}) == (titre if attendu is None else attendu)
+
+
+@pytest.mark.parametrize(
+    ("titre", "attendu"),
+    [
+        ("Succession de Alice della Exemple", "Succession de [particulier]"),
+        ("Hoirie van den Exemple", "Hoirie [particulier]"),
+        ("Pétition de Alice del Exemple : un banc", "Pétition de [particulier] : un banc"),
+        ("Opposition de Alice Exemple de la Banque Cantonale", "Opposition de [particulier] de la Banque Cantonale"),
+        ("Acquéreur du Château de Vufflens", None),
+        ("Interpellation de M. Paul Modèle - Les vélos en ville", None),
+    ],
+)
+def test_les_memes_particules_valent_apres_un_declencheur_et_une_petition(titre, attendu):
+    assert masquer(titre, {"Paul Modèle"}) == (titre if attendu is None else attendu)
+
+
+@pytest.mark.parametrize(
+    ("titre", "attendu"),
+    [
+        ("Postulat de M. Paul Modèle de La Tour-de-Peilz", None),
+        ("Postulat de M. Modèle de Lausanne", None),
+        ("Courrier de M. Paul Modèle de La Tour-de-Peilz", "Courrier de [particulier]"),
+        (
+            "Opposition de Mme Alice Martin de la Rivière, Chemin du Parc 7",
+            "Opposition de [particulier], [coordonnées]",
+        ),
+        (
+            "Question sur une opposition de Mme Alice Martin de la Rivière",
+            "Question sur une opposition de [particulier]",
+        ),
+        ("Opposition de Mme Martin et consorts", "Opposition de [particulier] et consorts"),
+    ],
+)
+def test_un_nom_d_elu_suivi_d_une_particule_ne_reste_que_dans_un_contexte_d_elu(titre, attendu):
+    assert masquer(titre, {"Alice Martin", "Paul Modèle"}) == (titre if attendu is None else attendu)
+
+
+@pytest.mark.parametrize(
+    ("titre", "attendu"),
+    [
+        ("Opposition de M. de SA, Rue du Lac 7, 1009 Pully", "Opposition de [particulier], [coordonnées]"),
+        ("Opposition de Maria de SA, Rue du Lac 7", "Opposition de [particulier], [coordonnées]"),
+        ("Opposition de Garage Exemple SA, Rue du Lac 7", None),
+        ("Acquéreur : de la Rive Jean, Chemin du Lac 17, 1009 Pully", "Acquéreur : [particulier], [coordonnées]"),
+        ("Opposition de la Rivière, Rue du Lac 7", "Opposition de [particulier], [coordonnées]"),
+        ("Succession de l’Exemple Jean", "Succession de [particulier]"),
+        ("Hoirie de la Rivière, Rue du Lac 7, 1009 Pully", "Hoirie de [particulier], [coordonnées]"),
+        ("Hoirie de l’Exemple", "Hoirie de [particulier]"),
+        ("Pétition de d’Orelli Jean : un banc", "Pétition de [particulier] : un banc"),
+        ("Acquéreur du Château de Vufflens", None),
+        ("Opposition de la Société Exemple Jean, Rue du Lac 7", None),
+        ("Hoirie de la Commune de Pully", None),
+        ("Feu d’Artifice du 1er août", None),
+        ("Pétition de la Jeunesse Lausannoise : un local", None),
+    ],
+)
+def test_une_particule_francaise_ou_une_forme_courte_apres_un_declencheur(titre, attendu):
+    assert masquer(titre) == (titre if attendu is None else attendu)
+
+
+def test_deux_personnes_coordonnees_apres_pour_le_compte_de_se_jugent_une_a_une():
+    titre = "Villa pour le compte de Jean d’Exemple et Marie Modèle"
+    assert masquer(titre, {"Marie Modèle"}) == "Villa pour le compte de [particulier] et Marie Modèle"
+
+
+@pytest.mark.parametrize(
+    ("titre", "attendu"),
+    [
+        ("Opposition de Jeanne Maison, Rue du Lac 7", "Opposition de [particulier], [coordonnées]"),
+        ("Pétition de Jeanne Maison : un banc", "Pétition de [particulier] : un banc"),
+        ("Pétition de Jeanne Exemple du Centre : un banc", "Pétition de [particulier] : un banc"),
+        ("Opposition de Jeanne Exemple du Centre et Paul Modèle", "Opposition de [particulier]"),
+        ("Opposition de Mme Jeanne Exemple de La Poste et Paul Modèle, Rue du Lac 7", "Opposition de [particulier], [coordonnées]"),
+        ("Opposition de Jeanne della Sa", "Opposition de [particulier]"),
+        ("Hoirie Jean van den Poste", "Hoirie [particulier]"),
+        ("Réfection du feu de la Gare", None),
+        ("Réfection du feu de la Place Centrale", None),
+        ("Feu de la Gare : nouveau signal", None),
+        ("Succession de feu de la Rive Jean", "Succession de feu [particulier]"),
+        ("Hoirie de la Rivière", "Hoirie de [particulier]"),
+    ],
+)
+def test_un_mot_d_institution_ou_un_feu_ne_change_pas_ce_qui_etait_juste(titre: str, attendu: str | None) -> None:
+    assert masquer(titre) == (attendu or titre)
+
+
+# Les noms, particules et contextes se combinent : élargir une particule ou la liste des entités pour un cas en rouvre un
+# autre, que ni les cas écrits un à un ni les titres de l'archive ne montrent. Les noms sont aussi des mots d'institution.
+NOMS_A_RISQUE = ("Martin", "Rivière", "Château", "Maison", "Musée", "Office", "Centre", "Conseil", "Commission")
+PARTICULES_A_RISQUE = ("", "de ", "du ", "des ", "de la ", "de l’", "d’", "von ", "van den ", "della ", "de La ", "De La ")
+
+
+@pytest.mark.parametrize(
+    "contexte",
+    [
+        "Courrier de Mme {}",
+        "Opposition de {}, Rue du Lac 7",
+        "Opposition de {} et Paul Modèle",
+        "Opposition de Mme {} et Paul Modèle, Rue du Lac 7",
+        "Succession de {}",
+        "Hoirie {}",
+        "Pétition de {} : un banc",
+        "Pour le compte de {}",
+        "Acquéreur : {}",
+    ],
+)
+def test_aucune_combinaison_de_particule_et_de_nom_ne_rend_une_personne_lisible(contexte: str) -> None:
+    lisibles = []
+    for particule, nom in itertools.product(PARTICULES_A_RISQUE, NOMS_A_RISQUE):
+        institution = nom not in ("Martin", "Rivière", "Château")
+        if contexte.startswith(("Pétition", "Opposition de {} et", "Opposition de Mme")) and particule in ("de la ", "de l’") and institution:
+            continue  # limite connue : « de la Maison … » peut être l'organe de la personne, le nom s'arrête avant
+        if contexte.startswith("Pour le compte") and particule == "d’":
+            continue  # limite écrite dans l'ADR 0007 : « Atelier d’Architecture »
+        titre = contexte.format(f"Jeanne {particule}{nom}")
+        if re.search("Jeanne|Modèle", masquer(titre)):
+            lisibles.append(titre)
+    assert not lisibles, "un nom reste lisible : la règle modifiée en rouvre d'autres (ADR 0007)"

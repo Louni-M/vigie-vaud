@@ -39,6 +39,8 @@ git checkout --progress --force -B main refs/remotes/origin/main
 
 Le passage relancé part ainsi de données plus anciennes que celles que le premier essai a déjà poussées. Son push est refusé, et le rebase de `pousser` (`pipeline/cron.py`, « Push refusé ») bute sur `etat-sources.json`, que chaque passage réécrit. Le passage s'arrête sans rien pousser : les données restent intactes, mais rien n'est rattrapé.
 
+Depuis janvier 2027, le workflow clone le dépôt de données à la tête de sa branche (`ref: ${{ github.ref }}`, ADR 0014) : une relance part des données actuelles, et un passage resté dans la file aussi. Un clone au commit de l'événement avait le même défaut sans aucune relance, quand deux passages se suivaient dans la file : ce qui suit disait à tort qu'un lancement neuf suffit toujours.
+
 ## Guidance
 
 Pour rattraper un passage échoué, lancer un nouveau passage, jamais une relance :
@@ -47,7 +49,7 @@ Pour rattraper un passage échoué, lancer un nouveau passage, jamais une relanc
 gh workflow run Cron -R Louni-M/vigie-vaud-donnees
 ```
 
-Un lancement manuel (`workflow_dispatch`) a son propre `GITHUB_SHA`, le bout actuel de `main`. Il appelle aussi `cron.yml@cron` à son bout du moment, alors qu'une relance garde, d'après ce qu'on en sait, le commit du workflow réutilisable du premier essai : un correctif arrivé sur `cron` depuis n'y serait pas.
+Un lancement manuel (`workflow_dispatch`) a son propre `GITHUB_SHA`, le bout de `main` à l'heure du lancement (pas à celle où il sort de la file). Il appelle aussi `cron.yml@cron` à son bout du moment, alors qu'une relance garde, d'après ce qu'on en sait, le commit du workflow réutilisable du premier essai : un correctif arrivé sur `cron` depuis n'y serait pas.
 
 Attendre que la relance ou le passage en cours soit fini avant de lancer : le groupe de concurrence `cron` mettrait sinon un second passage à la suite.
 

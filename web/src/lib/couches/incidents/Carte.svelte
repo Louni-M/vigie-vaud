@@ -12,6 +12,8 @@
 	import { onMount, untrack } from 'svelte';
 	import type { GeoJSONSource, GeoJSONSourceSpecification, MapLayerMouseEvent, MapMouseEvent, Popup } from 'maplibre-gl';
 	import { typographier } from '#lib/almanach/typographie.js';
+	import { midiDe } from '#lib/dates.js';
+	import { aujourdhui } from '#lib/horloge.svelte.js';
 	import type { Contexte } from '#lib/registre/types.js';
 	import { retirerDeLaCarte } from '#lib/socle/carte.js';
 	import type { Commune } from '#lib/types.js';
@@ -41,14 +43,16 @@
 		date: string;
 	}
 
+	/** L'âge des marques se compte en jours civils à Lausanne : n'importe quel instant du jour le donne. */
+	const jour = $derived(midiDe(aujourdhui()));
+
 	/** Les marques de la carte, avec leur commune ; une commune inconnue de l'index (fusion récente) est sautée. */
-	const points = $derived.by<Point[]>(() => {
-		const maintenant = Date.now();
-		return marques(incidents.incidents, maintenant).flatMap((m) => {
+	const points = $derived(
+		marques(incidents.incidents, jour).flatMap<Point>((m) => {
 			const commune = incidents.communes.get(m.bfs);
 			return commune ? { commune, nombre: m.nombre, age: m.age, id: m.dernier.id, titre: m.dernier.titre, date: m.dernier.date } : [];
-		});
-	});
+		})
+	);
 
 	function versGeoJSON(liste: readonly Point[]): GeoJSONSourceSpecification['data'] {
 		return {

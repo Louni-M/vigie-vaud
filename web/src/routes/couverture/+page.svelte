@@ -1,6 +1,5 @@
 <script lang="ts">
-	import { onMount } from 'svelte';
-	import { replaceState } from '$app/navigation';
+	import { afterNavigate, replaceState } from '$app/navigation';
 	import { page } from '$app/state';
 	import '#lib/almanach/almanach.css';
 	import { insecables } from '#lib/almanach/typographie.js';
@@ -37,13 +36,14 @@
 	// La recherche, telle qu'on la tape, et le filtre de la table, qui la suit une fois la frappe arrêtée : les 300
 	// lignes ne sont pas refiltrées et redessinées à chaque touche. Le filtre est gardé dans l'adresse (`?q=`) pour
 	// qu'on puisse la partager ou y revenir ; la page est pré-générée sans paramètre, l'adresse n'est donc lue que dans
-	// le navigateur, au montage, et la page servie reste identique à celle qui s'hydrate.
+	// le navigateur, au montage puis à chaque navigation qui reste sur la page (le lien « Couverture » de l'en-tête, qui
+	// retire le filtre, ou « Précédent »), et la page servie reste identique à celle qui s'hydrate.
 	const DELAI_FILTRE = 150;
 	let recherche = $state('');
 	let filtre = $state('');
 	let adresseLue = $state(false);
 
-	onMount(() => {
+	afterNavigate(() => {
 		recherche = filtre = new URLSearchParams(location.search).get('q') ?? '';
 		adresseLue = true;
 	});
@@ -94,11 +94,12 @@
 
 		<div class="corps">
 			<p class="chapeau">
-				Pour chaque couche et chaque commune&nbsp;: le <strong>mode</strong> (les données viennent d’une API, sont
-				scrapées, ou la commune n’est pas couverte) et l’<strong>état</strong> de la source, vérifié plusieurs fois par
-				jour par une sonde. Les conseils sont importés une fois par jour&nbsp;; une sonde vérifie que leur source
-				répond. Le site d’une commune n’est sondé qu’une fois par jour, juste avant son import&nbsp;: ses communes sont
-				regroupées par plateforme.
+				Pour les permis, les routes, les trains et les conseils, commune par commune&nbsp;: le <strong>mode</strong>
+				(les données viennent d’une API, sont scrapées, ou la commune n’est pas couverte) et l’<strong>état</strong> de
+				la source, vérifié plusieurs fois par jour par une sonde. La liste des gares, préparée d’avance, n’est pas
+				surveillée. La météo et les incidents valent pour tout le canton et ne sont pas ici. Les conseils sont importés une fois par jour&nbsp;; une sonde vérifie que leur source
+				répond. Le site d’une commune n’est sondé normalement qu’une fois par jour, juste avant son import, et de nouveau après
+				un échec&nbsp;: ses communes sont regroupées par plateforme.
 			</p>
 
 			<JourneeVerification />

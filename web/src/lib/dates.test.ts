@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { heureDe, jourDe } from './dates.js';
+import { heureDe, jourDe, jourExiste, joursRestants } from './dates.js';
 
 describe('jour d’un instant à Lausanne', () => {
 	it('suit l’heure d’été de Zurich : minuit à Lausanne est 22 h UTC', () => {
@@ -37,5 +37,37 @@ describe('heure d’un instant à Lausanne', () => {
 		} finally {
 			process.env.TZ = avant;
 		}
+	});
+});
+
+describe('jours restants', () => {
+	it('compte en jours civils, jour de fin inclus, même par-dessus un changement d’heure', () => {
+		expect(joursRestants('2027-01-02', '2027-01-02')).toBe(0);
+		expect(joursRestants('2027-01-05', '2027-01-02')).toBe(3);
+		expect(joursRestants('2027-01-01', '2027-01-02')).toBe(-1);
+		expect(joursRestants('2027-03-29', '2027-03-27')).toBe(2);
+		expect(joursRestants(null, '2027-01-02')).toBeNull();
+	});
+
+	it('ne dépend pas du fuseau de l’appareil : à 0 h 30 à Lausanne, la veille à Los Angeles', async () => {
+		const avant = process.env.TZ;
+		process.env.TZ = 'America/Los_Angeles';
+		try {
+			vi.resetModules();
+			const dates = await import('./dates.js');
+			const jour = dates.jourDe(new Date('2027-01-01T23:30:00Z'));
+			expect(jour).toBe('2027-01-02');
+			expect(dates.joursRestants('2027-01-02', jour)).toBe(0);
+		} finally {
+			process.env.TZ = avant;
+		}
+	});
+});
+
+describe('existence d’un jour', () => {
+	it('refuse un jour absent du calendrier et une autre écriture', () => {
+		for (const jour of ['2027-01-02', '2028-02-29']) expect(jourExiste(jour)).toBe(true);
+		for (const jour of ['2027-02-31', '2027-02-29', '2027-13-01', '2027-00-10', '2027-04-31', '2.1.2027', ''])
+			expect(jourExiste(jour)).toBe(false);
 	});
 });

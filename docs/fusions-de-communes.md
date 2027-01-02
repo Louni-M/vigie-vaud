@@ -35,7 +35,7 @@ Le catalogue STAC de swisstopo liste les éditions parues :
 
 ```bash
 curl -s "https://data.geo.admin.ch/api/stac/v1/collections/ch.swisstopo.swissboundaries3d/items?limit=100" \
-  | python -c "import json,sys; [print(f['id'], f['properties']['created']) for f in json.load(sys.stdin)['features']]"
+  | python3 -c "import json,sys; [print(f['id'], f['properties']['created']) for f in json.load(sys.stdin)['features']]"
 ```
 
 **Vérifié le 30 décembre 2026 :** [l'item STAC exact](https://data.geo.admin.ch/api/stac/v1/collections/ch.swisstopo.swissboundaries3d/items/swissboundaries3d_2027-01)
@@ -92,8 +92,14 @@ gardent leur numéro. Ne pas modifier `ANNEE` ni publier les fichiers d'aperçu 
 ## 3. Liste des communes
 
 ```bash
-cd pipeline && uv run --group geo python communes.py
+(cd pipeline && uv run --group geo python communes.py)
 ```
+
+La préparation s'arrête sans rien écrire si la réponse de l'OFS, vide ou partielle, ne donne aucun ancien nom vaudois, ou
+si un nom du `communes.json` en place disparaît du nouvel index. Le contrôle inclut les communes qui viennent de
+fusionner, dont le nom doit désormais figurer parmi les anciennes communes si aucune ne le garde. Un historique ne fait que
+s'allonger, et une fusion déplace les anciens noms sans les perdre : relancer plus tard. Si l'OFS a vraiment corrigé son
+répertoire, vérifier chaque nom cité, puis relancer avec `--accepter-pertes`.
 
 Attendus : 294 communes écrites ; un avertissement « n'est plus une commune, ligne ignorée » pour chaque commune
 disparue de `hotels-de-ville.csv`, et « absente de hotels-de-ville.csv, hôtel de ville en repli » pour chaque
@@ -111,7 +117,7 @@ les 294 fiches, l'unicité des n° et slugs, et les rattachements attendus.
 ## 4. Hôtels de ville
 
 ```bash
-cd pipeline && uv run --group geo python hotels_de_ville.py
+(cd pipeline && uv run --group geo python hotels_de_ville.py)
 ```
 
 L'outil réécrit `hotels-de-ville.csv` et `hotels-de-ville-a-revoir.csv` pour les communes actuelles ; les lignes
@@ -141,8 +147,8 @@ répertoire des adresses ; noter alors dans l'issue de la fusion de relancer l'o
   les déclarer couvertes ou non couvertes avec leur raison (ADR 0010) :
 
   ```bash
-  cd pipeline && uv run python preparation_sources.py i-web --recensement sites.csv
-  cd pipeline && uv run python preparation_sources.py quicksite --recensement sites.csv
+  (cd pipeline && uv run python preparation_sources.py i-web --recensement sites.csv)
+  (cd pipeline && uv run python preparation_sources.py quicksite --recensement sites.csv)
   ```
 
   (`sites.csv` : le recensement des sites communaux, colonnes `ofs`, `commune`, `conseil`, `plateforme`,
@@ -154,8 +160,8 @@ répertoire des adresses ; noter alors dans l'issue de la fusion de relancer l'o
   `communes.json`.
 
 ```bash
-cd pipeline && uv run --group geo pytest
-cd web && pnpm test && pnpm build
+(cd pipeline && uv run --group geo pytest)
+(cd web && pnpm test && pnpm build)
 ```
 
 ## 6. Gares
@@ -177,8 +183,10 @@ attendre la source officielle, ou revoir ensemble la règle de rattachement dans
 Le Rattachement par le nom se recalcule en relançant le rattrapage (`pipeline/rattachement.py`) : un Objet du Grand
 Conseil qui nomme Curtilles ou Saubraz mène alors à Lucens ou à Gimel. Une fois la PR fusionnée, depuis le dépôt de
 données, lancer le workflow « Cron » avec la case `rattrapage` cochée, puis, pour chaque nouvelle commune déclarée
-scrapée, avec `rattrapage_cible` rempli de son n° OFS. Les précautions de la README (un rattrapage à la fois, hors
-d'un passage) s'appliquent.
+scrapée, avec `rattrapage_cible` rempli de son n° OFS. Ces lancements se font à toute heure : ils attendent leur tour
+dans la file des passages (README, « Cron et dépôt de données »). Dès que la machine de lecture lit les sites, le workflow
+refuse `rattrapage_cible` : le rattrapage ciblé se lance sur elle, où il attend la fin d'une lecture en cours
+(`docs/machine-de-lecture.md`, « Rattrapage ciblé »).
 
 ## 8. Vérifications sur le site
 

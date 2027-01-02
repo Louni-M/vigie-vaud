@@ -15,8 +15,8 @@ une seule carte du canton. On tape le nom de sa commune ou son adresse, et on vo
 - **Permis de construire** : chaque enquête publique en cours avec sa date de fin, les dossiers en attente de
   décision, et l'historique depuis 1999.
 - **Routes** : fermetures, déviations et feux, en cours et à venir.
-- **Conseils communaux** : les textes déposés et les séances de près de 70 communes à ce jour, dont Lausanne et
-  Yverdon-les-Bains.
+- **Conseils communaux** : les séances d'une cinquantaine de communes à ce jour, dont Lausanne et Yverdon-les-Bains, et
+  leurs préavis ou leurs textes déposés quand la source les donne.
 - **Trains** : les gares de toutes les compagnies et, au clic, leurs prochains départs avec les retards en direct.
 - **Météo** : dans la fiche d'une commune, le temps qu'il fait et la prévision des 24 prochaines heures à son hôtel
   de ville, tirés du modèle de MétéoSuisse.
@@ -77,7 +77,8 @@ sommaire vient du rang que chaque couche donne à ses rubriques. Chaque couche a
   aux communes qu'ils nomment (ADR 0016), sous « Au Grand Conseil ».
 - **Routes** (`web/src/lib/couches/routes/`) : les restrictions de circulation en cours et à venir de la DGMR
   (fermetures, déviations, feux…) ; chaque restriction renvoie aux autres de ses travaux. Voie d'accès Direct, sur le même service du canton que les
-  Permis ; chaque restriction est rattachée à chaque commune qu'elle traverse.
+  Permis ; chaque restriction est rattachée à chaque commune où elle parcourt au moins 20 m, sinon à celle qui en
+  contient la plus grande part.
 - **Trains** (`web/src/lib/couches/trains/`) : les Gares du canton, trains à crémaillère compris, et les départs de la
   Gare ouverte (`?g=<n° Didok>`). Les Gares sont Préparées depuis le répertoire Didok des CFF par `pipeline/gares.py`
   (`web/static/gares.json`) ; les départs sont lus en Direct sur transport.opendata.ch, pour la seule Gare ouverte, une
@@ -94,8 +95,8 @@ sommaire vient du rang que chaque couche donne à ses rubriques. Chaque couche a
   un lien vers la page des dangers de MétéoSuisse.
 - **Incidents** (`web/src/lib/couches/incidents/`) : les communiqués de la Police cantonale vaudoise des 90 derniers
   jours, réduits à leur titre, leur date et leur lien, et rattachés aux communes que nomme leur titre (ADR 0021).
-  Voie d'accès Cron : `pipeline/incidents.py` lit le flux RSS de vd.ch à chaque passage, dans sa propre phase, et
-  écrit `incidents.json` ; un communiqué qui pourrait nommer une personne n'est jamais écrit, ni un avis de
+  Voie d'accès Cron : `pipeline/incidents.py` lit le flux RSS de vd.ch à chaque passage (sauf un rattrapage ciblé), dans
+  sa propre phase, et écrit `incidents.json` ; un communiqué qui pourrait nommer une personne n'est jamais écrit, ni un avis de
   disparition que son lien ou ses tournures font reconnaître (un avis sans nom écrit autrement peut passer). Un
   communiqué retenu à tort se reprend par son `guid` (`docs/reprise-incident.md`). Sur la carte, une marque par commune nommée,
   posée sur son hôtel de ville, avec le nombre de ses Incidents et une teinte selon l'âge du plus récent ; ceux qui
@@ -142,8 +143,8 @@ l'adresse, lue et écrite par le registre ([`web/src/lib/registre/url.ts`](web/s
 - les réglages des couches : `statuts`, `nature`, `historique`, `depuis` et `tri` (Permis), `communes` (Conseils),
   `sortes`, `etats` et `ordre` (Routes).
 
-Le marqueur « Autour de moi » n'est jamais écrit dans l'adresse ; le centre de la carte, lui, l'est. La mesure
-d'audience GoatCounter, active seulement si `VITE_GOATCOUNTER` est défini à la construction, compte chaque page par
+Le marqueur « Autour de moi » n'est jamais écrit dans l'adresse ; le centre de la carte, lui, l'est, sauf à moins de
+200 m de la position de l'appareil (ADR 0012). La mesure d'audience GoatCounter, active seulement si `VITE_GOATCOUNTER` est défini à la construction, compte chaque page par
 son chemin seul, sans ces paramètres ([`web/src/lib/audience.ts`](web/src/lib/audience.ts)).
 
 ### Masquage
@@ -162,8 +163,10 @@ visiteur qui interroge le WMS public du canton, `www.ogc.vd.ch` (`wmsVD/MapServe
 `vd.demande_permis_construire` pour les Permis, `vd.circulation_restriction_actuelle` et
 `vd.circulation_restriction_future` pour les restrictions en cours et à venir. Le canton a fermé l'API REST de ce
 MapServer le 30 novembre 2026 ; le WMS la remplace (ADR 0019). Aucun fichier de ces données n'est produit, versionné ou
-publié ; la CI et la publication échouent si le site construit en contient
-([`.github/scripts/verifier-sans-rediffusion.sh`](.github/scripts/verifier-sans-rediffusion.sh)).
+publié ; en garde-fou, la CI et la publication échouent si le site construit a un dossier `data/`, ou un fichier où l'un
+des champs caractéristiques que cherche le script sert de clé
+([`.github/scripts/verifier-sans-rediffusion.sh`](.github/scripts/verifier-sans-rediffusion.sh)). Ce contrôle ne voit
+ni un export CSV, ni les alias du WMS (« N° CAMAC »), ni des données déjà converties au format du site.
 
 - Client WMS partagé : [`web/src/lib/api.ts`](web/src/lib/api.ts). `GetFeatureInfo` d'un seul pixel, filtré par
   `layerDefs`, lu au format `application/vnd.esri.wms_raw_xml` (le seul qui porte la géométrie) ; une réponse pleine
@@ -275,8 +278,8 @@ dépendances `geo`, que ni le cron ni `uv sync` n'installent : sans lui, les tes
 sont pas collectés (l'en-tête de pytest le dit). `--group geo` l'installe et les lance tous :
 
 ```bash
-cd pipeline && uv run pytest              # sans la pile géographique, comme le cron
-cd pipeline && uv run --group geo pytest  # toute la suite
+(cd pipeline && uv run pytest)              # sans la pile géographique, comme le cron
+(cd pipeline && uv run --group geo pytest)  # toute la suite
 ```
 
 Préparation des communes, relancée à chaque fusion, avec le groupe `geo` : limites, hôtels de ville (lus dans
@@ -314,7 +317,8 @@ cd pipeline && uv run pytest   # tests du pipeline
 ## Cron et dépôt de données
 
 Le cron (ADR 0005 et 0014) envoie une sonde à chaque source de `sources.json` qui a un bloc `sonde`, puis écrit
-`etat-sources.json` et `schema/` dans le dépôt de données `vigie-vaud-donnees`, committe et pousse. En local, on le
+`etat-sources.json` et `schema/` dans le dépôt de données `vigie-vaud-donnees`, lit les Incidents (`incidents.json`),
+committe et pousse. En local, on le
 lance contre un clone de ce dépôt ; `--sans-push` écrit l'état et committe sans pousser, et affiche les issues
 `panne-source` qu'il ouvrirait ou fermerait au lieu de toucher à GitHub :
 
@@ -339,24 +343,25 @@ de l'API des issues ne fait pas échouer le passage : l'état est publié quand 
 ferme ce qui a manqué.
 
 Le même passage importe les conseils (ADR 0015) : chacun une fois par jour, au premier passage après 7 h à Lausanne,
-depuis le jour de son dernier import réussi (`conseils/import.json`), et de nouveau au passage suivant si l'import a
-échoué. Quand aucun import d'un conseil n'a réussi depuis plus de 24 h (ou dès le premier échec d'un conseil qui n'a
-jamais été importé), une issue `import-conseils` « Import en échec : <nom de la source> » s'ouvre, puis est commentée
-et fermée au premier import réussi ; la source n'est pas mise en panne pour autant, seules les sondes en décident. Le
-rattrapage de tout l'historique d'OpenParlData suit le même chemin avec `--rattrapage`, sans toucher aux sites des
-communes ; le rattrapage ciblé des sites communaux, avec `--rattrapage-cible` suivi d'une plateforme (`i-web`) ou du
-n° OFS d'une commune scrapée, rouvre toutes leurs pages, sans plafond de requêtes, au même débit, sans relire
-OpenParlData ni les autres communes, et note son heure dans `conseils/import.json` (`rattrapages`). En local sans
-rien pousser :
+depuis la veille de son dernier import réussi (`conseils/import.json` ; ce jour de recouvrement relit des éléments déjà
+importés ; les sites des communes, eux, sont relus par leurs pages de liste), et de nouveau au passage suivant si
+l'import a échoué. Quand aucun import d'un conseil n'a réussi depuis plus de 24 h (ou dès le premier échec d'un conseil
+qui n'a jamais été importé), une issue `import-conseils` « Import en échec : <nom de la source> » s'ouvre, puis est
+commentée et fermée au premier import réussi ; la source n'est pas mise en panne pour autant, seules les sondes en
+décident. Le rattrapage de tout l'historique d'OpenParlData suit le même chemin avec `--rattrapage`, sans toucher aux
+sites des communes ; le rattrapage ciblé des sites communaux, avec `--rattrapage-cible` suivi d'une plateforme (`i-web`)
+ou du n° OFS d'une commune scrapée, rouvre toutes leurs pages, sans plafond de requêtes, au même débit, sans relire
+OpenParlData ni les autres communes, et note son heure dans `conseils/import.json` (`rattrapages`). En local sans rien
+pousser :
 
 ```bash
-cd pipeline && uv run python cron.py --depot ../../vigie-vaud-donnees --sans-push --rattrapage
-cd pipeline && uv run python cron.py --depot ../../vigie-vaud-donnees --sans-push --rattrapage-cible i-web
+(cd pipeline && uv run python cron.py --depot ../../vigie-vaud-donnees --sans-push --rattrapage)
+(cd pipeline && uv run python cron.py --depot ../../vigie-vaud-donnees --sans-push --rattrapage-cible i-web)
 ```
 
 ou dans le dépôt de données, par un lancement manuel du workflow « Cron » avec la case `rattrapage` cochée ou le
 champ `rattrapage_cible` rempli. Rattrapages et passages ordinaires partagent le même groupe `concurrency` : ils ne
-tournent jamais en même temps. Le groupe est une file d'attente (`queue: max`) : un rattrapage lancé pendant un
+tournent jamais en même temps, et chacun part de la tête du dépôt de données au moment où il démarre. Le groupe est une file d'attente (`queue: max`) : un rattrapage lancé pendant un
 passage attend sa fin, puis démarre, sans être remplacé par le passage planifié suivant (à :17 ou :47) ; on peut
 donc le lancer à toute heure. Une fois lancé, c'est lui qui retient les passages planifiés, qui tournent ensuite
 l'un après l'autre.
@@ -374,9 +379,10 @@ doit jamais tourner en même temps que la machine :
 cd pipeline && uv run python machine_lecture.py --depot ../../vigie-vaud-donnees --sans-push
 ```
 
-Le passage committe et pousse après chaque phase : les sondes, puis l'import d'OpenParlData, puis celui des sites
-des communes (lus ensemble, un fil par réseau). Une phase qui n'a rien changé ne committe rien. Le job a 50 minutes
-(6 h pour un rattrapage), dont jusqu'à 15 pour la publication sur Pages ; l'étape du passage a duré jusqu'à
+Le passage committe et pousse après chaque phase : les sondes, puis les Incidents, puis l'import d'OpenParlData, puis
+celui des sites des communes (lus ensemble, un fil par réseau) ou, dès que la machine de lecture les lit, la publication
+de ce qu'elle a écrit, enfin, s'il y en a de nouveaux, les réseaux bloqués. Une phase qui n'a rien changé ne committe rien. Le job a 51 minutes
+(6 h pour un rattrapage), dont jusqu'à 16 pour la publication sur Pages ; l'étape du passage a duré jusqu'à
 35 minutes du 15 octobre au 13 novembre 2026, avant ce découpage, soit 15 minutes de marge quand Pages publie en
 quelques secondes et presque rien quand ses deux essais vont jusqu'à leur délai. Un passage qui dépasse son délai ne
 perd donc que la phase en cours : les phases déjà poussées restent dans le dépôt de données, et Pages les publie au passage suivant.

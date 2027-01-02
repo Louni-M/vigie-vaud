@@ -7,6 +7,7 @@
 	 */
 	import { untrack } from 'svelte';
 	import { typographier } from '#lib/almanach/typographie.js';
+	import { maintenant } from '#lib/horloge.svelte.js';
 	import type { Contexte } from '#lib/registre/types.js';
 	import type { Incident } from '#lib/schema.js';
 	import { incidents } from './donnees.svelte.js';
@@ -18,7 +19,7 @@
 	const commune = untrack(() => ctx.commune);
 	/** Les communiqués qui nomment la commune de la fiche, celui-ci compris. */
 	const nombre = $derived(commune ? deLaCommune(incidents.incidents, commune.bfs).length : 0);
-	const quand = (i: Incident) => `${dateCourte(i.date)}, ${depuis(i.date, Date.now())}`;
+	const quand = (i: Incident) => `${dateCourte(i.date)}, ${depuis(i.date, maintenant().getTime())}`;
 	let incident = $state.raw<Incident | null>(null);
 	incidents.incident(id).then(
 		(i) => (incident = i),

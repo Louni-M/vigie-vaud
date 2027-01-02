@@ -6,6 +6,7 @@
 	 * à côté (EchecSource), pas dans le badge.
 	 */
 	import { dernierSucces, enPanneDepuis } from '#lib/couverture-courante.svelte.js';
+	import { maintenant } from '#lib/horloge.svelte.js';
 	import { etatExecution, libelleBadge, libelleBadgeEnPanne } from '#lib/fraicheur.js';
 	import { dernierImport } from '#lib/imports-conseils.js';
 	import { importsCourants } from '#lib/imports-courants.svelte.js';
@@ -14,22 +15,21 @@
 	let { source }: { source: Source } = $props();
 
 	// Une source `import` date du dernier import réussi du cron : lu dans `conseils/import.json` pour un conseil, dans
-	// `etat-sources.json` pour une autre (les Incidents).
+	// `etat-sources.json` pour une autre (les Incidents), dont le code d'accès donne le succès que sa liste contient.
 	const etat = $derived(
-		source.fraicheur === 'import'
-			? { derniere: source.conseil ? dernierImport(importsCourants(), source) : dernierSucces(source.id), erreur: null }
-			: (etatExecution(source.id) ?? { derniere: null, erreur: null })
+		source.conseil
+			? { derniere: dernierImport(importsCourants(), source), erreur: null }
+			: (etatExecution(source.id) ?? {
+					derniere: source.fraicheur === 'import' ? dernierSucces(source.id) : null,
+					erreur: null
+				})
 	);
 
 	/** Une source que le cron lit sans conseil et qu'il n'arrive plus à lire : le badge le dit, teinté. */
 	const panne = $derived(source.fraicheur === 'import' && !source.conseil ? enPanneDepuis(source.id) : null);
 
 	/** L'âge affiché suit l'heure : relu toutes les 30 s. */
-	let maintenant = $state(new Date());
-	$effect(() => {
-		const t = setInterval(() => (maintenant = new Date()), 30_000);
-		return () => clearInterval(t);
-	});
+	const quand = $derived(maintenant());
 
 	/**
 	 * Un nom de service (« transport.opendata.ch ») peut passer à la ligne après un point, entre deux lettres, plutôt
@@ -40,7 +40,7 @@
 
 <span class="badge" class:muted={!etat.erreur && !panne} class:erreur={etat.erreur || panne} title={source.nom}
 	>{coupable(
-		panne ? libelleBadgeEnPanne(source, panne, etat.derniere instanceof Date ? etat.derniere : null, maintenant) : libelleBadge(source, etat, maintenant)
+		panne ? libelleBadgeEnPanne(source, panne, etat.derniere instanceof Date ? etat.derniere : null, quand) : libelleBadge(source, etat, quand)
 	)}</span
 >
 

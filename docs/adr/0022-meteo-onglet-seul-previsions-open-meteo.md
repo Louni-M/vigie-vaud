@@ -39,9 +39,12 @@ prévoyait aussi les mesures des stations de MétéoSuisse sur la carte ; la pro
 - **« Maintenant » périme après 30 minutes sans lecture réussie.** L'onglet garde alors la liste des heures à venir
   et dit à quelle heure la prévision a été lue. Les heures passées sont retirées à l'horloge du navigateur ; quand
   aucune ne reste, l'onglet est en échec. Les précipitations sont en millimètres sur une heure partout : « maintenant »
-  prend le cumul de l'heure en cours dans la série horaire, jamais le cumul sur 15 minutes de `current`.
+  prend le cumul de l'heure en cours dans la série horaire, jamais le cumul sur 15 minutes de `current`. La première
+  ligne de chaque autre jour porte « demain » ; la nuit du passage à l'heure d'été, où demain n'a que 23 heures, la
+  dernière porte « après-demain ».
 - **Une sorte de fraîcheur `calcul`.** Le badge écrit « prévision du calcul de 15 h · MétéoSuisse par Open-Meteo »,
-  ou « d'hier, 22 h » quand le calcul date de la veille à Lausanne. La sorte `donnee` écrit un âge (« il y a 3 h »),
+  ou « d'hier, 22 h » quand le calcul date de la veille à Lausanne, ou sa date (« du 29 décembre 2026, 15 h ») quand
+  il est plus ancien. La sorte `donnee` écrit un âge (« il y a 3 h »),
   qui ne dit pas qu'il s'agit d'un calcul ; elle reste générique pour une future source datée.
 - **La source `open-meteo-prevision` n'a ni Couverture ni sonde.** Sa prévision vaut pour chaque commune : rien n'est à
   surveiller commune par commune, aucune commune n'est à griser, et elle ne paraît pas sur la page Sources par commune.

@@ -1,3 +1,4 @@
+import { createSubscriber } from 'svelte/reactivity';
 import type { Contexte, Couche, Ouvert } from '#lib/registre/types.js';
 import { typographier } from '#lib/almanach/typographie.js';
 import { dansZone, idGare, nomCherche } from './gares.js';
@@ -6,10 +7,19 @@ import { dansZone, idGare, nomCherche } from './gares.js';
  * Les Gares déjà chargées, pour la recherche, synchrone : vide tant que le module de données ne l'est pas. Tout ce
  * qui charge ce module (le compte du sommaire, dès l'arrivée ; une Gare ouverte ; une première frappe) le branche.
  */
-let pourLaRecherche: () => readonly { id: number; nom: string; commune: { nom: string } }[] = () => [];
+let pourLaRecherche: (() => readonly { id: number; nom: string; commune: { nom: string } }[]) | null = null;
+/** Une recherche affichée avant ce branchement se refait quand il arrive, puis quand les Gares sont chargées. */
+let prevenir = () => {};
+const suivreLeBranchement = createSubscriber((refaire) => {
+	prevenir = refaire;
+	return () => (prevenir = () => {});
+});
 async function donnees() {
 	const module = await import('./donnees.svelte.js');
-	pourLaRecherche = () => module.trains.gares;
+	if (!pourLaRecherche) {
+		pourLaRecherche = () => module.trains.gares;
+		prevenir();
+	}
 	return module;
 }
 function preparerLaRecherche() {
@@ -42,7 +52,8 @@ export const coucheTrains: Couche<undefined> = {
 	chercher(texte) {
 		const t = nomCherche(texte);
 		if (t.length < 3) return [];
-		const gares = pourLaRecherche();
+		suivreLeBranchement();
+		const gares = pourLaRecherche?.() ?? [];
 		if (!gares.length) preparerLaRecherche();
 		return gares
 			.filter((g) => nomCherche(g.nom).includes(t))

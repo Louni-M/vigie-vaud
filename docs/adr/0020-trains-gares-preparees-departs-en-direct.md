@@ -10,7 +10,7 @@ toutes les 5 minutes), et ses textes ne sont qu'en anglais.
   vaudois en service, valides le jour de la préparation, desservis par `TRAIN` ou `RACK_RAILWAY` : 258 Gares au
   10 décembre 2026, tous exploitants (CFF, MOB, LEB, TPC, MBC, NStCM…), Glion–Rochers-de-Naye compris, sans métro,
   bus, bateau ni funiculaire. Chaque Gare porte le n° OFS de sa commune selon Didok ; la préparation échoue si ce
-  numéro manque à `communes.json`. Le fichier (`web/static/gares.json`) est publié avec le site.
+  numéro manque à `communes.json`, ou si Didok donne moins de 200 Gares (réponse vide ou tronquée). Le fichier (`web/static/gares.json`) est publié avec le site.
 - **Les départs sont Directs : le navigateur du visiteur lit `transport.opendata.ch/v1/stationboard`**, service
   d'Opendata.ch sur les données d'opentransportdata.swiss (CORS ouvert, sans clé, sans limite fixe par client,
   hébergé en Suisse). Une lecture à l'ouverture d'une Gare, puis une par minute tant que sa fiche est ouverte et la
@@ -23,8 +23,11 @@ toutes les 5 minutes), et ses textes ne sont qu'en anglais.
 - **Un retard n'est présenté comme actuel que lu avec succès il y a moins de 90 s,** mesuré sur l'horloge du
   navigateur depuis l'heure de la requête. Au-delà, ou après un échec, la fiche garde les départs et dit depuis
   quand les retards ne sont plus actualisés, avec « Réessayer ». Un `delay` absent (`null`) est « sans temps
-  réel », jamais « à l'heure ». La règle est dans `tableau.ts` et `suivi.ts`, fonctions pures, vérifiées sur toutes
-  les suites d'événements d'un modèle (`web/verify/suivi-tableau.mjs`, registre `verify/ledger.tsv`).
+  réel », jamais « à l'heure » ; un `delay` négatif est une avance (« −2 min »), montrée avec son heure attendue. Une
+  ligne illisible de la réponse est sautée (une heure prévue ou annoncée qui n'est pas une date complète, ou dont le
+  jour n'existe pas, la rend illisible) ; si aucune ne se lit, la lecture a échoué. La règle est dans `tableau.ts`
+  et `suivi.ts`, fonctions pures, vérifiées sur toutes les suites d'événements d'un modèle
+  (`web/verify/suivi-tableau.mjs`, modèle dans `web/verify/modele-suivi-tableau.mjs`).
 
 ## Conséquences
 

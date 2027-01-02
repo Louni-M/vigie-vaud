@@ -22,6 +22,7 @@ sont réappliqués à chaque passage, après la lecture du flux.
 
 from __future__ import annotations
 
+import argparse
 import functools
 import itertools
 import json
@@ -729,3 +730,21 @@ def importer_les_incidents(depot: Path, client: httpx.Client, maintenant: dateti
         illisibles=lecture.illisibles,
         ecartes=tri.ecartes,
     )
+
+
+def main(argv: list[str] | None = None) -> None:
+    """La vérification locale d'un retrait ou d'une reprise (`docs/retrait.md`, `docs/reprise-incident.md`)."""
+    parser = argparse.ArgumentParser(description="Importe les Incidents dans un clone du dépôt de données, sans push.")
+    parser.add_argument("--depot", type=Path, required=True, help="clone local du dépôt de données")
+    args = parser.parse_args(argv)
+    with httpx.Client() as client:
+        bilan = importer_les_incidents(args.depot.resolve(), client, datetime.now(UTC))
+    if bilan.motif is not None:
+        raise SystemExit(f"Import des Incidents en échec, rien n'est écrit : {bilan.motif}")
+    for id_, motif in sorted(bilan.ecartes.items()):
+        print(f"{cle(id_)} : {motif}")
+    print(f"{bilan.incidents} Incident(s), {len(bilan.ecartes)} écarté(s)")
+
+
+if __name__ == "__main__":
+    main()

@@ -259,7 +259,7 @@
 				</p>
 				<p>
 					Une restriction est rattachée à chaque commune où son tracé parcourt au moins 20&nbsp;m, sinon à celle qui en
-					contient la plus grande part&nbsp;; une déviation l’est à toutes les communes qu’elle traverse.
+					contient la plus grande part&nbsp;; une déviation peut donc l’être à plusieurs.
 				</p>
 
 				<h3 id="trains">Trains</h3>
@@ -398,8 +398,11 @@ Crawl-delay: 30</code></pre>
 			<section class="partie" aria-labelledby="sources">
 				<h2 id="sources"><span class="numero" aria-hidden="true">3</span>Sources</h2>
 				<p>
-					Chaque source est citée avec son attribution, sa licence et sa voie d’accès. L’état de chaque source et les
-					communes qu’elle couvre sont sur la page <a href={resolve('/couverture')}>Couverture</a>.
+					Chaque source est citée avec son attribution, sa licence et sa voie d’accès. La page
+					<a href={resolve('/couverture')}>Couverture</a> dit quelles communes couvrent les permis, les routes, les
+					trains et les conseils, et si leurs sources surveillées répondent. Les autres sources n’y sont pas&nbsp;: la météo et les
+					incidents valent pour tout le canton, et le fond de carte comme les fichiers préparés ne sont pas
+					surveillés.
 				</p>
 				<ul class="voies">
 					{#each voies as s (s.voie_acces)}

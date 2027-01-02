@@ -6,8 +6,8 @@ Elle porte le nombre de ses Incidents et prend une teinte selon l'âge du plus r
 Incidents ; la rubrique liste à part ceux qui ne nomment aucune commune.
 
 - **Voie Cron (ADR-0004).** Le flux `www.vd.ch/djes/polcant/flux.rss` n'envoie aucun en-tête CORS (mesuré le
-  11 décembre 2026) : le navigateur ne peut pas le lire. Le cron le lit à chaque passage, dans sa propre phase
-  après le commit des sondes (`pipeline/incidents.py`, appelé par `passage`), écrit `incidents.json` à la racine du
+  11 décembre 2026) : le navigateur ne peut pas le lire. Le cron le lit à chaque passage, sauf un rattrapage
+  ciblé, dans sa propre phase après le commit des sondes (`pipeline/incidents.py`, appelé par `passage`), écrit `incidents.json` à la racine du
   dépôt de données, réécrit l'état de la source dans `etat-sources.json` et committe les deux. Une erreur imprévue
   de cette phase devient le motif de l'échec de la source (son type seul : un message peut citer un titre) et
   n'arrête pas le passage.
@@ -86,12 +86,16 @@ Incidents ; la rubrique liste à part ceux qui ne nomment aucune commune.
   flux par le bas reste dans le fichier jusqu'à la fin de sa fenêtre. Un Incident plus récent que le plus ancien
   communiqué du flux et absent du flux (élément illisible compris) a été retiré par la police : il sort du fichier
   au passage suivant. Un communiqué daté de plus d'un jour dans le futur n'est pas lu. Le site applique aussi la
-  fenêtre à l'heure du visiteur, au cas où le cron s'arrêterait.
-- **Le fichier n'est réécrit que si la liste change.** Un flux injoignable, illisible, plus lourd que 2 Mo (la
+  fenêtre à l'heure du visiteur, au cas où le cron s'arrêterait, et pendant toute la visite : un Incident qui en sort
+  quitte la liste et la carte d'une page restée ouverte. Une fiche déjà ouverte reste lisible jusqu'à sa fermeture.
+- **Le fichier n'est réécrit que si la liste ou ses deux nombres changent** (communiqués lus, et non repris, que le
+  volet affiche dès qu'un communiqué n'est pas repris) : `genere` peut donc avancer à liste constante. Un flux injoignable, illisible, plus lourd que 2 Mo (la
   lecture s'arrête en cours) ou sans aucun communiqué lisible, ou un `incidents.json` existant mais illisible (tronqué,
   autre version : l'écraser perdrait ce qui est sorti du flux), ne le touche pas et compte un échec de la source `polcant-incidents` dans `etat-sources.json`. Deux échecs
   de suite la passent en panne et ouvrent son issue `panne-source`, comme une source sondée. Le badge de fraîcheur
-  (« mis à jour il y a … · Police cantonale ») donne `dernier_succes` de cet état ; en panne, il le dit, teinté
+  (« mis à jour il y a … · Police cantonale ») donne `dernier_succes` de cet état, tel que la liste affichée le
+  contient : quand il avance pendant la visite, le site relit `incidents.json`, et si cette relecture échoue, la liste
+  et l'âge affichés restent ceux d'avant jusqu'à l'essai suivant, 30 s plus tard. En panne, il le dit, teinté
   (« flux injoignable depuis 3 j, dernier import il y a 4 j »).
 - **Sur la carte du téléphone, un bandeau (exception à l'ADR-0018, qui retire la légende de la carte).** L'ADR-0018
   compte sur les puces des listes pour dire ce que montrent les marques ; sur un téléphone, la vue Carte cache la

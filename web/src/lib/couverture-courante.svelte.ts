@@ -1,30 +1,40 @@
 // Couverture de la visite en cours, pour la carte, la fiche commune et la page Couverture : déduite de sources.json, du registre et de
 // l'état des sources. Celui-ci est chargé au premier besoin, dans le navigateur, et relu après un échec
-// (`creerEtatSource`) ; avant (et à la pré-génération), il vaut « inconnu », ce qui ne change ni le mode ni le grisage.
-import { deduireCouverture, type Couverture } from './couverture.js';
+// (`creerEtatSource`), puis toutes les demi-heures tant que la page est visible ; avant (et à la pré-génération), il
+// vaut « inconnu », ce qui ne change ni le mode ni le grisage.
+import { deduireCouverture, surveillanceInterrompue, type Couverture } from './couverture.js';
 import { creerEtatSource } from './etat-source.svelte.js';
 import { chargerEtatSources } from './etat-sources.js';
+import { maintenant } from './horloge.svelte.js';
 import { COUCHES } from './registre/couches.js';
 import { PLATEFORMES, SOURCES } from './sources.js';
 
-/** L'état des sources et l'heure de sa lecture : au-delà de 8 h après le dernier passage du cron, il est périmé. */
-const lecture = creerEtatSource(async () => ({ etat: await chargerEtatSources(fetch), lu: new Date() }));
-/** L'heure de référence avant la première lecture réussie. */
-const ouverture = new Date();
+/** Le cron demande un passage toutes les 30 minutes : un état lu il y a plus longtemps peut avoir changé. */
+const RELIRE_APRES = 30 * 60_000;
+
+/** L'état des sources, relu pendant la visite. */
+const lecture = creerEtatSource(() => chargerEtatSources(fetch), { relireApres: RELIRE_APRES });
+
+/**
+ * L'état lu est-il périmé à l'heure qu'il est (8 h après le dernier passage du cron) ? Un booléen, pour que la
+ * Couverture ne soit redéduite qu'au moment où il le devient, pas à chaque battement de l'horloge.
+ */
+const perime = $derived(surveillanceInterrompue(lecture.valeur(), maintenant()));
 
 /**
  * La Couverture, qui suit l'état des sources une fois chargé. `communes` ne sert qu'à ce qui les énumère
  * (`grisees`, le nombre de communes couvertes) : `couvre`, `mode` et `etat` n'en ont pas besoin.
  */
 export function couvertureCourante(communes: readonly { bfs: number }[] = []): Couverture {
-	const l = lecture.valeur();
+	// Lu pour que la Couverture suive son passage à « surveillance interrompue ».
+	void perime;
 	return deduireCouverture({
 		sources: SOURCES,
-		etat: l?.etat ?? null,
+		etat: lecture.valeur(),
 		couches: COUCHES,
 		communes,
 		plateformes: PLATEFORMES,
-		maintenant: l?.lu ?? ouverture
+		maintenant: new Date()
 	});
 }
 
@@ -41,7 +51,7 @@ export function couvertureChargee(): boolean {
  * la base de son badge de fraîcheur. `null` avant la première lecture réussie de l'état, ou si le cron ne l'a jamais lue.
  */
 export function dernierSucces(id: string): Date | null {
-	const quand = lecture.valeur()?.etat?.sources[id]?.dernier_succes;
+	const quand = lecture.valeur()?.sources[id]?.dernier_succes;
 	return quand ? new Date(quand) : null;
 }
 
@@ -50,6 +60,6 @@ export function dernierSucces(id: string): Date | null {
  * l'heure du premier échec quand elle est en panne, sinon `null`.
  */
 export function enPanneDepuis(id: string): Date | null {
-	const s = lecture.valeur()?.etat?.sources[id];
+	const s = lecture.valeur()?.sources[id];
 	return s?.etat === 'en_panne' && s.depuis ? new Date(s.depuis) : null;
 }

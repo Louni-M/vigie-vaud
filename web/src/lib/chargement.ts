@@ -61,6 +61,8 @@ export interface MemoPromesse<K> {
 	<T>(cle: K, g: () => Promise<T>): Promise<T>;
 	/** La clé a-t-elle une promesse, en cours ou réussie ? */
 	demandee(cle: K): boolean;
+	/** Oublie la promesse de la clé : l'appel suivant rappelle `g`. */
+	oublier(cle: K): void;
 }
 
 /** Une promesse par clé, oubliée en cas d'échec : chaque chargement n'est fait qu'une fois par visite s'il réussit. */
@@ -76,5 +78,8 @@ export function memoPromesse<K>(): MemoPromesse<K> {
 		});
 		return p;
 	}
-	return Object.assign(obtenir, { demandee: (cle: K) => promesses.has(cle) });
+	return Object.assign(obtenir, {
+		demandee: (cle: K) => promesses.has(cle),
+		oublier: (cle: K) => void promesses.delete(cle)
+	});
 }

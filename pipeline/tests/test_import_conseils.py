@@ -429,6 +429,99 @@ def test_une_erreur_imprevue_d_un_conseil_n_empeche_pas_d_ecrire_les_autres(tmp_
     assert "Traceback (most recent call last)" in journal  # une erreur imprévue montre où chercher
 
 
+def _sans_docs(page):
+    for affaire in page["data"]:
+        del affaire["docs"]
+
+
+def _sans_liste(page):
+    for affaire in page["data"]:
+        affaire["docs"] = {"meta": {"has_more": False}}
+
+
+def _docs_vides(page):
+    for affaire in page["data"]:
+        affaire["docs"] = {"data": [], "meta": {"total_records": 2, "has_more": False}}
+
+
+@pytest.mark.parametrize(
+    ("alterer", "motif"),
+    [
+        (_docs_vides, "docs de 341083 : 0 élément(s) sur 2 annoncés"),
+        (
+            lambda page: page.update(meta={"total_records": 3, "has_more": False}),
+            "affairs : 1 enregistrement(s) distinct(s) sur 3 annoncés",
+        ),
+        (lambda page: page.update(meta={}), "affairs : réponse sans `meta.has_more`"),
+        (lambda page: page.update(meta=None), "affairs : réponse sans `meta.has_more`"),
+        (
+            lambda page: page.update(meta={"has_more": True}, data=[]),
+            "affairs : page vide qui annonce une suite, liste tronquée",
+        ),
+        (_sans_docs, "docs de 341083 : relation demandée absente de la réponse"),
+        (_sans_liste, "docs de 341083 : relation sans `data`"),
+    ],
+)
+def test_une_reponse_incomplete_met_le_conseil_en_echec_sans_rien_retirer_de_l_archive(
+    tmp_path, capsys, alterer, motif
+):
+    horloge = HorlogeFactice(T0)
+    monde = _monde(horloge)
+    _passer(tmp_path, monde, horloge)
+    avant = _lire(tmp_path, "conseils/vd/objets/26_INT_140.json")
+    assert len(avant["documents"]) == 2
+
+    horloge.heure = T0 + timedelta(days=1)
+    next(a for a in monde.affaires if a.id == 341083).updated_at = "2026-10-17"
+
+    def repondre(requete):
+        reponse = monde.transport().handle_request(requete)
+        if requete.url.path != "/v1/affairs/" or requete.url.params.get("body_key") != "VD":
+            return reponse
+        page = reponse.json()
+        alterer(page)
+        return httpx.Response(200, json=page)
+
+    with httpx.Client(transport=httpx.MockTransport(repondre)) as http:
+        importer_conseils(tmp_path, SOURCES, OpenParlData(http, horloge, attendre=horloge.attendre), horloge)
+
+    assert _lire(tmp_path, "conseils/vd/objets/26_INT_140.json") == avant
+    imports = _lire(tmp_path, "conseils/import.json")["conseils"]
+    assert (imports["vd"], imports["5586"]) == ("2026-10-16T07:05:00Z", "2026-10-17T07:05:00Z")
+    journal = capsys.readouterr().err
+    assert f"Import en échec : Conseil VD (OpenParlData) (ValueError : {motif}" in journal
+    assert "Traceback" not in journal
+
+
+@pytest.mark.parametrize("derniere", [[], [{"id": 2}]], ids=["vide", "qui répète un enregistrement"])
+@pytest.mark.parametrize("meta", [{}, {"total_records": 0}], ids=["sans total", "total revu à la baisse"])
+def test_une_derniere_page_ne_finit_pas_une_liste_dont_le_total_n_est_pas_atteint(derniere, meta):
+    pages = [
+        {"data": [{"id": 1}, {"id": 2}], "meta": {"total_records": 3, "has_more": True}},
+        {"data": derniere, "meta": {"has_more": False, **meta}},  # le total de la première page vaut encore
+    ]
+    horloge = HorlogeFactice(T0)
+    http = httpx.Client(transport=httpx.MockTransport(lambda _: httpx.Response(200, json=pages.pop(0))))
+    with http, pytest.raises(ValueError, match=r"affairs : 2 enregistrement\(s\) distinct"):
+        OpenParlData(http, horloge, attendre=horloge.attendre).lister("affairs", {})
+
+
+def test_une_relation_nulle_est_une_relation_vide(tmp_path):
+    """OpenParlData rend `null`, et non une liste vide, pour un Objet qui n'a plus de document."""
+    horloge = HorlogeFactice(T0)
+    monde = _monde(horloge)
+    _passer(tmp_path, monde, horloge)
+
+    horloge.heure = T0 + timedelta(days=1)
+    objet = next(a for a in monde.affaires if a.id == 341083)
+    objet.documents, objet.updated_at = [], "2026-10-17"
+    assert objet.brut()["docs"] is None
+    _passer(tmp_path, monde, horloge)
+
+    assert _lire(tmp_path, "conseils/vd/objets/26_INT_140.json")["documents"] == []
+    assert _lire(tmp_path, "conseils/import.json")["conseils"]["vd"] == "2026-10-17T07:05:00Z"
+
+
 def _schema_du_fichier(chemin):
     """Le document du schéma commun que doit suivre un fichier du dossier `conseils/`."""
     if chemin.parent.name in ("objets", "seances"):

@@ -39,9 +39,18 @@ export interface EtatUrl {
  */
 export const CLES_REGISTRE = ['couches', 'vue', 'volet', 'affichage', 'onglet'] as const;
 
+/** Une latitude ou une longitude telle que l'adresse l'écrit : au mètre près. */
+export const coordonnee = (degres: number): string => degres.toFixed(5);
+
+/**
+ * La vue `lat,lon,zoom`. Une vue mal formée, ou dont la latitude ou la longitude n'existe pas (`91,6,12`), n'en est pas
+ * une : MapLibre lèverait en la recevant, et la carte ne serait jamais créée.
+ */
 function lireVue(texte: string | null): Centre | null {
 	const v = texte?.split(',').map((s) => (s.trim() === '' ? NaN : Number(s)));
-	return v?.length === 3 && v.every(Number.isFinite) ? { lat: v[0], lon: v[1], zoom: v[2] } : null;
+	if (v?.length !== 3 || !v.every(Number.isFinite)) return null;
+	const [lat, lon, zoom] = v;
+	return Math.abs(lat) <= 90 && Math.abs(lon) <= 180 ? { lat, lon, zoom } : null;
 }
 
 /**
@@ -83,7 +92,7 @@ export function ecrireUrl(couches: readonly CoucheInscrite[], e: EtatUrl): strin
 	if (e.ouvert && cle) paires.push([cle, e.ouvert.element]);
 
 
-	if (e.vue) paires.push(['vue', [e.vue.lat.toFixed(5), e.vue.lon.toFixed(5), e.vue.zoom.toFixed(2)].join(',')]);
+	if (e.vue) paires.push(['vue', [coordonnee(e.vue.lat), coordonnee(e.vue.lon), e.vue.zoom.toFixed(2)].join(',')]);
 	for (const c of couches) if (c.codec && c.id in e.parametres) paires.push(...c.codec.ecrire(e.parametres[c.id]));
 	if (e.panneau !== panneauDeLElement(couches, e.ouvert)) paires.push(['volet', e.panneau]);
 	if (e.affichage) paires.push(['affichage', e.affichage]);

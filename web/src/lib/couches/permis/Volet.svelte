@@ -6,17 +6,21 @@
 	 */
 	import { nombre } from '#lib/almanach/typographie.js';
 	import DossierCarte from '#lib/components/DossierCarte.svelte';
+	import { anneeDe } from '#lib/dates.js';
+	import { maintenant } from '#lib/horloge.svelte.js';
 	import EchecSource from '#lib/components/EchecSource.svelte';
 	import { NATURES, PROCEDURE_PERMIS, STATUTS } from '#lib/labels.js';
 	import type { Contexte } from '#lib/registre/types.js';
-	import type { Dossier, PointHisto, Statut } from '#lib/types.js';
-	import { permis, visibles as dossiersVisibles, type Parametres } from './donnees.svelte.js';
+	import type { Dossier, Statut } from '#lib/types.js';
+	import { creerFichesListees } from './fiches-listees.svelte.js';
+	import { permis, suivreHistorique, visibles as dossiersVisibles, type Parametres } from './donnees.svelte.js';
 	import { phraseCompte } from '#lib/registre/rubriques.js';
 	import { ANNEE_MIN, couchePermis, dossierOuvert, ouvrirDossier, statutsProposes } from './index.js';
 
 	let { ctx }: { ctx: Contexte<Parametres> } = $props();
 
-	const ANNEE_COURANTE = new Date().getFullYear();
+	/** Fin du curseur des années : elle suit l'horloge, le 1er janvier compris. */
+	const anneeCourante = $derived(anneeDe(maintenant()));
 	/** La rubrique qu'ouvre ce volet : sa phrase de compte est celle du sommaire. */
 	const rubrique = couchePermis.rubriques![0];
 	/** Dossiers listés au plus : au-delà, on invite à zoomer. */
@@ -24,7 +28,6 @@
 
 	const p = $derived(ctx.parametres);
 	const proposes = $derived(statutsProposes(p.historique));
-	const actifs = $derived(permis.actifs);
 	const visibles = $derived(ctx.listee ? dossiersVisibles(ctx.zone, p, permis) : []);
 
 	/* ---- Chargement des dossiers en cours ; un échec est porté par l'état de la source, que « Réessayer » recharge. ---- */
@@ -32,33 +35,11 @@
 	$effect(() => {
 		if (ctx.listee) permis.chargerActifs().catch(() => {});
 	});
+	suivreHistorique(() => (ctx.listee && p.historique ? p.depuis : null));
 
 	/* ---- Fiches complètes des dossiers d'historique en tête de liste, chargées quand la carte s'arrête ---- */
 
-	let fichesHisto: Record<number, Dossier> = $state.raw({});
-	/** Fiche complète d'un élément de la liste, ou `undefined` tant qu'elle n'est pas chargée. */
-	const fiche = (d: Dossier | PointHisto): Dossier | undefined => ('slug' in d ? d : fichesHisto[d.id]);
-
-	$effect(() => {
-		const manquants = visibles
-			.slice(0, LISTE_MAX)
-			.filter((d) => !fiche(d))
-			.map((d) => d.id);
-		if (!manquants.length) return;
-		const ctrl = new AbortController();
-		const t = setTimeout(
-			() =>
-				permis.fiches(manquants, ctrl.signal).then(
-					(ds) => (fichesHisto = { ...fichesHisto, ...Object.fromEntries(ds.map((d) => [d.id, d])) }),
-					() => {}
-				),
-			200
-		);
-		return () => {
-			clearTimeout(t);
-			ctrl.abort();
-		};
-	});
+	const fiche = creerFichesListees(() => visibles.slice(0, LISTE_MAX), permis);
 
 	/* ---- Réglages ---- */
 
@@ -91,7 +72,7 @@
 	}
 
 	/** L'historique est demandé, les dossiers en cours sont là : son chargement ou son échec s'annonce à part. */
-	const suiviHisto = $derived(p.historique && !permis.source.erreur && actifs.length > 0);
+	const suiviHisto = $derived(p.historique && permis.actifsLus);
 
 	/** Un dossier de la liste s'ouvre dans l'onglet Permis de sa commune ; la carte vole vers lui. */
 	function vers(d: Dossier) {
@@ -100,7 +81,10 @@
 	const ouvert = $derived(dossierOuvert(ctx.ouvert));
 </script>
 
-<EchecSource source="camac-permis" message="Les permis n’ont pas pu être chargés" />
+<EchecSource
+	source="camac-permis"
+	message={permis.actifsLus ? 'Une partie des permis n’a pas pu être chargée' : 'Les permis n’ont pas pu être chargés'}
+/>
 
 <div class="reglages">
 	<div class="puces" role="group" aria-label="Statuts affichés (légende de la carte)">
@@ -142,7 +126,7 @@
 	{#if p.historique}
 		<label class="annee">
 			<span>Depuis <strong>{depuisAffiche}</strong></span>
-			<input type="range" min={ANNEE_MIN} max={ANNEE_COURANTE} value={p.depuis} oninput={suivre} onchange={depuis} />
+			<input type="range" min={ANNEE_MIN} max={anneeCourante} value={p.depuis} oninput={suivre} onchange={depuis} />
 		</label>
 	{/if}
 </div>
@@ -151,9 +135,9 @@
 	<div class="zone">
 		<div class="tete">
 			<p class="compte">
-				{#if permis.source.erreur}
+				{#if !permis.actifsLus && permis.source.erreur}
 					Dossiers en cours non chargés.
-				{:else if !actifs.length}
+				{:else if !permis.actifsLus}
 					Chargement des dossiers en cours auprès du canton…
 				{:else if p.historique}
 					<strong>{nombre.format(visibles.length)}</strong>&nbsp;dossier{visibles.length > 1 ? 's' : ''} dans la zone
@@ -174,12 +158,13 @@
 						<span class="erreur">Historique partiel&nbsp;: une partie n’a pas pu être chargée.</span>
 					{/if}
 				</p>
-				{#if suiviHisto && permis.histoEchec}
+				<!-- Tant que la source est en erreur, le « Réessayer » du haut recharge aussi les années manquées. -->
+				{#if suiviHisto && permis.histoEchec && !permis.source.erreur}
 					<button class="bouton secondaire petit" type="button" onclick={() => permis.chargerHisto(p.depuis)}>Réessayer</button>
 				{/if}
 			</div>
 		</div>
-		{#if actifs.length && !visibles.length && !permis.histoChargement}
+		{#if permis.actifsLus && !visibles.length && !permis.histoChargement}
 			<p class="muted vide">
 				{#if !p.statuts.length}
 					Aucun statut n’est sélectionné&nbsp;: activez-en au moins un pour afficher la liste.
@@ -195,6 +180,8 @@
 				<li data-id={d.id}>
 					{#if f}
 						<DossierCarte d={f} actif={f.id === ouvert} enListe onclick={() => vers(f)} />
+					{:else if f === null}
+						<p class="muted absente">Dossier n°&nbsp;{d.id}&nbsp;: le service du canton n’en rend plus la fiche.</p>
 					{:else}
 						<div class="carte-attente" aria-busy="true">
 							<span class="barre-s" style:width="45%"></span>
@@ -370,6 +357,11 @@
 	.liste > li > :global(*) {
 		content-visibility: auto;
 		contain-intrinsic-size: auto 120px;
+	}
+	.absente {
+		margin: 0;
+		padding: var(--space-sm) var(--space-xs) var(--space-sm) var(--space-sm);
+		font-size: 13px;
 	}
 	.carte-attente {
 		display: flex;

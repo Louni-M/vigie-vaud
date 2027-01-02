@@ -146,9 +146,44 @@ describe('chiffres d’une commune', () => {
 			entite(8, { ETAT: 'Permis délivré', DATE_ENQUETE: du('02.03.2023') }, A_LUTRY)
 		]);
 
-	it('échoue quand le canton ne rend aucun dossier pour la commune, plutôt que de compter zéro', async () => {
-		const donnees = creerDonneesPermis({ fetch: fauxCanton([]).fetch, maintenant });
-		await expect(donnees.chiffres(PULLY)).rejects.toThrow('Le service du canton n’a rendu aucun dossier pour cette commune.');
+	it('échoue quand le canton ne rend aucun dossier pour la commune, plutôt que de compter zéro, et met la source en erreur', async () => {
+		vi.useFakeTimers();
+		try {
+			const vide = fauxCanton([]);
+			const donnees = creerDonneesPermis({ fetch: vide.fetch, maintenant });
+			const rejet = expect(donnees.chiffres(PULLY)).rejects.toThrow(
+				'Le service du canton n’a rendu aucun dossier pour cette commune.'
+			);
+			await vi.advanceTimersByTimeAsync(6_000);
+			await rejet;
+			expect(donnees.source.erreur).toBe('indisponible');
+			// La nouvelle tentative a interrogé le canton, pas relu la réponse vide gardée en cache.
+			expect(vide.requetes).toEqual(['1=1', '1=1']);
+		} finally {
+			vi.useRealTimers();
+		}
+	});
+
+	it('échoue aussi quand la réponse n’a que des dossiers voisins, et interroge de nouveau le canton (audit B02)', async () => {
+		vi.useFakeTimers();
+		try {
+			const entites = [entite(8, {}, [6.705, 46.5])];
+			const voisin = fauxCanton(entites);
+			const donnees = creerDonneesPermis({ fetch: voisin.fetch, maintenant });
+			const rejet = expect(donnees.chiffres(PULLY)).rejects.toThrow(
+				'Le service du canton n’a rendu aucun dossier pour cette commune.'
+			);
+			await vi.advanceTimersByTimeAsync(6_000);
+			await rejet;
+			expect(donnees.source.erreur).toBe('indisponible');
+			expect(voisin.requetes).toEqual(['1=1', '1=1']);
+
+			entites.push(entite(1));
+			expect((await donnees.chiffres(PULLY)).statuts.enquete).toBe(1);
+			expect(donnees.source.erreur).toBeNull();
+		} finally {
+			vi.useRealTimers();
+		}
 	});
 
 	it('compte les dossiers rattachés à la commune, par statut et par année', async () => {
@@ -227,6 +262,50 @@ describe('dossiers en cours', () => {
 		const donnees = creerDonneesPermis({ fetch: canton.fetch, maintenant });
 
 		expect((await donnees.chargerActifs()).map((d) => d.id)).toEqual([202, 205, 206]);
+	});
+});
+
+describe('dossier illisible', () => {
+	it('saute un dossier sans position, qu’aucune commune ne peut recevoir', async () => {
+		const canton = fauxCanton([entite(1), { ...entite(2), geometry: undefined }]);
+		const donnees = creerDonneesPermis({ fetch: canton.fetch, maintenant });
+		expect((await donnees.fiches([1, 2])).map((d) => d.id)).toEqual([1]);
+	});
+
+	it('saute un dossier sans n° CAMAC, plutôt que de lui donner le n° 0', async () => {
+		const canton = fauxCanton([entite(1), entite(2, { NO_CAMAC: null }), entite(3, { NO_CAMAC: null })]);
+		const donnees = creerDonneesPermis({ fetch: canton.fetch, maintenant });
+		expect((await donnees.chargerActifs()).map((d) => d.id)).toEqual([1]);
+	});
+
+	it('rejette une réponse dont aucun dossier ne se lit', async () => {
+		const canton = fauxCanton([{ ...entite(2), geometry: undefined }]);
+		const donnees = creerDonneesPermis({ fetch: canton.fetch, maintenant });
+		await expect(donnees.fiche(2)).rejects.toThrow('Réponse illisible du service du canton');
+	});
+
+	it('laisse vide une date absente du calendrier, sans décaler l’autre', async () => {
+		const canton = fauxCanton([
+			entite(1, { DATE_ENQUETE: 'Du 01.02.2027 au 31.02.2027' }),
+			entite(2, { DATE_ENQUETE: 'Du 31.02.2027 au 15.03.2027' })
+		]);
+		const donnees = creerDonneesPermis({ fetch: canton.fetch, maintenant });
+		const [a, b] = await donnees.chargerActifs();
+		expect([a.debut, a.fin]).toEqual(['2027-02-01', undefined]);
+		expect([b.debut, b.fin]).toEqual([undefined, '2027-03-15']);
+	});
+});
+
+describe('limite des procédures en cours', () => {
+	const procedure = (id: number, jour: string) =>
+		entite(id, { ETAT: 'Procédure en cours', DATE_ENQUETE: `Du ${jour} au 01.01.2099` });
+
+	it('suit le jour à Lausanne, la nuit du Nouvel An comprise', async () => {
+		// 0 h 30 le 1er janvier 2027 à Lausanne ; encore le 31 décembre 2026 en UTC.
+		const nouvelAn = () => new Date('2026-12-31T23:30:00Z');
+		const canton = fauxCanton([procedure(1, '31.12.2023'), procedure(2, '01.01.2024'), procedure(3, '31.12.2024')]);
+		const donnees = creerDonneesPermis({ fetch: canton.fetch, maintenant: nouvelAn });
+		expect((await donnees.chargerActifs()).map((d) => d.id)).toEqual([2, 3]);
 	});
 });
 
@@ -326,6 +405,103 @@ describe('état de la source CAMAC', () => {
 
 			// Un appel au WMS par tentative : la première, et la seule nouvelle tentative.
 			expect(appels.mock.calls.filter(([url]) => String(url).includes('/WMSServer'))).toHaveLength(2);
+		});
+
+		it('interroge de nouveau le canton après une réponse vide, et se rétablit', async () => {
+			const dossiers: ReturnType<typeof entite>[] = [];
+			const canton = fauxCanton(dossiers);
+			const donnees = creerDonneesPermis({ fetch: canton.fetch, maintenant });
+			const rejet = expect(donnees.chargerActifs()).rejects.toThrow();
+			await vi.advanceTimersByTimeAsync(6_000);
+			await rejet;
+			expect(canton.requetes).toHaveLength(2);
+
+			dossiers.push(entite(1));
+			donnees.source.recharger();
+			await vi.advanceTimersByTimeAsync(10);
+			expect(donnees.actifs.map((d) => d.id)).toEqual([1]);
+			expect(donnees.source.erreur).toBeNull();
+		});
+
+		it('met la source en erreur quand une fiche ne se charge pas, et la rétablit à la suivante', async () => {
+			const canton = fauxCanton([entite(1)]);
+			const donnees = creerDonneesPermis({ fetch: canton.fetch, maintenant });
+			canton.panne(503);
+			await expect(donnees.fiche(1)).rejects.toThrow();
+			expect(donnees.source.erreur).toBe('indisponible');
+
+			canton.panne(null);
+			expect((await donnees.fiche(1))?.id).toBe(1);
+			expect(donnees.source.erreur).toBeNull();
+		});
+
+		it('met la source en erreur quand une année d’historique manque, et « Réessayer » la recharge', async () => {
+			const canton = fauxCanton([entite(1), entite(2, { ETAT: 'Réalisé', DATE_ENQUETE: 'Du 03.02.2025 au 05.03.2025' })]);
+			const donnees = creerDonneesPermis({ fetch: canton.fetch, maintenant });
+			await donnees.chargerActifs();
+			canton.panne(503);
+			await donnees.chargerHisto(2025);
+			expect(donnees.source.erreur).toBe('indisponible');
+			expect(donnees.histoEchec).toBe(true);
+
+			canton.panne(null);
+			donnees.source.recharger();
+			await vi.advanceTimersByTimeAsync(10);
+			expect(donnees.histo.map((p) => p.id).sort()).toEqual([1, 2]);
+			expect(donnees.histoEchec).toBe(false);
+			expect(donnees.source.erreur).toBeNull();
+		});
+
+		it('ne se rétablit pas sur une lecture tirée du cache, qui ne dit rien du canton', async () => {
+			const canton = fauxCanton([entite(1)]);
+			const donnees = creerDonneesPermis({ fetch: canton.fetch, maintenant });
+			await donnees.chiffres(PULLY);
+			canton.panne(503);
+			await expect(donnees.fiche(99)).rejects.toThrow();
+			await donnees.chiffres(PULLY);
+			expect(donnees.source.erreur).toBe('indisponible');
+		});
+
+		it('nomme les limites des communes, pas le canton, quand seul ce fichier manque', async () => {
+			// Les limites se lisent une fois par visite, pour tous les modules : on repart d'une visite neuve.
+			vi.resetModules();
+			const { creerDonneesPermis } = await import('./donnees.svelte.js');
+			const canton = fauxCanton([entite(1)]);
+			let limites = false;
+			const fetch: typeof globalThis.fetch = (u, i) =>
+				String(u).includes('communes-limites') && !limites ? Promise.resolve(new Response('', { status: 404 })) : canton.fetch(u, i);
+			const donnees = creerDonneesPermis({ fetch, maintenant });
+			const rejet = expect(donnees.chargerActifs()).rejects.toThrow();
+			await vi.advanceTimersByTimeAsync(6_000);
+			await rejet;
+			expect(donnees.source.erreur).toBe('limites');
+
+			limites = true;
+			donnees.source.recharger();
+			await vi.advanceTimersByTimeAsync(10);
+			expect(donnees.actifs.map((d) => d.id)).toEqual([1]);
+			expect(donnees.source.erreur).toBeNull();
+		});
+
+		it('garde l’erreur des limites quand le canton seul répond (audit B08)', async () => {
+			vi.resetModules();
+			const { creerDonneesPermis } = await import('./donnees.svelte.js');
+			const canton = fauxCanton([entite(1)]);
+			let limites = false;
+			const fetch: typeof globalThis.fetch = (u, i) =>
+				String(u).includes('communes-limites') && !limites ? Promise.resolve(new Response('', { status: 404 })) : canton.fetch(u, i);
+			const donnees = creerDonneesPermis({ fetch, maintenant });
+			await expect(donnees.fiche(1)).rejects.toThrow();
+			expect(donnees.source.erreur).toBe('limites');
+
+			// Les points de l'historique se lisent sans les limites.
+			await donnees.chargerHisto(2026);
+			expect(donnees.histo.map((p) => p.id)).toEqual([1]);
+			expect(donnees.source.erreur).toBe('limites');
+
+			limites = true;
+			expect((await donnees.fiche(1))?.id).toBe(1);
+			expect(donnees.source.erreur).toBeNull();
 		});
 
 		it('« Réessayer » recharge les dossiers en cours et lève l’erreur', async () => {

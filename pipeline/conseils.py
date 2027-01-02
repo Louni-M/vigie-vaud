@@ -143,8 +143,12 @@ class OpenParlData:
 
     def lister(self, entite: str, parametres: Mapping[str, str]) -> list[dict]:
         """Tous les enregistrements de `/v1/<entite>/` pour ces paramètres, page après page. Chaque paramètre n'y
-        figure qu'une fois (un dictionnaire ne peut pas en répéter)."""
+        figure qu'une fois (un dictionnaire ne peut pas en répéter). Seul `has_more` faux dit la fin : une page qui ne
+        le donne pas, une page vide qui annonce une suite, ou une fin avant le total annoncé (`meta.total_records`, celui
+        de la requête filtrée, en identifiants distincts : une page décalée répète un enregistrement et en cache un autre)
+        lève `ValueError` plutôt que de passer pour la dernière."""
         enregistrements: list[dict] = []
+        total = 0
         while True:
             page = self._get(
                 f"{API}/{entite}/",
@@ -154,8 +158,14 @@ class OpenParlData:
             if not isinstance(donnees, list):
                 raise ValueError(f"{entite} : réponse sans `data`")
             enregistrements.extend(donnees)
-            if not page.get("meta", {}).get("has_more") or not donnees:
+            suite = _a_une_suite(page, entite)
+            total = max(total, _total_annonce(page))
+            if not suite:
+                if (distincts := _distincts(enregistrements)) < total:
+                    raise ValueError(f"{entite} : {distincts} enregistrement(s) distinct(s) sur {total} annoncés")
                 return enregistrements
+            if not donnees:
+                raise ValueError(f"{entite} : page vide qui annonce une suite, liste tronquée")
 
     def _get(self, url: str, parametres: dict[str, str]) -> dict:
         if self._derniere is not None:
@@ -166,6 +176,31 @@ class OpenParlData:
         reponse = self._http.get(url, params=parametres, headers={"User-Agent": USER_AGENT}, timeout=120)
         reponse.raise_for_status()
         return reponse.json()
+
+
+def _a_une_suite(page: Mapping[str, object], quoi: str) -> bool:
+    """Le `meta.has_more` d'une page ou d'une relation développée ; `ValueError` s'il manque : sans lui, rien ne dit
+    que la liste est entière."""
+    meta = page.get("meta")
+    suite = meta.get("has_more") if isinstance(meta, dict) else None
+    if not isinstance(suite, bool):
+        raise ValueError(f"{quoi} : réponse sans `meta.has_more`")
+    return suite
+
+
+def _distincts(enregistrements: list[dict]) -> int:
+    """Combien d'enregistrements différents, d'après leur identifiant ; ceux qui n'en ont pas comptent chacun."""
+    ids = [e.get("id") if isinstance(e, dict) else None for e in enregistrements]
+    return len({i for i in ids if i is not None}) + ids.count(None)
+
+
+def _total_annonce(page: Mapping[str, object]) -> int:
+    """Le `meta.total_records` d'une page ou d'une relation développée, 0 s'il n'est pas donné. Il compte tous
+    les éléments de la requête ou de la relation, au-delà de la limite demandée (mesuré le 2 janvier 2027 : 135 points
+    annoncés pour 100 rendus)."""
+    meta = page.get("meta")
+    total = meta.get("total_records") if isinstance(meta, dict) else None
+    return total if isinstance(total, int) else 0
 
 
 def parametres_objets(conseil: Conseil, depuis: date | None) -> dict[str, str]:
@@ -235,11 +270,22 @@ def _objets_aux_documents_tardifs(opd: OpenParlData, conseil: Conseil, depuis: d
 
 
 def _verifier_relations(enregistrement: dict, relations: Iterable[str]) -> None:
+    """Lève `ValueError` si une des `relations` demandées manque à l'enregistrement, n'a pas sa liste, ou l'a tronquée :
+    l'élément relu remplacerait celui de l'archive sans ses documents, ses étapes ou ses points. Une relation vide est
+    `null` chez OpenParlData (mesuré le 2 janvier 2027 : 5 Objets de Lausanne sur 200 sans document)."""
     for relation in relations:
-        meta = (enregistrement.get(relation) or {}).get("meta") or {}
-        if meta.get("has_more"):
-            identifiant = enregistrement.get("id")
-            raise ValueError(f"{relation} de {identifiant} au-delà de {TAILLE_RELATION} : relation tronquée")
+        quoi = f"{relation} de {enregistrement.get('id')}"
+        if relation not in enregistrement:
+            raise ValueError(f"{quoi} : relation demandée absente de la réponse")
+        valeur = enregistrement[relation]
+        if valeur is None:
+            continue
+        if not isinstance(valeur, dict) or not isinstance(valeur.get("data"), list):
+            raise ValueError(f"{quoi} : relation sans `data`")
+        if _a_une_suite(valeur, quoi):
+            raise ValueError(f"{quoi} au-delà de {TAILLE_RELATION} : relation tronquée")
+        if len(valeur["data"]) < (total := _total_annonce(valeur)):
+            raise ValueError(f"{quoi} : {len(valeur['data'])} élément(s) sur {total} annoncés, relation tronquée")
 
 
 # --- 2. Normalisation ------------------------------------------------------------------------------------------

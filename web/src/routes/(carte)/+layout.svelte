@@ -51,9 +51,8 @@
 		type FinRecherche
 	} from '#lib/socle/telephone.js';
 	import { suivreSaisie } from '#lib/socle/saisie.js';
-	import { margeDuPanneau } from '#lib/socle/marge.js';
 	import { attributionHtml, source } from '#lib/sources.js';
-	import type { Resultat } from '#lib/types.js';
+	import type { Resultat, Zone } from '#lib/types.js';
 	import type { LayoutProps } from './$types';
 
 	let { data, children }: LayoutProps = $props();
@@ -83,22 +82,17 @@
 
 	/**
 	 * Sur bureau, le panneau couvre la gauche de la carte : elle centre ses vues dans le reste, jusqu'au bord de la
-	 * fiche ouverte. Sur téléphone, il n'est pas sur la carte. Quand il reste trop peu de carte à côté de lui (tablette,
-	 * fiche ouverte), la marge est nulle : une commune cadrée dans une bande étroite dézoomerait jusqu'au canton.
+	 * fiche ouverte, même quand il n'en reste qu'une bande (tablette, fiche ouverte). Sur téléphone, il n'est pas sur la
+	 * carte.
 	 */
 	let margeCarte = $state(0);
 	$effect(() => {
 		const v = volet;
 		if (!v) return void (margeCarte = 0);
-		const mesurer = () => {
-			const marge = v.offsetLeft + v.offsetWidth;
-			margeCarte = zoneCarte ? margeDuPanneau(zoneCarte.clientWidth, marge) : marge;
-		};
+		const mesurer = () => void (margeCarte = v.offsetLeft + v.offsetWidth);
 		mesurer();
 		const observateur = new ResizeObserver(mesurer);
 		observateur.observe(v);
-		// La colonne de la fiche, ouverte ou fermée, change la largeur de la carte sans toucher au panneau.
-		if (zoneCarte) observateur.observe(zoneCarte);
 		return () => observateur.disconnect();
 	});
 	/** Place prise en bas de la carte par l'aperçu d'un dossier, tant qu'il n'est pas affiché. */
@@ -132,6 +126,18 @@
 		if (affichage === 'carte') untrack(() => registre.map)?.triggerRepaint();
 	});
 
+	/** La carte n'a pas pu s'afficher ; `reessayer` : ce qui peut la rétablir sans recharger la page. */
+	let echecCarte: { reessayer?: () => void } | null = $state(null);
+	function carteEnEchec(zone: Zone, reessayer?: () => void) {
+		echecCarte = { reessayer };
+		registre.sansCarte(zone);
+	}
+	function reessayerCarte() {
+		const essai = echecCarte?.reessayer;
+		echecCarte = null;
+		essai?.();
+	}
+
 	/** « Voir la fiche › » de l'aperçu : la vue Fiche, le focus sur le nom de la fiche. */
 	async function voirFiche() {
 		registre.affichage = 'fiche';
@@ -139,7 +145,7 @@
 		document.getElementById('fiche-titre')?.focus();
 	}
 
-	/** Adresse cherchée ou position GPS, marquée sur la carte ; jamais écrite dans l'URL. */
+	/** Adresse cherchée ou position de l'appareil, marquée sur la carte ; la marque n'est jamais écrite dans l'adresse. */
 	let repere: [number, number] | null = $state(null);
 
 	const couverture = $derived(couvertureCourante(data.communes));
@@ -160,8 +166,15 @@
 		registre.oublierAvis();
 		// Un élément cherché s'ouvre dans sa rubrique.
 		if (r.type === 'adresse') {
+			// Le dernier choix l'emporte sur un élément encore cherché, qui déplacerait la carte ensuite.
+			registre.nouveauChoix();
+			const position = r.categorie === 'Position';
+			// La position de l'appareil ne quitte pas l'appareil : la vue centrée sur elle n'entre pas dans l'adresse.
+			registre.positionPrivee(position ? { lon: r.lon, lat: r.lat } : null);
 			repere = [r.lon, r.lat];
-			carte?.voler(r.lon, r.lat, r.categorie === 'Position' ? 15 : 16);
+			// Téléphone, depuis les Sujets : la carte, où est ce qu'on vient de choisir.
+			if (telephone.current) registre.affichage = 'carte';
+			carte?.voler(r.lon, r.lat, position ? 15 : 16, 0, position);
 		} else if (r.type === 'commune') {
 			// La fiche s'ouvre, et la carte cadre la commune.
 			repere = null;
@@ -415,7 +428,18 @@
 				marge={margeCarte}
 				onpret={(m) => registre.carte(m, CALQUE_REPERE)}
 				onvue={registre.deplacement}
+				onechec={carteEnEchec}
 			/>
+			<div class="echec-carte" role="status">
+				{#if echecCarte}
+					<p>
+						La carte n’a pas pu s’afficher. Les listes restent consultables, pour tout le canton.
+						{#if echecCarte.reessayer}
+							<button type="button" onclick={reessayerCarte}>Réessayer</button>
+						{/if}
+					</p>
+				{/if}
+			</div>
 
 			<!-- Calques de chaque couche, dans l'ordre du registre ; importés la première fois qu'elle est dessinée. -->
 			{#if registre.map}
@@ -441,18 +465,14 @@
 					communes={data.communes}
 					{chercherCouches}
 					bind:texte={texteRecherche}
+					choix={registre.choix}
 					plein={pleine}
 					onchoix={choixRecherche}
 					onouvrir={ouvrirRecherche}
 					onannuler={() => quitterRecherche({ fin: 'annuler' })}
 				/>
 				<!-- Élément introuvable (« Aucun dossier n° … »), près de la recherche qui permet d'en chercher un autre. -->
-				<p class="avis" role="status">
-					{#if registre.avis}
-						{registre.avis}
-						<button type="button" aria-label="Masquer ce message" onclick={registre.oublierAvis}>×</button>
-					{/if}
-				</p>
+				{@render avis()}
 				<!-- Téléphone, vue Carte seulement : la carte nomme la rubrique ouverte, qui déclare la clé de ses teintes,
 					quand rien n'est ouvert. Dans la vue Sujets, la recherche reste au-dessus du volet : le bandeau en
 					couvrirait la tête. -->
@@ -505,6 +525,8 @@
 			{@const fiche = registre.commune ?? registre.propre!}
 			<!-- Une seule colonne, pour une commune ou une fiche propre : changer de fiche remplace son contenu sans la refermer. -->
 			<div class="colonne" bind:this={colonne} in:entree={{ x: 40 }}>
+				<!-- Téléphone : la vue Fiche cache la recherche, et l'avis avec elle ; il est donc aussi en tête de la fiche. -->
+				{#if telephone.current}{@render avis()}{/if}
 				<FicheOuverte {registre} ouverte={fiche} />
 			</div>
 		{/if}
@@ -526,6 +548,15 @@
 		{/if}
 	</nav>
 </div>
+
+{#snippet avis()}
+	<p class="avis" role="status">
+		{#if registre.avis}
+			{registre.avis}
+			<button type="button" aria-label="Masquer ce message" onclick={registre.oublierAvis}>×</button>
+		{/if}
+	</p>
+{/snippet}
 
 {#snippet panneau()}
 	{#if ouverte}
@@ -573,8 +604,18 @@
 		overflow: hidden;
 	}
 	.colonne {
+		display: flex;
+		flex-direction: column;
 		min-width: 0;
+		min-height: 0;
 		overflow: hidden;
+	}
+	.colonne > :global(.fiche) {
+		flex: 1;
+		min-height: 0;
+	}
+	.colonne > .avis {
+		margin: 0;
 	}
 	.recherche {
 		position: absolute;
@@ -590,6 +631,38 @@
 	/* Pendant la saisie, les résultats passent devant l'aperçu (téléphone). */
 	.recherche:focus-within {
 		z-index: 5;
+	}
+	/* À la place de la carte, à droite du panneau sur bureau. */
+	.echec-carte {
+		position: absolute;
+		z-index: 2;
+		inset: 0;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		padding: 64px 16px 40px 386px;
+		pointer-events: none;
+	}
+	.echec-carte p {
+		margin: 0;
+		max-width: 320px;
+		padding: 12px 16px;
+		border-top: var(--rule-bar) solid var(--color-rule-2);
+		background: var(--color-sheet);
+		font-size: 14px;
+		pointer-events: auto;
+	}
+	.echec-carte button {
+		display: block;
+		min-height: 44px;
+		padding: 0;
+		border: 0;
+		background: none;
+		font: inherit;
+		font-weight: 600;
+		text-decoration: underline;
+		color: var(--color-rule-2);
+		cursor: pointer;
 	}
 	/* Couches qui n'ont pas pu s'afficher : en bas de la carte, l'une sous l'autre, sans gêner les clics sur la carte. */
 	.echecs-couches {
@@ -732,6 +805,9 @@
 		.contenu {
 			grid-area: 1 / 1;
 		}
+		.echec-carte {
+			padding-left: 16px;
+		}
 		/* Le panneau du bureau, rendu à la pré-génération, ne s'affiche pas avant que la requête ne le retire. */
 		.zone-carte .volet {
 			display: none;
@@ -800,7 +876,7 @@
 		}
 		/*
 		 * Recherche plein écran : le champ à la place de l'en-tête, et les résultats sur tout l'écran. L'en-tête, la
-		 * carte, l'aperçu, les liens, les sources et la barre des vues sont masqués, et sortent de l'ordre de tabulation.
+		 * carte, le panneau, l'aperçu, les liens, les sources et la barre des vues sont masqués, et sortent de l'ordre de tabulation.
 		 */
 		.recherche-pleine .recherche {
 			position: fixed;
@@ -810,6 +886,7 @@
 			visibility: visible;
 		}
 		.recherche-pleine .zone-carte,
+		.recherche-pleine .vue-panneau,
 		.recherche-pleine .barre-vues,
 		.recherche-pleine .evitement,
 		:global(header:has(~ .app.recherche-pleine)),

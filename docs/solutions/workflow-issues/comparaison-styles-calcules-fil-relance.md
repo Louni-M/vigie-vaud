@@ -32,6 +32,8 @@ La cause n'est pas établie. La zone du Fil suit certains déplacements de la ca
 
 ## Guidance
 
+Le Fil (`section.fil`) a été retiré du site depuis (ADR 0018). La règle reste pour toute liste dont le contenu suit la zone de la carte ou l'heure : aujourd'hui, celle de la rubrique ouverte dans le panneau (`section.volet`). Dans ce qui suit, lire « cette liste » pour « le Fil ».
+
 Rendre la preuve indépendante de la cause :
 
 - **Hors du Fil** (`section.fil`), comparer tous les relevés deux à deux. Dans #211, chaque paire avant / après donnait 0 élément différent sur les deux états.

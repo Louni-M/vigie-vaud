@@ -5,7 +5,7 @@
 	 * ligne nouvellement affichée.
 	 */
 	import { tick, untrack } from 'svelte';
-	import { jourDe } from '#lib/dates.js';
+	import { aujourdhui } from '#lib/horloge.svelte.js';
 	import { nombre } from '#lib/almanach/typographie.js';
 	import type { ConseilIndexe, LigneSeance } from '#lib/schema.js';
 	import { conseils } from './donnees.js';
@@ -27,14 +27,16 @@
 	/** Séances montrées d'emblée. */
 	const DERNIERES = 4;
 
-	let passees = $state.raw<LigneSeance[] | null>(null);
+	let lues = $state.raw<LigneSeance[] | null>(null);
+	const jour = $derived(aujourdhui());
+	const passees = $derived(lues && seancesPassees(lues, jour));
 	let echec = $state(false);
 	let toutes = $state(false);
 
 	function charger() {
 		echec = false;
 		conseils.seances(conseil.cle).then(
-			(l) => (passees = seancesPassees(l.seances, jourDe(new Date()))),
+			(l) => (lues = l.seances),
 			() => (echec = true)
 		);
 	}

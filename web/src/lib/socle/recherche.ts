@@ -1,5 +1,5 @@
 import { requeteAvecDelai } from '#lib/chargement.js';
-import { normaliser } from '#lib/labels.js';
+import { normaliser, sansEspaces } from '#lib/labels.js';
 import type { Commune, Resultat } from '#lib/types.js';
 
 type ResultatCommune = Extract<Resultat, { type: 'commune' }>;
@@ -69,8 +69,47 @@ export function avecAdresses(locaux: readonly Resultat[], adresses: readonly Res
 	return [...locaux, ...uniques].slice(0, RESULTATS_MAX);
 }
 
+/**
+ * Une clé par résultat, pour la liste : une ligne qui a le focus le garde quand des résultats arrivent au-dessus
+ * d'elle. Deux résultats d'un même type et d'un même libellé se distinguent par leur rang parmi eux.
+ */
+export function clesDesResultats(resultats: readonly Resultat[]): string[] {
+	const vus = new Map<string, number>();
+	return resultats.map((r) => {
+		const nom = `${r.type}:${r.libelle}`;
+		const rang = vus.get(nom) ?? 0;
+		vus.set(nom, rang + 1);
+		return `${nom}:${rang}`;
+	});
+}
+
+/**
+ * La saisie peut être une adresse, un lieu ou un NPA : elle n'est envoyée à swisstopo que dans ce cas. Plus de quatre
+ * chiffres seuls sont un n° de dossier, que la Recherche reconnaît sans réseau.
+ */
+export const adresseCherchable = (saisie: string): boolean =>
+	normaliser(saisie).length >= 3 && !/^\d{5,}$/.test(sansEspaces(saisie));
+
 interface Lieu {
 	attrs: { origin: string; label: string; detail?: string; lat: number; lon: number };
+}
+
+/** Ouest, sud, est, nord (degrés) : la Suisse, largement. */
+const SUISSE = [5.5, 45.5, 11, 48];
+
+/** Un libellé et une position en Suisse : sans eux, le résultat ne se montre pas, ou la carte ne peut pas y aller. */
+function lisible(l: Partial<Lieu> | null): l is Lieu {
+	const { label, lon, lat } = l?.attrs ?? {};
+	const [ouest, sud, est, nord] = SUISSE;
+	return (
+		typeof label === 'string' &&
+		typeof lon === 'number' &&
+		typeof lat === 'number' &&
+		lon >= ouest &&
+		lon <= est &&
+		lat >= sud &&
+		lat <= nord
+	);
 }
 
 const TYPES: Record<string, string> = { address: 'Adresse', zipcode: 'NPA', gazetteer: 'Lieu' };
@@ -99,8 +138,9 @@ const nettoyer = (label: string) =>
 		.replace(/^(.+) - \1$/, '$1');
 
 /**
- * Adresses et lieux swisstopo (geo.admin.ch) du canton pour une saisie. Rejette si swisstopo est injoignable, trop
- * lent (`delaiDepasse`) ou répond une erreur HTTP : la Recherche le dit, au lieu d'annoncer qu'il n'y a rien.
+ * Adresses et lieux swisstopo (geo.admin.ch) du canton pour une saisie. Un résultat illisible est sauté. Rejette si
+ * swisstopo est injoignable, trop lent (`delaiDepasse`), ou répond une erreur HTTP, autre chose qu'une liste, ou une
+ * liste dont aucun résultat ne se lit : la Recherche le dit, au lieu d'annoncer qu'il n'y a rien.
  */
 export async function chercherAdresses(
 	f: typeof fetch,
@@ -121,8 +161,11 @@ export async function chercherAdresses(
 	}).toString();
 	const r = await requeteAvecDelai(f, url);
 	if (!r.ok) throw new Error(`Recherche swisstopo : HTTP ${r.status}`);
-	const json: { results?: Lieu[] } = await r.json();
-	return (json.results ?? [])
+	const json: { results?: (Partial<Lieu> | null)[] } | null = await r.json();
+	if (!Array.isArray(json?.results)) throw new Error('Recherche swisstopo : réponse sans liste de résultats');
+	const lieux = json.results.filter(lisible);
+	if (json.results.length && !lieux.length) throw new Error('Recherche swisstopo : résultats tous illisibles');
+	return lieux
 		.filter((l) => vaudois(l, communes))
 		.map(({ attrs: a }) => ({
 			type: 'adresse',

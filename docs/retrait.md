@@ -21,8 +21,17 @@ Noter la **clé** de chaque élément touché (le chemin sans `conseils/`, `obje
 Un Incident (communiqué de la police, `incidents.json`, ADR 0021) se cherche par son titre ou par son lien, dont la
 fin écrit le nom en minuscules, sans accents et lié par des tirets : `grep -i -e "Nom signalé" -e "nom-signale"
 incidents.json`. Sa clé est `polcant/` suivi de son `id` (`polcant/news-26822`). Un retrait d'Incident le retire du
-fichier entier, quelle que soit sa cible (`titre` convient) et son `texte` (non publié, il peut dire la raison). Il
-n'a pas d'empreinte : passer directement à l'étape 3.
+fichier entier, quelle que soit sa cible (`titre` convient) et son `texte`. Ce `texte` n'est pas montré sur le site, mais
+`retraits.json` est public : écrire « Retrait demandé », jamais la raison ni rien sur la personne. Il n'a pas d'empreinte : relever les graphies ci-dessous, puis passer à l'étape 3.
+
+**Relever toutes les graphies du nom**, dans le clone et dans son historique : l'étape 4 n'efface que celles qu'on lui
+donne. Chercher le nom de famille seul, sans tenir compte de la casse, avec et sans accents, puis noter chaque forme
+exacte trouvée (« Nom signalé », « SIGNALÉ Nom », `nom-signale` dans un lien, `nom_signale` dans un nom de fichier,
+`signal%C3%A9` dans une adresse codée) :
+
+```bash
+git log -p --all | grep -ioE ".{0,40}(signalé|signale|signal%C3%A9).{0,40}" | sort -u
+```
 
 ## 2. Calculer l'empreinte d'un point d'ordre du jour
 
@@ -59,7 +68,7 @@ Première fois : créer la clé (au moins 32 caractères aléatoires) et la pose
 sans qu'elle passe par l'historique du terminal ni par un fichier :
 
 ```bash
-python -c "import secrets; print(secrets.token_hex(32))"      # à copier dans le gestionnaire de mots de passe
+uv run python -c "import secrets; print(secrets.token_hex(32))"  # à copier dans le gestionnaire de mots de passe
 gh secret set RETRAITS_CLE -R Louni-M/vigie-vaud-donnees       # la coller à l'invite
 ```
 
@@ -83,8 +92,13 @@ Séance relue porte un retrait à empreinte.
 - `titre` : le titre d'un Objet ; `nom` : le nom d'une Séance ;
 - `point:<n>` : le titre du n-ième point de l'ordre du jour d'une Séance, à partir de 1, dans l'ordre du fichier,
   avec l'`empreinte` de l'étape 2 : le cron corrige le point qui a cette empreinte, même si la source l'a déplacé.
-  Une entrée sans empreinte (les plus anciennes) reste valide et vise le seul rang ;
-- `document:<lien>` : le titre du document qui a exactement ce lien.
+  Une entrée sans empreinte (les plus anciennes) reste valide et vise le seul rang : celui du fichier de l'archive, où
+  les points que la source laisse sans titre ne sont pas importés, et non celui de la page de la source ;
+- `document:<lien>` : le titre du document qui a exactement ce lien ;
+- `texte` : **un texte différent pour chaque point corrigé d'une même Séance** (« Demande de naturalisation, dossier A »,
+  « Demande de naturalisation, dossier B »). Au même texte, l'archive ne dit plus quel retrait a corrigé quel point, et un
+  nom revenu passerait inaperçu : le cron les applique, mais les signale jusqu'à ce qu'ils soient distincts. Un titre
+  répété à l'identique dans la Séance ne demande qu'une entrée, son empreinte corrige chaque point qui le porte.
 
 Arrêter d'abord le minuteur de la machine de lecture et attendre la fin d'une lecture en cours
 (`docs/machine-de-lecture.md`, « Arrêter et reprendre ») : la vérification ci-dessous lit elle-même les sites des
@@ -99,15 +113,30 @@ uv run python conseils.py --depot ../../vigie-vaud-donnees --depuis $(date +%F)
 grep -rl "Nom signalé" ../../vigie-vaud-donnees/conseils/   # ne doit plus rien trouver
 ```
 
+Cette commande n'importe que les conseils. Pour un Incident, lancer son propre import, puis chercher chaque graphie dans
+son fichier :
+
+```bash
+uv run python incidents.py --depot ../../vigie-vaud-donnees
+grep -i -e "Nom signalé" -e "nom-signale" ../../vigie-vaud-donnees/incidents.json   # ne doit plus rien trouver
+```
+
+L'import doit réussir, et l'Incident ne plus être dans le fichier. La commande liste les communiqués écartés avec leur
+motif : `retrait`, ou un autre (`nom`, `avis`) quand une règle l'écartait déjà ; rien s'il n'est plus ni dans le flux ni
+dans `incidents.json`.
+
 Le cron applique `retraits.json` à chaque import et à chaque rattrapage : le nom ne revient pas, même quand la
 source rapporte le titre d'origine ou insère un point avant celui qui est corrigé. Un fichier invalide fait échouer
 l'import (rien n'est écrit). Une cible introuvable, ou une empreinte qu'aucun point n'a plus (la source a changé le
 titre), est signalée par « Retrait sans effet » dans le journal du cron et dans l'issue `retrait-sans-effet` du
 dépôt de données, qui ne donne que la clé de l'élément et la cible : vérifier l'élément, recalculer l'empreinte
 (étape 2) ou corriger le rang. Quand la source a changé le titre, le nouveau titre, avec le nom, est déjà dans
-l'archive et dans son historique : après la correction, refaire l'étape 4. Le cron ferme l'issue quand chaque
-retrait a de nouveau effet. La même issue signale
-une `RETRAITS_CLE` absente du workflow : les retraits à empreinte y sont corrigés à leur rang, sans vérification.
+l'archive et dans son historique : après la correction, refaire l'étape 4. La même issue liste les « textes corrigés à
+rendre distincts » : vérifier chaque point nommé, donner à chaque retrait son propre texte, et écrire aussi ce texte à la
+place de l'ancien, à la main, dans le fichier de la Séance (sinon le retrait reste signalé sans effet tant que la Séance
+n'est pas relue) ; committer alors les deux fichiers ensemble. Le cron ferme l'issue quand il n'y a plus rien à signaler.
+Elle signale aussi une `RETRAITS_CLE` absente du workflow : les retraits à empreinte y sont corrigés à leur rang, sans
+vérification.
 
 La machine de lecture est plus stricte (ADR 0023) : quand une Séance qu'elle relit porte une empreinte qu'aucun point n'a
 plus, ou que sa clé manque, elle n'importe pas la commune. Le nom n'entre pas dans l'archive, le journal de la machine
@@ -122,7 +151,8 @@ git -C ../../vigie-vaud-donnees commit -m "Retrait" -- retraits.json
 git -C ../../vigie-vaud-donnees push
 ```
 
-Si le fichier est nouveau, l'ajouter d'abord (`git add retraits.json`). Un passage en cours à ce moment refuse de pousser
+Si le fichier est nouveau, l'ajouter d'abord
+(`git -C ../../vigie-vaud-donnees add -- retraits.json`). Un passage en cours à ce moment refuse de pousser
 la suite de son travail : c'est voulu, le suivant applique le retrait.
 
 Si le cas révèle une règle (un mot déclencheur, une forme de nom), corriger aussi `pipeline/masquage.py` et
@@ -135,12 +165,47 @@ de données, cron mis en pause (`gh workflow disable cron.yml -R Louni-M/vigie-v
 de lecture toujours arrêté (étape 3) :
 
 ```bash
-printf 'Nom signalé==>[particulier]\n' > /tmp/remplacements.txt
-git filter-repo --replace-text /tmp/remplacements.txt --force
-grep -r "Nom signalé" . ; git log -p | grep -c "Nom signalé"   # 0 et 0
+cp retraits.json /tmp/retraits-avant.json
+# Une ligne par graphie relevée à l'étape 1, la plus longue d'abord
+printf '%s\n' 'Nom signalé==>[particulier]' 'nom-signale==>particulier' > /tmp/remplacements.txt
+```
+
+**Un lien visé par un retrait ne se remplace pas.** La purge réécrit aussi `retraits.json`. Si un retrait
+`document:<lien>` a le nom dans son lien, remplacer cette graphie change sa cible : le retrait ne trouve plus le document
+au prochain import, et le titre d'origine revient. Ne pas mettre cette graphie dans les remplacements. Si elle est aussi
+dans un titre (souvent le nom du fichier), remplacer le champ entier, tel qu'il est écrit dans chaque version du fichier,
+guillemets compris ; le lien n'est pas touché :
+
+```bash
+git log -p --all -- conseils/ | grep -i "nom-signale" | grep -oE '"titre": ".*"' | sort -u   # chaque titre à remplacer
+printf '%s\n' '"titre": "nom-signale.pdf"==>"titre": "Pétition"' >> /tmp/remplacements.txt
+```
+
+La graphie reste alors dans le lien, qui est l'adresse de la source : un retrait corrige un titre, pas une adresse.
+Demander à la source de renommer le fichier, et le dire dans la réponse (étape 5). Dans le lien d'un Incident, qui sort
+du fichier entier, la graphie se remplace.
+
+La liste complète, réécrire l'historique :
+
+```bash
+git filter-repo --replace-text /tmp/remplacements.txt --replace-message /tmp/remplacements.txt --force
+```
+
+Vérifier **avant** de pousser :
+
+```bash
+cmp /tmp/retraits-avant.json retraits.json && echo "retraits intacts"
+git grep -i -n -e "Nom signalé" -e "nom-signale"                                # rien, sauf un lien gardé exprès
+git log -p --all | grep -i -e "signalé" -e "signale" -e "signal%C3%A9" | sort -u   # lire chaque ligne
+```
+
+Si `retraits.json` a changé, ou s'il reste une graphie de la personne, ne rien pousser : corriger la liste et recommencer
+dans un nouveau clone frais. Un homonyme ou un mot courant peut rester. Puis publier :
+
+```bash
 git remote add origin https://github.com/Louni-M/vigie-vaud-donnees.git
 git push --force origin main
-rm /tmp/remplacements.txt
+rm /tmp/remplacements.txt /tmp/retraits-avant.json
 gh workflow enable cron.yml -R Louni-M/vigie-vaud-donnees
 ```
 
