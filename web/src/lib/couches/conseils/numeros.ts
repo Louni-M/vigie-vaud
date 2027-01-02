@@ -27,7 +27,8 @@ export interface FormeNumero {
 export const FORMES_NUMEROS: Readonly<Record<string, FormeNumero>> = {
 	VD: {
 		ordre: 'annee-prefixe',
-		prefixes: ['INT', 'HQU', 'QUE', 'MOT', 'POS', 'LEG', 'RAP', 'PAR', 'PET', 'RES', 'INI', 'DET', 'GRA', 'REP'],
+		// Sans GRA, les demandes de grâce : elles nomment un particulier et ne sont pas des Objets (ADR 0007).
+		prefixes: ['INT', 'HQU', 'QUE', 'MOT', 'POS', 'LEG', 'RAP', 'PAR', 'PET', 'RES', 'INI', 'DET', 'REP'],
 		reguliereDepuis: 21
 	},
 	'5586': {

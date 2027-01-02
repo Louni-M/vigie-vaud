@@ -36,7 +36,8 @@ Les élu·e·s sont nommé·e·s, puisqu'ils exercent un mandat public. Les noms
   le nom de famille de la source comptent aussi. Au Grand Conseil, les contributeurs d'une pétition sont ses
   rapporteur·e·s, élu·e·s connu·e·s : rien n'y change. Un nom qu'OpenParlData ne connaît pas, seul dans un nom de
   fichier (« …_reponse_interpellation_exemple.pdf »), reste lisible.
-  Les demandes de grâce ne sont pas des Objets, et leurs points d'ordre du jour sont retirés.
+  Les demandes de grâce ne sont pas des Objets, et leurs points d'ordre du jour sont retirés ; la recherche du site
+  ne propose pas leur numéro (`26_GRA_1`).
 - Les conseils scrapés (J3) ne donnent souvent ni auteur·e·s ni contributeurs : leurs élu·e·s connu·e·s viennent
   alors de la page des membres du conseil, lue en HTML (tableau des membres d'i-web, page `conseillers` du module
   Conseil de Quicksite, page « membres » ou « composition »), jamais d'une liste en PDF ni d'une liste tenue à la
