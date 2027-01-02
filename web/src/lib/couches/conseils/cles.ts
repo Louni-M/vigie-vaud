@@ -3,6 +3,7 @@
 // et `5586/POS25-115` pour un Objet (la barre oblique du numéro devenue `-`, un espace `_`), `5586/2026-10-06` pour
 // une Séance. Le conseil est la clé du conseil dans le dépôt de données : `vd`, ou le n° OFS de la commune.
 import type { Source } from '#lib/schema.js';
+import { jourExiste } from '#lib/dates.js';
 import { SOURCES, cleDeLaSource, nomDuConseil } from '#lib/sources.js';
 import { dateLongue } from './lignes.js';
 
@@ -19,12 +20,17 @@ export interface CleLue {
 	nom: string;
 }
 
-/** La clé d'un élément, décomposée ; `null` si ce n'est pas une clé d'élément d'un conseil. */
+/**
+ * La clé d'un élément, décomposée ; `null` si ce n'est pas une clé d'élément d'un conseil, ou si son jour n'existe pas
+ * (`vd/2027-13-01`) : aucune Séance n'a cette clé, et ce jour ne s'écrirait pas.
+ */
 export function lireCle(cle: string): CleLue | null {
 	const m = /^([a-z0-9]+)\/([^/\s]+)$/.exec(cle);
 	if (!m || m[2] === '.' || m[2] === '..') return null;
 	const [, conseil, nom] = m;
-	return { conseil, sorte: /^\d{4}-\d{2}-\d{2}$/.test(nom) ? 'seance' : 'objet', nom };
+	const seance = /^\d{4}-\d{2}-\d{2}$/.test(nom);
+	if (seance && !jourExiste(nom)) return null;
+	return { conseil, sorte: seance ? 'seance' : 'objet', nom };
 }
 
 /**

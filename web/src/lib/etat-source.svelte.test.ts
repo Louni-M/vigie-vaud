@@ -91,4 +91,44 @@ describe('état de source partagé', () => {
 		await passe(0);
 		expect(charger).not.toHaveBeenCalled();
 	});
+
+	describe('relue pendant la visite (`relireApres`)', () => {
+		const MINUTE = 60_000;
+
+		it('relit une fois la dernière lecture vieillie, et garde la dernière valeur si la relecture échoue', async () => {
+			const charger = vi
+				.fn<() => Promise<string>>()
+				.mockResolvedValueOnce('premier')
+				.mockRejectedValueOnce(new TypeError('réseau'))
+				.mockResolvedValue('second');
+			const s = creerEtatSource(charger, { actif: true, relireApres: 30 * MINUTE });
+			s.valeur();
+			await passe(29 * MINUTE);
+			expect(charger).toHaveBeenCalledTimes(1);
+
+			await passe(MINUTE);
+			expect(charger).toHaveBeenCalledTimes(2);
+			expect(s.valeur()).toBe('premier');
+
+			await passe(DELAIS_ESSAI[0]);
+			expect(charger).toHaveBeenCalledTimes(3);
+			expect(s.valeur()).toBe('second');
+		});
+
+		it('attend que la page soit visible', async () => {
+			const page = { visibilityState: 'hidden', addEventListener: vi.fn(), removeEventListener: vi.fn() };
+			vi.stubGlobal('document', page);
+			try {
+				const charger = vi.fn(async () => 'lu');
+				creerEtatSource(charger, { actif: true, relireApres: 30 * MINUTE }).valeur();
+				await passe(120 * MINUTE);
+				expect(charger).toHaveBeenCalledTimes(1);
+				page.visibilityState = 'visible';
+				await passe(MINUTE);
+				expect(charger).toHaveBeenCalledTimes(2);
+			} finally {
+				vi.unstubAllGlobals();
+			}
+		});
+	});
 });

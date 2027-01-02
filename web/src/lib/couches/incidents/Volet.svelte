@@ -82,9 +82,10 @@
 	{#if incidents.etat.etat === 'lu' && incidents.etat.nonRepris > 0}
 		{@const { lus, nonRepris } = incidents.etat}
 		<span class="non-repris"
-			>Sur les {lus}&nbsp;derniers communiqués du flux, {nonRepris}&nbsp;{nonRepris > 1
-				? 'ne sont pas repris'
-				: 'n’est pas repris'}.</span
+			>{#if lus === 1}Le dernier communiqué du flux n’est pas repris.{:else}Sur les {lus}&nbsp;derniers communiqués du flux, {nonRepris}&nbsp;{nonRepris >
+				1
+					? 'ne sont pas repris'
+					: 'n’est pas repris'}.{/if}</span
 		>
 	{/if}
 	<a class="plus" href="{resolve('/a-propos')}#incidents">Ce que la couche ne dit pas</a>

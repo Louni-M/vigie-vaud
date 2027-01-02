@@ -3,11 +3,14 @@
 // de #2), sauf les sites des communes, regroupés par plateforme dans le volet.
 import { SvelteMap } from 'svelte/reactivity';
 import { dateHeure, type EtatCouverture } from './couverture.js';
-import { heureDe, jourDe } from './dates.js';
+import { dateLongue, heureDe, jourDe, joursEntre } from './dates.js';
 import type { SorteFraicheur, Source } from './schema';
 
-/** Pourquoi le dernier chargement d'une source a échoué, vu du navigateur. */
-export type CauseEchec = 'hors_ligne' | 'indisponible';
+/**
+ * Pourquoi le dernier chargement d'une source a échoué, vu du navigateur ; `limites` : la source a répondu, mais pas le
+ * fichier des limites des communes, que le site publie lui-même et sans lequel rien n'est rattaché.
+ */
+export type CauseEchec = 'hors_ligne' | 'indisponible' | 'limites';
 
 /**
  * État d'une source à l'exécution, tenu par son code d'accès (pour Permis, le module de données).
@@ -24,7 +27,8 @@ export interface EtatSourceExecution {
 
 const CAUSES: Record<CauseEchec, string> = {
 	hors_ligne: 'hors ligne',
-	indisponible: 'service indisponible'
+	indisponible: 'service indisponible',
+	limites: 'limites des communes non chargées'
 };
 
 /** « à l’instant », « il y a 4 min », « il y a 2 h », « il y a 3 j ». */
@@ -44,11 +48,14 @@ const PREFIXES: Record<Agee, string> = { requete: 'consulté ', donnee: '', impo
 
 /**
  * L'heure du calcul d'un modèle, à Lausanne : « prévision du calcul de 15 h », « prévision du calcul d’hier, 22 h »
- * quand il date de la veille. Un âge (« il y a 3 h ») ne dirait pas qu'il s'agit d'un calcul, et non d'une mesure.
+ * quand il date de la veille, « prévision du calcul du 29 décembre 2026, 15 h » quand il est plus ancien. Un âge
+ * (« il y a 3 h ») ne dirait pas qu'il s'agit d'un calcul, et non d'une mesure.
  */
 function calcul(date: Date, maintenant: Date): string {
-	const hier = jourDe(date) !== jourDe(maintenant);
-	return `prévision du calcul ${hier ? 'd’hier, ' : 'de '}${heureDe(date)}`;
+	const jour = jourDe(date);
+	const jours = joursEntre(jour, jourDe(maintenant));
+	const quand = jours === 0 ? 'de ' : jours === 1 ? 'd’hier, ' : `du ${dateLongue(jour)}, `;
+	return `prévision du calcul ${quand}${heureDe(date)}`;
 }
 
 /** Tant que rien n'a été obtenu ; pour un conseil, `conseils/import.json` manque ou ne le cite pas. */
@@ -122,17 +129,20 @@ export function libelleBadgeSites(imports: readonly (Date | null)[], maintenant:
 /** La cause d'un échec, dans le message d'échec. */
 const CAUSES_MESSAGE: Record<CauseEchec, string> = {
 	hors_ligne: 'vous semblez hors ligne',
-	indisponible: 'le service est indisponible pour le moment'
+	indisponible: 'le service est indisponible pour le moment',
+	limites: 'les limites des communes, un fichier de ce site, n’ont pas pu être lues'
 };
 
 /**
  * Message d'échec d'une source Direct, après la nouvelle tentative automatique : « Source en panne depuis le … »
  * si la surveillance a constaté une panne (état tiré de la Couverture), sinon le message de la couche et la cause
- * vue du navigateur. `null` tant que le navigateur obtient les données, même si le cron déclare la panne.
+ * vue du navigateur, comme pour un échec qui ne vient pas de la source (`limites`). `null` tant que le
+ * navigateur obtient les données, même si le cron déclare la panne.
  */
 export function messageEchec(message: string, cause: CauseEchec | null, etat: EtatCouverture): string | null {
 	if (!cause) return null;
-	if (etat.etat === 'en_panne') return etat.depuis ? `Source en panne depuis le ${dateHeure(etat.depuis)}.` : 'Source en panne.';
+	if (etat.etat === 'en_panne' && cause !== 'limites')
+		return etat.depuis ? `Source en panne depuis le ${dateHeure(etat.depuis)}.` : 'Source en panne.';
 	return `${message} : ${CAUSES_MESSAGE[cause]}.`;
 }
 

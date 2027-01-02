@@ -32,8 +32,8 @@
 		<li>
 			<span class="heure">
 				{#if jour}<span class="jour">{jour}</span> {/if}<time datetime={new Date(d.prevu).toISOString()}>{heure(d.prevu)}</time>
-				{#if actuel && (d.retard ?? 0) > 0}
-					<!-- La liste est rangée par heure attendue : elle se lit sous l'heure prévue d'un train en retard. -->
+				{#if actuel && (d.retard ?? 0) !== 0}
+					<!-- La liste est rangée par heure attendue : elle se lit sous l'heure prévue d'un train en retard ou en avance. -->
 					<span class="attendu"
 						><span class="lecteur-seul">attendu à </span><span aria-hidden="true">→&nbsp;</span><time
 							datetime={new Date(d.attendu).toISOString()}>{heure(d.attendu)}</time

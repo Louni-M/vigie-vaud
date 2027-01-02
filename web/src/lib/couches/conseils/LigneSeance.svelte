@@ -1,18 +1,29 @@
 <script lang="ts">
 	/*
 	 * Une ligne de Séance : pastille cerclée, sa date et son nombre de points, puis son nom composé (« Séance du
-	 * mardi 6 octobre 2026 », avec l'heure si elle est connue). Sans `ouvrir`, la ligne n'est pas cliquable.
-	 * Une Séance sans points montre ses documents en lien à la place du nombre de points ; un lien ne pouvant être
-	 * dans un bouton, c'est alors son nom qui ouvre la Séance.
+	 * mardi 6 octobre 2026 », avec l'heure si elle est connue). Avec `ouvrir`, la ligne est un lien vers la Séance,
+	 * comme celle d'un Objet : un clic simple l'ouvre par `ouvrir`, Cmd/Ctrl-clic ou le clic du milieu dans un nouvel
+	 * onglet ; sans, elle n'est pas cliquable.
+	 * Une Séance sans points montre ses documents en lien à la place du nombre de points ; un lien ne pouvant en
+	 * contenir un autre, c'est alors son nom qui mène à la Séance.
 	 */
 	import { typographier } from '#lib/almanach/typographie.js';
 	import type { LigneSeance } from '#lib/schema.js';
-	import { COULEUR_CONSEILS } from './index.js';
+	import { clicSimple, lienElement } from '#lib/registre/liens.js';
+	import { COULEUR_CONSEILS, coucheConseils } from './index.js';
 	import { dateSeance, detailSeance, nomSeance } from './lignes.js';
 
 	let { seance, ouvrir }: { seance: LigneSeance; ouvrir?: (cle: string) => void } = $props();
 
 	const detail = $derived(detailSeance(seance));
+	const lien = $derived(lienElement(coucheConseils.id, seance.cle));
+
+	/** Un clic simple ouvre la Séance par `ouvrir` ; avec une touche ou un autre bouton, le navigateur suit le lien. */
+	function clic(e: MouseEvent) {
+		if (!ouvrir || !clicSimple(e)) return;
+		e.preventDefault();
+		ouvrir(seance.cle);
+	}
 </script>
 
 <li style:--c={COULEUR_CONSEILS}>
@@ -25,13 +36,13 @@
 				{/each}
 			</span>
 			{#if ouvrir}
-				<button type="button" class="titre nom" onclick={() => ouvrir(seance.cle)}>{nomSeance(seance.date)}</button>
+				<a class="titre nom" href={lien} onclick={clic}>{nomSeance(seance.date)}</a>
 			{:else}
 				<span class="titre">{nomSeance(seance.date)}</span>
 			{/if}
 		</div>
 	{:else if ouvrir}
-		<button type="button" class="ligne" onclick={() => ouvrir(seance.cle)}>{@render contenu(detail.points)}</button>
+		<a class="ligne" href={lien} onclick={clic}>{@render contenu(detail.points)}</a>
 	{:else}
 		<div class="ligne">{@render contenu(detail.points)}</div>
 	{/if}
@@ -58,12 +69,13 @@
 		font: inherit;
 		text-align: left;
 		color: inherit;
+		text-decoration: none;
 	}
-	button.ligne {
-		cursor: pointer;
-	}
-	button.ligne:hover {
+	a.ligne:hover {
 		background: var(--color-paper);
+	}
+	a.ligne:hover .titre {
+		text-decoration: underline;
 	}
 	.meta {
 		display: flex;
@@ -90,14 +102,8 @@
 	}
 	.nom {
 		justify-self: start;
-		padding: 0;
-		border: 0;
-		background: none;
-		font: inherit;
-		font-size: 14px;
-		text-align: left;
 		color: inherit;
-		cursor: pointer;
+		text-decoration: none;
 	}
 	.nom:hover {
 		text-decoration: underline;

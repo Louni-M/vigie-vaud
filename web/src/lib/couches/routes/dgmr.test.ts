@@ -12,6 +12,11 @@ describe('une date de la DGMR écrite par le WMS', () => {
 		expect(dateDgmr('01.03.2027 05:30')).toBe(heureLocale('2027-03-01T05:30'));
 	});
 
+	it('vaut null pour un jour ou une heure qui n’existe pas, plutôt que le jour suivant', () => {
+		for (const s of ['31.02.2027', '31.02.2027 07:00:00', '00.01.2027', '01.13.2027', '01.03.2027 25:00'])
+			expect(dateDgmr(s)).toBeNull();
+	});
+
 	it('vaut null quand elle est vide ou illisible', () => {
 		for (const s of [null, '', 'Null', '2026-09-22', '22.9.2026', '22.09.2026 7h']) expect(dateDgmr(s)).toBeNull();
 	});
@@ -46,9 +51,18 @@ describe('le client de la DGMR', () => {
 		});
 	});
 
-	it('rend une date vide comme null, et une restriction sans tracé sans géométrie', async () => {
+	it('rejette une réponse dont une date manque, plutôt que de la dater de 1970', async () => {
 		// Le faux type ses restrictions comme le site les voit, dates toujours écrites : on force une date vide.
-		const dgmr = fauxDgmr({ enCours: [restriction(7, { DATE_FIN: null as unknown as number })] });
+		for (const champ of ['DATE_DEBUT', 'DATE_FIN']) {
+			const dgmr = fauxDgmr({ enCours: [restriction(7, { [champ]: null as unknown as number })] });
+			await expect(creerClientDgmr(dgmr.fetch).chercher('en_cours', '1=1')).rejects.toMatchObject({
+				message: 'Réponse illisible de la DGMR : date absente.'
+			});
+		}
+	});
+
+	it('rend une restriction sans tracé sans géométrie', async () => {
+		const dgmr = fauxDgmr({ enCours: [restriction(7)] });
 		const sansTrace: typeof fetch = async (u, i) => {
 			const r = await dgmr.fetch(u, i);
 			const xml = (await r.text()).replace(
@@ -58,7 +72,6 @@ describe('le client de la DGMR', () => {
 			return new Response(xml, r);
 		};
 		const [lu] = await creerClientDgmr(sansTrace).chercher('en_cours', '1=1');
-		expect(lu.properties.DATE_FIN).toBeNull();
 		expect(lu.geometry).toBeNull();
 	});
 

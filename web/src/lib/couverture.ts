@@ -42,6 +42,10 @@ export type EtatCouverture =
  */
 const INTERRUPTION = 8 * 3600_000;
 
+/** L'état lu est-il trop ancien à `maintenant` : le cron n'est pas passé depuis plus de 8 h ? */
+export const surveillanceInterrompue = (etat: EtatSources | null, maintenant: Date): boolean =>
+	etat !== null && maintenant.getTime() - Date.parse(etat.genere) > INTERRUPTION;
+
 /** Les deux axes d'une paire (source, commune) ; l'état n'est donné que si la commune est couverte. */
 export interface Paire {
 	mode: Mode;
@@ -162,7 +166,7 @@ export function deduireCouverture({
 		const { communes, mode } = couverture;
 		return communes === 'canton' || communes.includes(bfs) ? mode : 'non_couvert';
 	};
-	const interrompue = etat !== null && maintenant.getTime() - Date.parse(etat.genere) > INTERRUPTION;
+	const interrompue = surveillanceInterrompue(etat, maintenant);
 	const etatCouverture = (id: string): EtatCouverture => {
 		const source = parId.get(id);
 		if (!source || !estSondee(source)) return { etat: 'non_surveillee' };

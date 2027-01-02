@@ -47,9 +47,20 @@ DCG 8401) :
 - **Une clause refusée ne passe pas pour une liste vide.** Les sondes filtrent sur les noms de champs que le site
   emploie (`ETAT`, `DATE_ENQUETE`, `NO_CAMAC`, `DATE_DEBUT`) : un champ renommé rend leur réponse vide, et la source
   passe en panne. Côté site, des dossiers en cours vides sont un échec de lecture (la source devient
-  « indisponible »), puisque le canton en compte toujours des centaines ; de même les chiffres d'une commune, et une
-  date de la DGMR écrite sous une autre forme rejette la réponse plutôt que de dater la restriction de 1970. Les
-  restrictions et les chiffres d'une commune demandent `1=1`, une clause que le serveur ne peut pas refuser.
+  « indisponible »), puisque le canton en compte toujours des centaines ; de même les chiffres d'une commune et une
+  année passée de l'historique. Le refus d'une réponse vide se fait avant le cache de la visite : « Réessayer »
+  interroge de nouveau le canton. Les restrictions et les chiffres d'une commune demandent `1=1`, une clause que le
+  serveur ne peut pas refuser.
+- **Une valeur absente n'est pas remplacée.** Un dossier sans n° CAMAC ou sans position est sauté : il aurait le n° 0,
+  ou la commune la plus proche du point (0, 0). Une réponse dont aucun dossier ne se lit est un échec. Une date
+  d'enquête absente du calendrier (31 février) est laissée vide. Une date de la DGMR absente, écrite sous une autre
+  forme ou absente du calendrier rejette la réponse : la DGMR remplit toujours les deux dates, et la restriction
+  daterait sinon de 1970 ou d'un autre jour.
+- **Toute lecture du canton compte pour l'état de la source**, fiches et années d'historique comprises. L'échec du
+  fichier des limites des communes, que le site publie lui-même, se dit à part (« limites des communes non
+  chargées ») : il n'est pas imputé au canton.
+- **Les jours se comptent à Lausanne**, quel que soit le fuseau de l'appareil : échéance d'une enquête, et limite de
+  trois ans des procédures en cours.
 
 Les noms des deux sources dans `sources.json` (« Permis CAMAC (MapServer/537) », « Restrictions de circulation DGMR
 (MapServer/596 et 595) ») ne changent pas dans ce changement : le cron retrouve l'issue `panne-source` ouverte par

@@ -130,5 +130,7 @@ describe('compte de la rubrique Permis de construire', () => {
 		expect(comptePermis({ actifs: [], histo: [], source: { erreur: 'indisponible' } }, ZONE)).toEqual({
 			etat: 'indisponible'
 		});
+		// Une fiche ou une année manquée ne retire pas les dossiers en cours déjà lus.
+		expect(comptePermis({ actifs, histo: [], source: { erreur: 'indisponible' } }, ZONE)).toEqual({ etat: 'nombre', nombre: 3 });
 	});
 });

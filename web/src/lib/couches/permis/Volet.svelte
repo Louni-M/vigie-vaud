@@ -6,6 +6,7 @@
 	 */
 	import { nombre } from '#lib/almanach/typographie.js';
 	import DossierCarte from '#lib/components/DossierCarte.svelte';
+	import { anneeDe } from '#lib/dates.js';
 	import EchecSource from '#lib/components/EchecSource.svelte';
 	import { NATURES, PROCEDURE_PERMIS, STATUTS } from '#lib/labels.js';
 	import type { Contexte } from '#lib/registre/types.js';
@@ -16,7 +17,7 @@
 
 	let { ctx }: { ctx: Contexte<Parametres> } = $props();
 
-	const ANNEE_COURANTE = new Date().getFullYear();
+	const ANNEE_COURANTE = anneeDe(new Date());
 	/** La rubrique qu'ouvre ce volet : sa phrase de compte est celle du sommaire. */
 	const rubrique = couchePermis.rubriques![0];
 	/** Dossiers listés au plus : au-delà, on invite à zoomer. */
@@ -45,6 +46,8 @@
 			.filter((d) => !fiche(d))
 			.map((d) => d.id);
 		if (!manquants.length) return;
+		// Suivi, pour que « Réessayer », qui lève l'erreur de la source, redemande les fiches manquées.
+		void permis.source.erreur;
 		const ctrl = new AbortController();
 		const t = setTimeout(
 			() =>
@@ -91,7 +94,7 @@
 	}
 
 	/** L'historique est demandé, les dossiers en cours sont là : son chargement ou son échec s'annonce à part. */
-	const suiviHisto = $derived(p.historique && !permis.source.erreur && actifs.length > 0);
+	const suiviHisto = $derived(p.historique && actifs.length > 0);
 
 	/** Un dossier de la liste s'ouvre dans l'onglet Permis de sa commune ; la carte vole vers lui. */
 	function vers(d: Dossier) {
@@ -100,7 +103,10 @@
 	const ouvert = $derived(dossierOuvert(ctx.ouvert));
 </script>
 
-<EchecSource source="camac-permis" message="Les permis n’ont pas pu être chargés" />
+<EchecSource
+	source="camac-permis"
+	message={actifs.length ? 'Une partie des permis n’a pas pu être chargée' : 'Les permis n’ont pas pu être chargés'}
+/>
 
 <div class="reglages">
 	<div class="puces" role="group" aria-label="Statuts affichés (légende de la carte)">
@@ -151,7 +157,7 @@
 	<div class="zone">
 		<div class="tete">
 			<p class="compte">
-				{#if permis.source.erreur}
+				{#if !actifs.length && permis.source.erreur}
 					Dossiers en cours non chargés.
 				{:else if !actifs.length}
 					Chargement des dossiers en cours auprès du canton…
@@ -174,7 +180,8 @@
 						<span class="erreur">Historique partiel&nbsp;: une partie n’a pas pu être chargée.</span>
 					{/if}
 				</p>
-				{#if suiviHisto && permis.histoEchec}
+				<!-- Tant que la source est en erreur, le « Réessayer » du haut recharge aussi les années manquées. -->
+				{#if suiviHisto && permis.histoEchec && !permis.source.erreur}
 					<button class="bouton secondaire petit" type="button" onclick={() => permis.chargerHisto(p.depuis)}>Réessayer</button>
 				{/if}
 			</div>

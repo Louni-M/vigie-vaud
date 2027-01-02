@@ -1,5 +1,5 @@
 import { nombre } from '#lib/almanach/typographie.js';
-import { heureDe, jourDe } from '#lib/dates.js';
+import { heureDe, jourDe, joursEntre } from '#lib/dates.js';
 import type { Commune } from '#lib/types.js';
 
 /**
@@ -244,8 +244,11 @@ export interface Ligne extends GrandeursEcrites {
 	a: number;
 	/** « 22 h », à l'heure de Lausanne. */
 	heure: string;
-	/** « demain » sur la première ligne d'un autre jour que celui de l'instant d'affichage, sinon `null`. */
-	jour: 'demain' | null;
+	/**
+	 * Sur la première ligne de chaque autre jour que celui de l'instant d'affichage, sinon `null`. « après-demain » : la
+	 * nuit du passage à l'heure d'été, 24 heures enjambent une journée de 23 heures.
+	 */
+	jour: 'demain' | 'après-demain' | null;
 }
 
 /** Ce que l'onglet montre de la prévision à un instant donné. */
@@ -298,12 +301,13 @@ export function affichage(
 	const aVenir = p.heures.filter((h) => h.a >= suivante && h.a <= (derniere?.a ?? -Infinity)).slice(0, HEURES_LISTEES);
 	if (aVenir.length === 0) return null;
 
-	let jourPrecedent = jourDe(new Date(maintenant));
+	const aujourdhui = jourDe(new Date(maintenant));
+	let jourPrecedent = aujourdhui;
 	const lignes = aVenir.map((h): Ligne => {
 		const j = jourDe(new Date(h.a));
 		const autreJour = j !== jourPrecedent;
 		jourPrecedent = j;
-		return { a: h.a, heure: heureDe(h.a), jour: autreJour ? 'demain' : null, ...ecrire(h) };
+		return { a: h.a, heure: heureDe(h.a), jour: autreJour ? (joursEntre(aujourdhui, j) > 1 ? 'après-demain' : 'demain') : null, ...ecrire(h) };
 	});
 
 	const perimee = maintenant - luA >= PEREMPTION_MS;

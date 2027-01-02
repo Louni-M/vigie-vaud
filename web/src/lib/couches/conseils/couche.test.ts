@@ -53,7 +53,8 @@ describe('fil d’Ariane de l’élément ouvert', () => {
 	it.each([
 		['5586/POS25-115', 'POS25/115'],
 		['vd/26_INT_140', '26_INT_140'],
-		['5586/2026-10-06', 'Séance du 6 octobre 2026']
+		['5586/2026-10-06', 'Séance du 6 octobre 2026'],
+		['vd/2027-13-01', 'vd/2027-13-01']
 	])('%s', (cle, attendu) => {
 		expect(coucheConseils.libelle?.(cle)).toBe(attendu);
 	});
@@ -68,7 +69,10 @@ describe('élément introuvable', () => {
 			'Aucune séance le 7 octobre 2026 au Conseil communal de Lausanne dans les données d’OpenParlData.'
 		],
 		['9999/POS25-115', 'Aucun objet n° 9999/POS25-115 dans les données d’OpenParlData.'],
-		['n’importe quoi', 'Aucun objet n° n’importe quoi dans les données d’OpenParlData.']
+		['n’importe quoi', 'Aucun objet n° n’importe quoi dans les données d’OpenParlData.'],
+		// Un jour qui n'existe pas n'est la clé d'aucune Séance, et ne s'écrit pas.
+		['vd/2027-13-01', 'Aucun objet n° vd/2027-13-01 dans les données d’OpenParlData.'],
+		['5586/2027-02-31', 'Aucun objet n° 5586/2027-02-31 dans les données d’OpenParlData.']
 	])('%s', (cle, attendu) => {
 		expect(coucheConseils.introuvable?.(cle)).toBe(attendu);
 	});
@@ -115,6 +119,10 @@ describe('recherche d’un Objet par son numéro', () => {
 		['comc24014', '5586/COMC24-014', 'Objet COMC24/014 · Lausanne']
 	])('« %s » : %s', (texte, element, libelle) => {
 		expect(cherche(texte)).toEqual([{ couche: 'conseils', element, libelle }]);
+	});
+
+	it('ne propose pas une demande de grâce, qui n’est pas un Objet', () => {
+		expect(cherche('26 GRA 1')).toEqual([]);
 	});
 
 	it('garde tel quel un ancien numéro du Grand Conseil, dont les zéros de tête varient', () => {

@@ -123,6 +123,12 @@ describe('lecture des départs', () => {
 		expect(lireDeparts(orbe)).toEqual([]);
 	});
 
+	it('saute une ligne nulle ou sans arrêt, et garde les autres', () => {
+		const lus = lireDeparts({ stationboard: [null, 'x', { stop: null }, brut('17:30', 0, { to: 'Genève' })] });
+		expect(lus.map((d) => d.destination)).toEqual(['Genève']);
+		expect(() => lireDeparts({ stationboard: [null] })).toThrow(ReponseIllisible);
+	});
+
 	it('refuse une réponse sans liste `stationboard`', () => {
 		expect(() => lireDeparts({ errors: [{ message: 'x' }] })).toThrow(ReponseIllisible);
 		expect(() => lireDeparts(null)).toThrow(ReponseIllisible);
@@ -202,6 +208,12 @@ describe('libellé du retard', () => {
 	it('dit « à l’heure » pour un retard de 0 et « +3 min » pour 3', () => {
 		expect(libelleRetard(0)).toBe('à l’heure');
 		expect(libelleRetard(3)).toBe('+3 min');
+	});
+
+	it('dit l’avance d’un train annoncé plus tôt, en accord avec son heure attendue', () => {
+		const [d] = lireDeparts({ stationboard: [brut('10:00', -2)] });
+		expect(d.attendu - d.prevu).toBe(-2 * 60_000);
+		expect(libelleRetard(d.retard)).toBe('−2\u00a0min');
 	});
 });
 

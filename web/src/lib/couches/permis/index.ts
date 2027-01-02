@@ -1,3 +1,4 @@
+import { anneeDe } from '#lib/dates.js';
 import type { Codec, Contexte, Couche, Ouvert } from '#lib/registre/types.js';
 import type { Parametres } from './donnees.svelte.js';
 import { NATURES, STATUTS_EN_COURS, STATUTS_ORDRE } from '#lib/labels.js';
@@ -12,7 +13,7 @@ export const couchePermis: Couche<Parametres> = {
 	nom: 'Permis',
 	sources: ['camac-permis'],
 	permanente: false,
-	codec: creerCodec(new Date().getFullYear()),
+	codec: creerCodec(anneeDe(new Date())),
 	cleElement: 'd',
 	// Les n° CAMAC ont 5 ou 6 chiffres ; 4 chiffres sont plutôt un numéro postal.
 	chercher(texte) {

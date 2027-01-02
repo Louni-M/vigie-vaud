@@ -107,8 +107,8 @@ l'est. Un bus au départ de la même gare n'en est pas un.
 _À éviter_ : horaire (pour un départ isolé), course, connexion
 
 **Retard** :
-Les minutes entre l'heure prévue d'un départ et celle qu'annonce l'exploitant : « +3 min », « à l'heure » (0), ou
-« sans temps réel » quand l'exploitant n'en publie pas pour ce train, ce qui n'est jamais « à l'heure ». Un retard
+Les minutes entre l'heure prévue d'un départ et celle qu'annonce l'exploitant : « +3 min », « −2 min » (en avance),
+« à l'heure » (0), ou « sans temps réel » quand l'exploitant n'en publie pas pour ce train, ce qui n'est jamais « à l'heure ». Un retard
 n'est présenté comme actuel que lu il y a moins de 90 s ; au-delà, ou après un échec, le tableau dit depuis quand il
 n'est plus actualisé.
 _À éviter_ : ponctualité
@@ -250,8 +250,8 @@ apparaît dans la fiche du Grand Conseil.
 _À éviter_ : géolocalisation, affectation
 
 **Masquage** :
-Le remplacement, dans un élément publié, du nom d'un particulier par « [particulier] » et de ses coordonnées par
-« [coordonnées] ». Les élu·e·s connu·e·s, les entreprises et les collectivités n'en font pas l'objet ; en cas de
+Le remplacement, dans un élément publié, du nom d'un particulier par « [particulier] » et, pour les conseils
+seulement, de ses coordonnées par « [coordonnées] ». Les élu·e·s connu·e·s, les entreprises et les collectivités n'en font pas l'objet ; en cas de
 doute, on masque.
 _À éviter_ : anonymisation, caviardage
 

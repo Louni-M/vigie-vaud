@@ -262,12 +262,18 @@ export type Attributs = Record<string, string | number | null>;
 /** Un dossier CAMAC, ses champs sous leurs noms (`NO_CAMAC`, `ETAT`…), sa position en WGS84. */
 export interface Entite {
 	attributes: Attributs;
-	geometry?: { x: number; y: number };
+	geometry: { x: number; y: number };
 }
 export interface Requete {
 	where: string;
 	/** Emprise [ouest, sud, est, nord] en WGS84 : seuls les dossiers qui y sont, bords compris. */
 	enveloppe?: Emprise;
+	/**
+	 * Le message de l'échec quand la réponse est vide, pour une requête qui a toujours des dossiers : le WMS rend une
+	 * réponse vide, sans erreur, quand il refuse la clause. Vérifié ici, avant le cache, pour que la réponse rejetée n'y
+	 * reste pas et qu'un nouvel essai interroge vraiment le canton. Absent : une réponse vide est juste.
+	 */
+	siVide?: string;
 }
 
 /** Les champs d'une entité sous leurs noms, d'après `alias` ; un alias absent rejette par `ErreurApi`. */
@@ -284,18 +290,26 @@ export function renommer<N extends string>(
 	return r;
 }
 
-function versEntite(e: EntiteWms): Entite {
+/**
+ * Un dossier, ou `null` s'il n'a pas de n° CAMAC ou pas de position : sans l'un, rien ne l'identifie ; sans l'autre,
+ * rien ne dit sa commune.
+ */
+function versEntite(e: EntiteWms): Entite | null {
 	const a: Attributs = renommer(e, ALIAS_PERMIS, CANTON_NOM);
 	a.OBJECTID = Number(a.OBJECTID);
 	a.NO_CAMAC = Number(a.NO_CAMAC);
 	const g = e.geometrie && 'point' in e.geometrie ? e.geometrie.point : null;
-	return g ? { attributes: a, geometry: { x: g[0], y: g[1] } } : { attributes: a };
+	return g && Number.isInteger(a.NO_CAMAC) && a.NO_CAMAC > 0 ? { attributes: a, geometry: { x: g[0], y: g[1] } } : null;
 }
 
-const dans = ([w, s, e, n]: Emprise, { geometry: g }: Entite) => !!g && g.x >= w && g.x <= e && g.y >= s && g.y <= n;
+const dans = ([w, s, e, n]: Emprise, { geometry: g }: Entite) => g.x >= w && g.x <= e && g.y >= s && g.y <= n;
 
 export interface ClientCanton {
-	/** Tous les dossiers d'une requête, sans troncature (voir `chercherSansTroncature`). */
+	/**
+	 * Tous les dossiers d'une requête, sans troncature (voir `chercherSansTroncature`). Un dossier sans n° ou sans
+	 * position est sauté ; une réponse dont aucun dossier ne se lit, ou vide quand elle ne devrait pas l'être
+	 * (`siVide`), rejette par `ErreurApi`.
+	 */
 	chercher(q: Requete): Promise<Entite[]>;
 }
 
@@ -317,8 +331,12 @@ export function creerClientCanton(f: Fetch): ClientCanton {
 				(where) => tour(() => appelWms(f, CANTON_NOM, adresseWms(COUCHE_PERMIS, where, q.enveloppe))),
 				q.where
 			);
-			const entites = es.map(versEntite);
-			return q.enveloppe ? entites.filter((e) => dans(q.enveloppe!, e)) : entites;
+			const lues = es.flatMap((e) => versEntite(e) ?? []);
+			if (es.length && !lues.length)
+				throw new ErreurApi(`Réponse illisible ${CANTON_NOM.complement} : aucun dossier n’a de n° et de position.`);
+			const entites = q.enveloppe ? lues.filter((e) => dans(q.enveloppe!, e)) : lues;
+			if (!entites.length && q.siVide) throw new ErreurApi(q.siVide);
+			return entites;
 		});
 	}
 
