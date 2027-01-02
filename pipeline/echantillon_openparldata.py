@@ -5,7 +5,7 @@ document, une interpellation avec étapes et un postulat du Grand Conseil, un po
 Grand Conseil, une du Conseil d'État (que l'import doit écarter), une de Lausanne et une d'Yverdon. Les requêtes
 sont celles de l'import (mêmes champs, mêmes relations développées), filtrées par `id` ; la réponse est gardée
 entière, enveloppe de pagination comprise, sauf deux coupes : seuls les points d'ordre du jour listés ci-dessous
-restent (les autres peuvent nommer un particulier), et le texte des documents, s'il est demandé, est tronqué.
+restent (les autres peuvent nommer un particulier), leur nombre annoncé ramené à celui des points gardés, et le texte des documents, s'il est demandé, est tronqué.
 
 À relancer quand la sonde signale des champs absents ou qu'OpenParlData annonce un changement ; le diff montre ce
 qui a changé. Après un changement des identifiants ou des points gardés, relire l'échantillon : aucun particulier
@@ -65,6 +65,7 @@ def _couper(enregistrement: dict, ids: list[int] | dict[int, list[str]]) -> None
         gardes = ids[enregistrement["id"]]
         agendas = enregistrement["agendas"]
         agendas["data"] = [p for p in agendas["data"] if p.get("item_number_display") in gardes]
+        agendas["meta"]["total_records"] = len(agendas["data"])
     for document in (enregistrement.get("docs") or {}).get("data") or []:
         if isinstance(document.get("text"), str):
             document["text"] = document["text"][:LONGUEUR_TEXTE]
