@@ -109,6 +109,8 @@ test.describe('sur bureau', { tag: '@bureau' }, () => {
 		await expect(page).toHaveURL(/volet=routes/);
 		await expect(page.getByRole('region', { name: 'Routes' })).toContainText('La liste n’a pas pu être chargée');
 		await expect(sommaire(page)).toHaveCount(0);
+		// Le code de la carte peut encore se charger : sa réponse, jetée avec la page, ferait échouer un scénario réussi.
+		await page.unrouteAll({ behavior: 'ignoreErrors' });
 	});
 
 	test.describe('pendant que la liste d’une rubrique se charge', () => {
