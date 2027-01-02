@@ -27,6 +27,13 @@ describe('couche Permis', () => {
 		});
 	});
 
+	it('propose un dossier par son n°, écrit avec ou sans espaces (audit B13)', () => {
+		const attendu = couchePermis.chercher?.('260101', []);
+		expect(attendu).toHaveLength(1);
+		for (const saisie of ['260 101', ' 260\u00a0101 ', '260\u202f101']) expect(couchePermis.chercher?.(saisie, [])).toEqual(attendu);
+		expect(couchePermis.chercher?.('26 01', [])).toEqual([]);
+	});
+
 	it('ne localise pas un n° inconnu du canton', async () => {
 		vi.stubGlobal('fetch', fauxCanton([]).fetch);
 

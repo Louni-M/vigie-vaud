@@ -36,6 +36,9 @@ export const NATURES: Record<string, string> = {
 
 export const natureLabel = (n: string) => NATURES[n] ?? n;
 
+/** Une saisie sans ses espaces, insécables compris : « 260 101 » est le même n° que « 260101 ». */
+export const sansEspaces = (s: string) => s.replace(/\s/g, '');
+
 /** Normalise un nom pour la recherche : sans accents, minuscules, ponctuation ramenée à des espaces. */
 export const normaliser = (s: string) =>
 	s

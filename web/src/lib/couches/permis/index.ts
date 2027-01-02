@@ -1,7 +1,7 @@
 import { anneeDe } from '#lib/dates.js';
 import type { Codec, Contexte, Couche, Ouvert } from '#lib/registre/types.js';
 import type { Parametres } from './donnees.svelte.js';
-import { NATURES, STATUTS_EN_COURS, STATUTS_ORDRE } from '#lib/labels.js';
+import { NATURES, sansEspaces, STATUTS_EN_COURS, STATUTS_ORDRE } from '#lib/labels.js';
 import type { Statut } from '#lib/types.js';
 
 /**
@@ -13,11 +13,11 @@ export const couchePermis: Couche<Parametres> = {
 	nom: 'Permis',
 	sources: ['camac-permis'],
 	permanente: false,
-	codec: creerCodec(anneeDe(new Date())),
+	codec: creerCodec(() => anneeDe(new Date())),
 	cleElement: 'd',
 	// Les n° CAMAC ont 5 ou 6 chiffres ; 4 chiffres sont plutôt un numéro postal.
 	chercher(texte) {
-		const n = texte.trim();
+		const n = sansEspaces(texte);
 		return /^\d{5,6}$/.test(n) ? [{ couche: 'permis', element: n, libelle: `Dossier CAMAC n° ${n}` }] : [];
 	},
 	// Le module de données n'est importé qu'à la première ouverture d'un dossier : la description reste légère.
@@ -75,10 +75,11 @@ const entier = (s: string | null) => (s && /^\d+$/.test(s) ? Number(s) : null);
 /**
  * Codec des réglages Permis : `statuts`, `nature`, `historique`, `depuis` et `tri`, chacun écrit seulement
  * s'il diffère de sa valeur par défaut. Les statuts par défaut dépendent de l'historique.
- * `anneeCourante` borne le curseur et fixe l'année par défaut de l'historique (deux ans plus tôt).
+ * `anneeCourante` borne le curseur et fixe l'année par défaut de l'historique (deux ans plus tôt) ; elle est demandée à
+ * chaque lecture et à chaque écriture, une visite pouvant passer le 1er janvier.
  */
-export function creerCodec(anneeCourante: number): Codec<Parametres> {
-	const depuisParDefaut = anneeCourante - 2;
+export function creerCodec(anneeCourante: () => number): Codec<Parametres> {
+	const depuisParDefaut = () => anneeCourante() - 2;
 	const memes = (a: Statut[], b: Statut[]) => a.length === b.length && a.every((s) => b.includes(s));
 	return {
 		cles: ['statuts', 'nature', 'historique', 'depuis', 'tri'],
@@ -87,19 +88,19 @@ export function creerCodec(anneeCourante: number): Codec<Parametres> {
 			const proposes = statutsProposes(historique);
 			const choisis = params.get('statuts')?.split(',');
 			const nature = params.get('nature') ?? '';
-			const depuis = entier(params.get('depuis')) ?? depuisParDefaut;
+			const depuis = entier(params.get('depuis')) ?? depuisParDefaut();
 			return {
 				statuts: choisis ? proposes.filter((s) => choisis.includes(s)) : [...proposes],
 				nature: nature in NATURES ? nature : '',
 				historique,
-				depuis: Math.min(Math.max(depuis, ANNEE_MIN), anneeCourante),
+				depuis: Math.min(Math.max(depuis, ANNEE_MIN), anneeCourante()),
 				tri: params.get('tri') === 'fin' ? 'fin' : 'recent'
 			};
 		},
 		ecrire(p) {
 			const paires: [string, string][] = [];
 			if (p.historique) paires.push(['historique', '1']);
-			if (p.depuis !== depuisParDefaut) paires.push(['depuis', String(p.depuis)]);
+			if (p.depuis !== depuisParDefaut()) paires.push(['depuis', String(p.depuis)]);
 			if (!memes(p.statuts, statutsProposes(p.historique)))
 				paires.push(['statuts', STATUTS_ORDRE.filter((s) => p.statuts.includes(s)).join(',')]);
 			if (p.nature) paires.push(['nature', p.nature]);

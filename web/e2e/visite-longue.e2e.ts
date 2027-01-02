@@ -171,3 +171,25 @@ test('le filtre de Couverture suit l’adresse quand on reste sur la page', { ta
 	await expect(page.getByRole('searchbox')).toHaveValue('Pully');
 	await expect(lignes).toHaveCount(1);
 });
+
+test('un point de l’historique dont le canton ne rend pas la fiche le dit, sans attente sans fin', { tag: '@bureau' }, async ({ page }) => {
+	const delivre = { ETAT: 'Permis délivré', DATE_ENQUETE: `Du 01.02.${new Date().getFullYear()} au 02.03.2099` };
+	const canton = fauxCanton([entite(260101, {}, [6.658, 46.508]), entite(260102, delivre, [6.659, 46.509])]);
+	let fiches = 0;
+	await page.route('**/WMSServer?**', async (r) => {
+		const url = new URL(r.request().url());
+		if (url.searchParams.get('LAYERS') !== COUCHE_PERMIS) return r.fallback();
+		const where = url.searchParams.get('layerDefs') ?? '';
+		if (where.includes('NO_CAMAC IN')) fiches++;
+		const vide = where.includes('NO_CAMAC IN') ? fauxCanton([]) : canton;
+		const reponse = await vide.fetch(url);
+		await r.fulfill({ body: await reponse.text(), headers: { 'Access-Control-Allow-Origin': '*' } });
+	});
+	await arriver(page, '/?volet=permis&historique=1');
+	const ligne = page.locator('#volet-permis li[data-id="260102"]');
+	await expect(ligne).toContainText('le service du canton n’en rend plus la fiche');
+	await expect(ligne.locator('[aria-busy]')).toHaveCount(0);
+	const demandees = fiches;
+	await page.waitForTimeout(1_000);
+	expect(fiches).toBe(demandees);
+});

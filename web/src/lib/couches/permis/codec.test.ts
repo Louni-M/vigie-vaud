@@ -3,7 +3,7 @@ import { creerCodec } from './index.js';
 import type { Parametres } from './donnees.svelte.js';
 
 /** Codec d'une visite en 2026 : l'historique part par défaut de 2024. */
-const codec = creerCodec(2026);
+const codec = creerCodec(() => 2026);
 
 const DEFAUTS: Parametres = {
 	statuts: ['enquete', 'procedure'],
@@ -17,6 +17,16 @@ const requete = (p: Parametres) => new URLSearchParams(codec.ecrire(p)).toString
 const lire = (q: string) => codec.lire(new URLSearchParams(q));
 
 describe('codec Permis', () => {
+	it('suit l’année quand la visite passe le 1er janvier, sans changer l’année choisie (audit B17)', () => {
+		let annee = 2026;
+		const c = creerCodec(() => annee);
+		const avant = c.lire(new URLSearchParams());
+		annee = 2027;
+		expect(c.lire(new URLSearchParams()).depuis).toBe(2025);
+		expect(c.lire(new URLSearchParams('depuis=2027')).depuis).toBe(2027);
+		expect(new URLSearchParams(c.ecrire(avant)).get('depuis')).toBe('2024');
+	});
+
 	it('n’écrit rien pour les valeurs par défaut', () => {
 		expect(codec.ecrire(DEFAUTS)).toEqual([]);
 		expect(lire('')).toEqual(DEFAUTS);

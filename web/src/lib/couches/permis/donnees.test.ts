@@ -164,6 +164,28 @@ describe('chiffres d’une commune', () => {
 		}
 	});
 
+	it('échoue aussi quand la réponse n’a que des dossiers voisins, et interroge de nouveau le canton (audit B02)', async () => {
+		vi.useFakeTimers();
+		try {
+			const entites = [entite(8, {}, [6.705, 46.5])];
+			const voisin = fauxCanton(entites);
+			const donnees = creerDonneesPermis({ fetch: voisin.fetch, maintenant });
+			const rejet = expect(donnees.chiffres(PULLY)).rejects.toThrow(
+				'Le service du canton n’a rendu aucun dossier pour cette commune.'
+			);
+			await vi.advanceTimersByTimeAsync(6_000);
+			await rejet;
+			expect(donnees.source.erreur).toBe('indisponible');
+			expect(voisin.requetes).toEqual(['1=1', '1=1']);
+
+			entites.push(entite(1));
+			expect((await donnees.chiffres(PULLY)).statuts.enquete).toBe(1);
+			expect(donnees.source.erreur).toBeNull();
+		} finally {
+			vi.useRealTimers();
+		}
+	});
+
 	it('compte les dossiers rattachés à la commune, par statut et par année', async () => {
 		const donnees = creerDonneesPermis({ fetch: canton().fetch, maintenant });
 
@@ -458,6 +480,27 @@ describe('état de la source CAMAC', () => {
 			donnees.source.recharger();
 			await vi.advanceTimersByTimeAsync(10);
 			expect(donnees.actifs.map((d) => d.id)).toEqual([1]);
+			expect(donnees.source.erreur).toBeNull();
+		});
+
+		it('garde l’erreur des limites quand le canton seul répond (audit B08)', async () => {
+			vi.resetModules();
+			const { creerDonneesPermis } = await import('./donnees.svelte.js');
+			const canton = fauxCanton([entite(1)]);
+			let limites = false;
+			const fetch: typeof globalThis.fetch = (u, i) =>
+				String(u).includes('communes-limites') && !limites ? Promise.resolve(new Response('', { status: 404 })) : canton.fetch(u, i);
+			const donnees = creerDonneesPermis({ fetch, maintenant });
+			await expect(donnees.fiche(1)).rejects.toThrow();
+			expect(donnees.source.erreur).toBe('limites');
+
+			// Les points de l'historique se lisent sans les limites.
+			await donnees.chargerHisto(2026);
+			expect(donnees.histo.map((p) => p.id)).toEqual([1]);
+			expect(donnees.source.erreur).toBe('limites');
+
+			limites = true;
+			expect((await donnees.fiche(1))?.id).toBe(1);
 			expect(donnees.source.erreur).toBeNull();
 		});
 

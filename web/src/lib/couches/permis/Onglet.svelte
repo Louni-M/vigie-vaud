@@ -22,8 +22,11 @@
 	// Le registre ne monte l'onglet que pour une commune ouverte, et le remonte pour une autre.
 	const commune = untrack(() => ctx.commune) as Commune;
 
-	let actifs = $state<Dossier[] | null>(null);
-	let chiffres = $state<ChiffresCommune | null>(null);
+	/** Les dossiers en cours de la commune, au jour qu'il est ; `null` tant qu'ils ne sont pas lus. */
+	const actifs = $derived(permis.actifsLus ? permis.actifs.filter((d) => d.slug === commune.slug) : null);
+	let chiffres = $state.raw<ChiffresCommune | null>(null);
+	/** Son historique, au même jour : une procédure qui sort des dossiers en cours y entre. */
+	const historique = $derived(chiffres?.historique ?? null);
 	let recents = $state<Dossier[] | null>(null);
 	/** Les fiches de l'historique récent n'ont pas pu être chargées (la source, elle, a répondu). */
 	let echecRecents = $state(false);
@@ -34,24 +37,34 @@
 	/** Une lecture de la source a échoué : plus rien n'est en attente, « Réessayer » la relance. */
 	const enEchec = $derived(permis.source.erreur !== null);
 
+	/** Nombre de chargements demandés : chacun redemande aussi les fiches de l'historique. */
+	let demandes = $state(0);
+
 	/** Un échec des dossiers en cours ou des chiffres est porté par l'état de la source (message et « Réessayer »). */
 	function charger() {
-		echecRecents = false;
-		permis.chargerActifs().then(
-			(ds) => (actifs = ds.filter((d) => d.slug === commune.slug)),
-			() => {}
-		);
+		demandes++;
+		permis.chargerActifs().catch(() => {});
 		permis.chiffres(commune).then(
-			(r) => {
-				chiffres = r;
-				permis.fiches(r.historique.slice(0, RECENTS).map((d) => d.id)).then(
-					(ds) => (recents = ds),
-					() => (echecRecents = true)
-				);
-			},
+			(r) => (chiffres = r),
 			() => {}
 		);
 	}
+	// Les fiches de l'historique, à chaque chargement demandé et quand le changement de jour le modifie.
+	$effect(() => {
+		void demandes;
+		if (!historique) return;
+		echecRecents = false;
+		const ids = historique.slice(0, RECENTS).map((d) => d.id);
+		let actuel = true;
+		untrack(() => {
+			permis.fiches(ids).then(
+				(ds) => actuel && (recents = ds),
+				() => actuel && (echecRecents = true)
+			);
+			if (tout) void chargerTout();
+		});
+		return () => (actuel = false);
+	});
 	// Au montage, même si la source est en erreur (une fiche ou une année manquée ailleurs ne dit rien de cette commune),
 	// et de nouveau quand l'erreur est levée (« Réessayer », ici ou dans le volet).
 	let monte = false;
@@ -69,7 +82,7 @@
 		chargement = true;
 		echecTout = false;
 		try {
-			tout = await permis.fiches(chiffres?.historique.map((d) => d.id) ?? []);
+			tout = await permis.fiches(historique?.map((d) => d.id) ?? []);
 		} catch {
 			echecTout = true;
 		} finally {
@@ -80,7 +93,7 @@
 	const annees = $derived(Object.entries(chiffres?.parAnnee ?? {}).sort().slice(-12));
 	const maxAnnee = $derived(Math.max(1, ...annees.map(([, n]) => n)));
 	const resumeAnnees = $derived(annees.map(([a, n]) => `${a} : ${nombre.format(n)}`).join(', '));
-	const totalHisto = $derived(chiffres?.historique.length ?? 0);
+	const totalHisto = $derived(historique?.length ?? 0);
 
 	/** Un dossier choisi s'ouvre par le registre, ici même sous le fil ; la carte vole vers lui. */
 	function ouvrir(d: Dossier) {
