@@ -3,12 +3,14 @@
 import json
 from datetime import date
 
+import httpx
 import pytest
 from pyproj import Transformer
 from shapely.geometry import Point, box
 
+import communes
 import reference
-from communes import HistoriqueSansVaud, HotelsHorsTerre
+from communes import AnciensPerdus, HistoriqueSansVaud, HotelsHorsTerre
 from faux_services import Commune, Etat, Monde, Mutation, carre, hotel, preparer
 
 VERS_LV95 = Transformer.from_crs(4326, 2056, always_xy=True)
@@ -197,3 +199,48 @@ def test_un_repertoire_historise_sans_ancien_nom_vaudois_n_efface_pas_les_ancien
         preparer(monde, tmp_path, hotels)
 
     assert {f.name: f.read_bytes() for f in (tmp_path / "static").iterdir()} == avant
+
+
+def _lancer(monde, dossier, **options):
+    with httpx.Client(transport=monde.transport()) as client:
+        communes.preparer(
+            client,
+            dossier / "hotels-de-ville.csv",
+            dossier / "static",
+            dossier / "millesimes.json",
+            cache=dossier / "cache",
+            jusqu_au=date(2026, 10, 15),
+            **options,
+        )
+
+
+def test_un_repertoire_historise_partiel_ne_retire_pas_d_ancien_nom_sans_accord(tmp_path):
+    monde = _historique_vaudois()
+    preparer(monde, tmp_path, [hotel(5613, "Bourg-en-Lavaux", 2547000, 1149000)])
+    index = tmp_path / "static" / "communes.json"
+    avant = index.read_bytes()
+    complet = monde.mutations
+    monde.mutations = [m for m in complet if m.terminal.nom == "Yverdon-les-Bains"]
+
+    with pytest.raises(AnciensPerdus, match="Cully, Epesses.*--accepter-pertes"):
+        _lancer(monde, tmp_path)
+    assert index.read_bytes() == avant
+
+    _lancer(monde, tmp_path, accepter_pertes=True)
+    anciens = [a["nom"] for c in json.loads(index.read_text(encoding="utf-8")) for a in c["anciens"]]
+    assert anciens == ["Gressy", "Yverdon"]
+
+
+def test_une_fusion_qui_deplace_les_anciens_noms_ne_les_perd_pas(tmp_path):
+    monde = _historique_vaudois()
+    preparer(monde, tmp_path, [hotel(5613, "Bourg-en-Lavaux", 2547000, 1149000)])
+    # Hautemorges fusionne dans une commune qui reprend le nom d'une ancienne, Pampigny : tout se retrouve.
+    monde.communes[2] = Commune(5999, "Pampigny", monde.communes[2].limites)
+    monde.mutations.append(Mutation("01.01.2026", [Etat(34, 5656, "Hautemorges")], Etat(35, 5999, "Pampigny")))
+    (tmp_path / "cache").rename(tmp_path / "ancien-cache")
+
+    _lancer(monde, tmp_path)
+
+    lues = json.loads((tmp_path / "static" / "communes.json").read_text(encoding="utf-8"))
+    (pampigny,) = [c for c in lues if c["nom"] == "Pampigny"]
+    assert "Hautemorges" in [a["nom"] for a in pampigny["anciens"]]

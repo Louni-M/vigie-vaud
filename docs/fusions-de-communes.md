@@ -80,7 +80,10 @@ nom : rien ne dit encore s'ils gardent leur numéro.
 (cd pipeline && uv run --group geo python communes.py)
 ```
 
-La préparation s'arrête sans rien écrire si la réponse de l'OFS, vide ou partielle, ne donne aucun ancien nom vaudois.
+La préparation s'arrête sans rien écrire si la réponse de l'OFS, vide ou partielle, ne donne aucun ancien nom vaudois, ou
+si une ancienne commune ou un ancien nom du `communes.json` en place y manque : elle les nomme. Un historique ne fait que
+s'allonger, et une fusion déplace les anciens noms sans les perdre : relancer plus tard. Si l'OFS a vraiment corrigé son
+répertoire, vérifier chaque nom cité, puis relancer avec `--accepter-pertes`.
 
 Attendus : 294 communes écrites ; un avertissement « n'est plus une commune, ligne ignorée » pour chaque commune
 disparue de `hotels-de-ville.csv`, et « absente de hotels-de-ville.csv, hôtel de ville en repli » pour chaque
