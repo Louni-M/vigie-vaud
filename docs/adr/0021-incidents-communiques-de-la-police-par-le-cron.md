@@ -87,7 +87,8 @@ Incidents ; la rubrique liste à part ceux qui ne nomment aucune commune.
   communiqué du flux et absent du flux (élément illisible compris) a été retiré par la police : il sort du fichier
   au passage suivant. Un communiqué daté de plus d'un jour dans le futur n'est pas lu. Le site applique aussi la
   fenêtre à l'heure du visiteur, au cas où le cron s'arrêterait.
-- **Le fichier n'est réécrit que si la liste change.** Un flux injoignable, illisible, plus lourd que 2 Mo (la
+- **Le fichier n'est réécrit que si la liste ou ses deux nombres changent** (communiqués lus, et non repris, que le
+  volet affiche) : `genere` peut donc avancer à liste constante. Un flux injoignable, illisible, plus lourd que 2 Mo (la
   lecture s'arrête en cours) ou sans aucun communiqué lisible, ou un `incidents.json` existant mais illisible (tronqué,
   autre version : l'écraser perdrait ce qui est sorti du flux), ne le touche pas et compte un échec de la source `polcant-incidents` dans `etat-sources.json`. Deux échecs
   de suite la passent en panne et ouvrent son issue `panne-source`, comme une source sondée. Le badge de fraîcheur

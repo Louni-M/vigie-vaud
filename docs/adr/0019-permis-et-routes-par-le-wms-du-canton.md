@@ -41,8 +41,9 @@ DCG 8401) :
   reste à 2000. La sonde CAMAC du cron demande 2000 dossiers (`au_moins`) : si le serveur en rend moins, le plafond
   a baissé et la source passe en panne.
 - **Les couches du WMS** : `vd.demande_permis_construire` (Permis), `vd.circulation_restriction_actuelle` et
-  `vd.circulation_restriction_future` (Routes, en cours et à venir). Les sondes de `sources.json` y lisent une entité
-  en GeoJSON (`application/geo+json`, champs sous leurs alias dans `properties`), que le cron sait déjà lire.
+  `vd.circulation_restriction_future` (Routes, en cours et à venir). Les sondes de `sources.json` lisent les deux
+  premières en GeoJSON (`application/geo+json`, champs sous leurs alias dans `properties`), que le cron sait déjà lire :
+  2000 dossiers pour la CAMAC (ci-dessus), une seule restriction pour la DGMR.
 - **Une clause refusée ne passe pas pour une liste vide.** Les sondes filtrent sur les noms de champs que le site
   emploie (`ETAT`, `DATE_ENQUETE`, `NO_CAMAC`, `DATE_DEBUT`) : un champ renommé rend leur réponse vide, et la source
   passe en panne. Côté site, des dossiers en cours vides sont un échec de lecture (la source devient

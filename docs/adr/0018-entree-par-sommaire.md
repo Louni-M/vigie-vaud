@@ -7,7 +7,8 @@ l'arrivée, et des mots comme « Fil », « Couches », « Couverture » ou « S
 connaît pas le projet.
 
 À l'arrivée, le panneau posé sur la carte montre donc un **sommaire** : une ligne par **rubrique**, avec son nom, une
-phrase et son nombre d'éléments dans la zone affichée (le Grand Conseil, sans position, compte pour tout le canton).
+phrase et son nombre d'éléments dans la zone affichée (le Grand Conseil, sans position, compte pour tout le canton ;
+les Incidents aussi, depuis l'ADR 0021, puisqu'une partie ne nomme aucune commune).
 Une rubrique est un sujet tel que le visiteur le nomme ; ce n'est pas une couche : chaque couche déclare les siennes,
 avec leur rang au sommaire, et la couche Conseils en déclare deux, Conseils communaux et Grand Conseil. Le registre
 les range et les compte sans en nommer aucune, comme il ne nomme aucune couche (ADR-0012). Un clic sur une ligne
@@ -58,7 +59,7 @@ La règle devient : **le dernier sujet choisi l'emporte, et l'écran n'en montre
 La formule de la couche dessinée ne change pas (l'onglet de la fiche commune, sinon la rubrique) : ce sont le panneau
 et l'onglet qui s'accordent. Les fonctions pures sont dans `web/src/lib/registre/sujet.ts` ; l'interrupteur
 `SUJET_UNIQUE` remet le panneau immobile quand on change d'onglet, et le vérificateur `web/verify/sujet.mjs` parcourt
-toutes les suites de choix d'un petit registre (propriétés `sujet-*` de `verify/ledger.tsv`).
+toutes les suites de choix d'un petit registre (propriétés écrites dans `web/verify/modele-sujet.mjs`).
 
 Options écartées : fermer la fiche commune à chaque rubrique choisie (le visiteur perd sa commune) ; laisser la carte
 suivre la rubrique sans toucher à l'onglet (la fiche et la carte montreraient deux sujets) ; garder la règle et

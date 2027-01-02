@@ -1,8 +1,9 @@
 # Scraping : métadonnées et lien seulement, robot poli
 
 On ne stocke que des métadonnées et un lien : titre, date, type, auteur·e élu·e, commune, URL source. Jamais de
-texte intégral, qu'il s'agisse de procès-verbaux ou d'articles. Les PDF sont lus pour en extraire les métadonnées,
-jamais republiés.
+texte intégral, qu'il s'agisse de procès-verbaux ou d'articles. Les PDF peuvent être lus pour en extraire les
+métadonnées, jamais republiés ; aucun lecteur ne le fait à ce jour (les sites communaux sont lus par leurs pages et les
+noms de leurs pièces), c'est un travail de la phase 2 (`docs/feuille-de-route.md`).
 
 ## Conséquences
 
@@ -30,9 +31,10 @@ contact. Pour les sites communaux, à partir de J3 Conseils communaux :
 - **Plafond.** Le passage ordinaire envoie au plus 60 requêtes par commune. Au-delà, l'import de la commune est en
   échec et noté dans le journal. Une requête en échec n'est pas refaite pendant le passage, mais au passage
   suivant. Le rattrapage n'a pas de plafond, mais il suit le même débit.
-- **`robots.txt`.** Il est lu une fois par jour et par hôte, avant la sonde. S'il répond par une erreur 4xx, tout
-  est permis. S'il répond par une erreur 5xx ou si l'hôte est injoignable, tout est interdit (RFC 9309).
-  `robots.txt` règle ce que le robot lit, pas ce vers quoi le site renvoie :
+- **`robots.txt`.** Il est lu une fois par jour et par hôte, avant la sonde. S'il répond par une erreur 4xx, tout est
+  permis, sauf une 429, qui bloque le réseau comme sur toute autre page (« Blocage », ci-dessus). S'il répond par une
+  erreur 5xx ou si l'hôte est injoignable, tout est interdit (RFC 9309). `robots.txt` règle ce que le robot lit, pas ce
+  vers quoi le site renvoie :
   - Une page de liste interdite n'est pas sondée, et sa commune est en panne (« le site refuse les robots »). La
     déclarer non couverte reste une décision humaine.
   - Un document interdit garde son lien, mais il n'est jamais ouvert. Ce qu'il faudrait l'ouvrir pour connaître
