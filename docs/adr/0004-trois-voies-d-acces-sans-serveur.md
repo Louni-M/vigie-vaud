@@ -13,3 +13,10 @@ Le site n'a pas de serveur. Chaque source passe par l'une de trois voies d'accè
 ## Conséquences
 
 On ne passe à un vrai serveur que si des alertes ou une recherche plein texte deviennent nécessaires.
+
+## Amendement : les sites communaux hors de GitHub Actions (janvier 2027)
+
+La voie Cron n'est plus un seul workflow. Les sites des communes sont lus par la machine de lecture, un ordinateur du
+projet en Suisse, parce que plusieurs d'entre eux ne répondent pas à GitHub Actions (ADR 0023). Ils gardent la voie
+d'accès Cron : leurs données passent toujours par le dépôt de données et par le passage du cron qui le publie. Le site
+reste sans serveur : la machine ne répond à aucun visiteur.

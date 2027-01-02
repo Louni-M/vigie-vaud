@@ -1,6 +1,7 @@
 ---
 title: Relancer un passage du cron échoué repart des données d'avant et échoue au push
 date: 2026-11-21
+last_updated: 2027-01-02
 category: workflow-issues
 module: cron (workflow réutilisable `.github/workflows/cron.yml`, déclencheur du dépôt de données)
 problem_type: workflow_issue
@@ -36,7 +37,7 @@ git fetch ... origin +76d5b92...:refs/remotes/origin/main
 git checkout --progress --force -B main refs/remotes/origin/main
 ```
 
-Le passage relancé part ainsi de données plus anciennes que celles que le premier essai a déjà poussées. Son push est refusé, et le `pull --rebase` de `pousser` (`pipeline/cron.py`, « Push refusé ») bute sur `etat-sources.json`, que chaque passage réécrit. Le passage s'arrête sans rien pousser : les données restent intactes, mais rien n'est rattrapé.
+Le passage relancé part ainsi de données plus anciennes que celles que le premier essai a déjà poussées. Son push est refusé, et le rebase de `pousser` (`pipeline/cron.py`, « Push refusé ») bute sur `etat-sources.json`, que chaque passage réécrit. Le passage s'arrête sans rien pousser : les données restent intactes, mais rien n'est rattrapé.
 
 ## Guidance
 
@@ -50,13 +51,17 @@ Un lancement manuel (`workflow_dispatch`) a son propre `GITHUB_SHA`, le bout act
 
 Attendre que la relance ou le passage en cours soit fini avant de lancer : le groupe de concurrence `cron` mettrait sinon un second passage à la suite.
 
+Depuis l'ADR 0023, un passage ne lit plus les sites des communes quand `etat-sites.json` existe dans le dépôt de données : un passage neuf ne rattrape pas leur import. Il faut lancer une lecture sur la machine de lecture (`docs/machine-de-lecture.md`).
+
+Une relance peut aussi s'arrêter sur « l'historique du dépôt de données a été réécrit » ou « retraits.json a changé » : `pousser` refuse de rejouer des commits préparés avant une purge ou un retrait. Le remède est le même, un passage neuf.
+
 ## Why This Matters
 
 La relance semble l'outil naturel pour un job qui a échoué à sa dernière étape. Ici elle ne rejoue pas seulement le déploiement mais tout le job, sondes et imports compris, depuis un état périmé. Elle coûte un passage entier (environ 15 minutes) pour échouer, et le site reste en retard jusqu'au passage suivant, parfois plusieurs heures plus tard.
 
 ## When to Apply
 
-Pour tout passage du cron qui a poussé au moins un commit avant d'échouer. La relance ne fonctionnerait que si aucun commit n'avait été poussé entre-temps, ni par ce passage ni par un autre : on ne le sait pas d'avance, autant lancer un passage neuf.
+Pour tout passage du cron qui a poussé au moins un commit avant d'échouer. La relance ne fonctionnerait que si aucun passage n'avait poussé entre-temps : on ne le sait pas d'avance, autant lancer un passage neuf.
 
 ## Examples
 

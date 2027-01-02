@@ -1,0 +1,11 @@
+# Une lecture des sites toutes les 3 heures, à l'heure de Lausanne. Celle de 7 h 20, la première après 7 h, importe toutes
+# les communes ; les autres ne reprennent que celles en échec (ADR 0015 et 0023).
+[Unit]
+Description=Vigie Vaud : lecture des sites des communes toutes les 3 heures
+
+[Timer]
+OnCalendar=*-*-* 01/3:20:00 Europe/Zurich
+Persistent=true
+
+[Install]
+WantedBy=timers.target

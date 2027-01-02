@@ -1,0 +1,199 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$defs": {
+    "CleConseil": {
+      "pattern": "^[a-z0-9]+$",
+      "type": "string"
+    },
+    "EtatReseau": {
+      "additionalProperties": false,
+      "description": "Un réseau que le robot communal a cessé de lire après une 429, une 503, une connexion refusée ou un délai\ndépassé. Au passage suivant (ou après `jusqu_a`), une seule sonde le teste avant les autres.",
+      "properties": {
+        "depuis": {
+          "$ref": "#/$defs/Horodatage",
+          "description": "Heure du blocage."
+        },
+        "jusqu_a": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Horodatage"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Fin du blocage demandée par `Retry-After` ; `null` : la fin du passage du blocage."
+        },
+        "motif": {
+          "description": "Ce qui a bloqué le réseau (« HTTP 429 », « délai dépassé »…).",
+          "type": "string"
+        }
+      },
+      "required": [
+        "depuis",
+        "jusqu_a",
+        "motif"
+      ],
+      "title": "EtatReseau",
+      "type": "object"
+    },
+    "EtatSonde": {
+      "enum": [
+        "disponible",
+        "en_panne"
+      ],
+      "type": "string"
+    },
+    "EtatSource": {
+      "additionalProperties": false,
+      "description": "Ce que les sondes ont mesuré pour une source, dans un état binaire (sans « dégradée »).\n\nAucun numéro d'issue n'y figure.",
+      "properties": {
+        "etat": {
+          "$ref": "#/$defs/EtatSonde"
+        },
+        "depuis": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Horodatage"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "En panne : heure de la première sonde en échec. Disponible : heure du retour, ou de la première sonde réussie ; `null` tant qu'aucune sonde n'a réussi."
+        },
+        "derniere_sonde": {
+          "$ref": "#/$defs/Horodatage"
+        },
+        "dernier_succes": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Horodatage"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "`null` tant qu'aucune sonde n'a réussi."
+        },
+        "echecs_consecutifs": {
+          "description": "La source passe en panne à 2.",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "motif": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Cause courte du dernier échec (« HTTP 503 », « délai dépassé », « marqueur absent »…)."
+        }
+      },
+      "required": [
+        "etat",
+        "depuis",
+        "derniere_sonde",
+        "dernier_succes",
+        "echecs_consecutifs",
+        "motif"
+      ],
+      "title": "EtatSource",
+      "type": "object"
+    },
+    "Horodatage": {
+      "format": "date-time",
+      "type": "string"
+    },
+    "IdSource": {
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+      "type": "string"
+    },
+    "Reseau": {
+      "pattern": "^[0-9a-f.:]+/(24|64)$",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "description": "`etat-sites.json` : ce que la machine de lecture sait des sites communaux, et sa seule mémoire d'une lecture\nà l'autre. Elle seule l'écrit, à la fin d'une lecture ; le cron le fusionne dans `etat-sources.json` et\n`conseils/import.json`, que lit le site. Tant qu'il n'existe pas, le cron lit les sites lui-même.",
+  "properties": {
+    "version": {
+      "const": 1,
+      "description": "Version 1.",
+      "type": "integer"
+    },
+    "genere": {
+      "$ref": "#/$defs/Horodatage",
+      "description": "Heure du passage du cron, ou de la lecture des sites, qui a écrit le fichier (ISO 8601, UTC en Z)."
+    },
+    "conseils": {
+      "additionalProperties": {
+        "$ref": "#/$defs/Horodatage"
+      },
+      "description": "Par clé de conseil (`body_key` en minuscules : `vd`, `5586`…), l'heure du dernier import réussi. Un conseil jamais importé n'y figure pas.",
+      "propertyNames": {
+        "$ref": "#/$defs/CleConseil"
+      },
+      "type": "object"
+    },
+    "premiers": {
+      "additionalProperties": {
+        "$ref": "#/$defs/Horodatage"
+      },
+      "default": {},
+      "description": "Par clé de conseil scrapé, l'heure de son premier import réussi : l'issue `a-verifier` compte 9 mois depuis ce jour tant que l'archive du conseil n'a aucune Séance. Absent quand il n'y en a pas : les conseils d'OpenParlData n'y figurent pas.",
+      "propertyNames": {
+        "$ref": "#/$defs/CleConseil"
+      },
+      "type": "object"
+    },
+    "rattrapages": {
+      "additionalProperties": {
+        "$ref": "#/$defs/Horodatage"
+      },
+      "default": {},
+      "description": "Par clé de conseil, l'heure de son dernier rattrapage réussi (relecture de tout l'historique, lancée à la main : rattrapage ciblé d'une plateforme ou d'une commune scrapée, ou rattrapage d'OpenParlData). Un conseil jamais rattrapé n'y figure pas ; absent quand il n'y en a aucun.",
+      "propertyNames": {
+        "$ref": "#/$defs/CleConseil"
+      },
+      "type": "object"
+    },
+    "derniere_lecture": {
+      "$ref": "#/$defs/Horodatage",
+      "description": "Heure de début de la dernière lecture ordinaire allée au bout. Un rattrapage ciblé ne la change pas."
+    },
+    "sources": {
+      "additionalProperties": {
+        "$ref": "#/$defs/EtatSource"
+      },
+      "description": "L'état de la sonde de chaque site communal, par identifiant de source.",
+      "propertyNames": {
+        "$ref": "#/$defs/IdSource"
+      },
+      "type": "object"
+    },
+    "reseaux": {
+      "additionalProperties": {
+        "$ref": "#/$defs/EtatReseau"
+      },
+      "default": {},
+      "description": "Les réseaux (/24) bloqués pour le robot communal et pas encore testés de nouveau ; absent quand il n'y en a aucun.",
+      "propertyNames": {
+        "$ref": "#/$defs/Reseau"
+      },
+      "type": "object"
+    }
+  },
+  "required": [
+    "version",
+    "genere",
+    "conseils",
+    "derniere_lecture",
+    "sources"
+  ],
+  "title": "EtatSites",
+  "type": "object"
+}

@@ -87,6 +87,12 @@ météo, radios, accidents.
 
 ## Actions de Loulou
 
+- Machine de lecture (ADR 0023), après la fusion, dans l'ordre de [`docs/machine-de-lecture.md`](machine-de-lecture.md) :
+  installer les unités et les deux clés, vérifier le bac à sable, lancer la première lecture l'après-midi, activer le
+  minuteur. Puis recopier le déclencheur du cron dans le dépôt de données (ses commentaires ont changé).
+  Après 14 jours où les communes i-web, Vevey et Montreux s'importent chaque jour : retirer de `pipeline/cron.py` la
+  lecture des sites d'avant la bascule, `--rattrapage-cible` et l'entrée `rattrapage_cible` du déclencheur. Ensuite
+  seulement, ajouter Webcommunes et COMMUNEapp.
 - Permis et Routes (ADR 0019) : fusionnés sur `main` (PR #246), et les deux issues « Panne : … » du dépôt de données
   se sont fermées le 10 décembre 2026. Reste à vérifier que la page Sources par commune montre une réussite récente ;
   ensuite seulement, retirer « (MapServer/537) » et « (MapServer/596 et 595) »

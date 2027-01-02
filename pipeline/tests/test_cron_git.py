@@ -52,7 +52,7 @@ def test_un_push_refuse_est_rattrape_par_pull_rebase(depot_nu, capsys):
 
     assert depot_nu.journal() == [MESSAGE, "Rattrapage lancé à la main", "Amorce"]
     assert depot_nu.fichier("conseils/import.json") == "{}\n"
-    assert "Push refusé : pull --rebase puis nouvel essai (1/2)" in capsys.readouterr().err
+    assert "Push refusé : rebase puis nouvel essai (1/2)" in capsys.readouterr().err
 
 
 def test_un_conflit_au_rebase_fait_echouer_le_passage_sans_laisser_de_rebase_en_cours(depot_nu):
@@ -60,7 +60,7 @@ def test_un_conflit_au_rebase_fait_echouer_le_passage_sans_laisser_de_rebase_en_
     committer(clone, _passage_ecrit(clone, '{"passage": "cron"}\n'))
     depot_nu.pousser_depuis(depot_nu.cloner("autre"), "etat-sources.json", '{"passage": "autre"}\n', "Autre passage")
 
-    with pytest.raises(SystemExit, match="Push refusé : le passage échoue"):
+    with pytest.raises(SystemExit, match="Push refusé : abandon"):
         pousser(clone)
 
     assert depot_nu.journal() == ["Autre passage", "Amorce"]
@@ -68,12 +68,38 @@ def test_un_conflit_au_rebase_fait_echouer_le_passage_sans_laisser_de_rebase_en_
     assert not (clone / ".git" / "rebase-apply").exists()
 
 
+@pytest.mark.parametrize("profondeur", [None, 1], ids=["clone complet", "profondeur 1"])
+def test_un_historique_reecrit_arrete_le_push_sans_rien_rejouer(depot_nu, profondeur):
+    depot_nu.pousser_depuis(depot_nu.cloner("autre"), "conseils/seance.json", "un nom\n", "Import d'avant le retrait")
+    clone = depot_nu.cloner("cron", profondeur)
+    committer(clone, _passage_ecrit(clone))
+    avant = git(clone, "rev-parse", "HEAD")
+    depot_nu.reecrire("conseils/seance.json", "[particulier]\n")
+
+    with pytest.raises(SystemExit, match="historique du dépôt de données a été réécrit"):
+        pousser(clone)
+
+    assert depot_nu.journal() == ["Historique purgé"]
+    assert depot_nu.fichier("conseils/seance.json") == "[particulier]\n"
+    assert git(clone, "rev-parse", "HEAD") == avant  # le commit n'a pas été rejoué
+
+
+def test_dans_un_clone_de_profondeur_1_un_push_refuse_se_rebase_aussi(depot_nu):
+    clone = depot_nu.cloner("cron", profondeur=1)
+    committer(clone, _passage_ecrit(clone))
+    depot_nu.pousser_depuis(depot_nu.cloner("autre"), "conseils/import.json", "{}\n", "Autre commit")
+
+    pousser(clone)
+
+    assert depot_nu.journal() == [MESSAGE, "Autre commit", "Amorce"]
+
+
 def test_un_depot_qui_refuse_tout_push_fait_echouer_le_passage_apres_deux_nouveaux_essais(depot_nu, capsys):
     clone = depot_nu.cloner("cron")
     committer(clone, _passage_ecrit(clone))
     depot_nu.refuser_les_push()
 
-    with pytest.raises(SystemExit, match="Push refusé : le passage échoue"):
+    with pytest.raises(SystemExit, match="Push refusé : abandon"):
         pousser(clone)
 
     assert depot_nu.journal() == ["Amorce"]
@@ -112,7 +138,7 @@ def test_un_appel_a_git_qui_depasse_son_delai_fait_echouer_le_passage_avec_un_me
     crochet(clone / ".git", "pre-commit", "sleep 10")
     monkeypatch.setattr(cron, "DELAI_GIT", 2)  # assez pour le `git add` qui précède, même sur une machine chargée
 
-    with pytest.raises(SystemExit, match=r"^git commit : sans réponse après 2 s, le passage échoue"):
+    with pytest.raises(SystemExit, match=r"^git commit : sans réponse après 2 s, abandon"):
         main(["--depot", str(clone), "--sources", str(_sources_vides(tmp_path)), "--sans-push"])
 
     assert git(clone, "rev-list", "--count", "HEAD") == "1\n"

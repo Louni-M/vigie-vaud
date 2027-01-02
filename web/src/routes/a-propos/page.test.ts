@@ -128,7 +128,8 @@ describe('À propos, section du robot communal', () => {
 		expect(texte(robot)).toContain(
 			'Les actes officiels ne sont pas protégés par le droit d’auteur (art. 5 LDA) ; le robot n’en garde que les métadonnées et le lien.'
 		);
-		expect(texte(robot)).toContain('GitHub Actions');
+		expect(texte(robot)).toContain('Sur un ordinateur du projet, en Suisse, dont l’adresse IP peut changer.');
+		expect(texte(robot)).not.toContain('GitHub Actions');
 		expect(texte(robot)).toContain('jamais par l’adresse IP');
 	});
 

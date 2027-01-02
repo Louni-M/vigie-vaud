@@ -361,7 +361,7 @@
 						(art.&nbsp;5&nbsp;LDA)&nbsp;; le robot n’en garde que les métadonnées et le lien.
 					</li>
 					<li>
-						<strong>Où il tourne.</strong> Sur <span translate="no">GitHub Actions</span>, dont les adresses IP changent. Pour le filtrer, passez
+						<strong>Où il tourne.</strong> Sur un ordinateur du projet, en Suisse, dont l’adresse IP peut changer. Pour le filtrer, passez
 						par son <span translate="no">User-Agent</span> ou par <code translate="no">robots.txt</code>, jamais par l’adresse IP.
 					</li>
 				</ul>

@@ -212,15 +212,27 @@ _À éviter_ : requête (réservé aux requêtes du robot), API
 
 **Voie d'accès** :
 La manière dont le site obtient une source : **Direct** (le navigateur appelle la source), **Cron** (la source
-passe par le cron et le dépôt de données), **Worker** (la source passe par le relais Cloudflare) ou **Préparée**
+passe par le cron et le dépôt de données, les sites des communes y étant lus par la machine de lecture), **Worker** (la source passe par le relais Cloudflare) ou **Préparée**
 (la source est transformée une fois en fichier, publié avec le site ; par exemple les limites des communes).
 _À éviter_ : backend, proxy (pour le Worker)
 
 **Sonde** :
-La requête de vérification que le cron envoie à une source, quelle que soit sa voie d'accès, sans en conserver les
-données. Seules les sondes décident qu'une source est **en panne** : l'échec d'un visiteur ne change pas la
+La requête de vérification que le cron envoie à une source, quelle que soit sa voie d'accès, ou la machine de lecture
+au site d'une commune, sans en conserver les données. Seules les sondes décident qu'une source est **en panne** : l'échec d'un visiteur ne change pas la
 Couverture, pas plus qu'un import du cron en échec, qui ne fait que vieillir le badge de fraîcheur.
 _À éviter_ : ping, healthcheck, test
+
+**Machine de lecture** :
+L'ordinateur du projet, en Suisse et toujours allumé, qui sonde et importe les sites des communes à la place du cron,
+parce que plusieurs ne répondent pas aux machines de GitHub (ADR 0023). Son nom, son adresse et son réseau ne sont
+jamais publiés.
+_À éviter_ : serveur (elle ne répond à personne), runner, robot (c'est ce qui y tourne)
+
+**Lecture des sites** :
+Un lancement du robot sur la machine de lecture, toutes les 3 heures : il sonde et importe les communes dues, puis pousse
+le résultat en une fois. La première après 7 h importe tout ; les autres reprennent les communes en échec. « Passage »
+reste réservé au cron.
+_À éviter_ : passage (pour la machine), scan, crawl
 
 **Rattrapage** :
 La relecture, lancée à la main, de tout l'historique qu'une source garde, pour un conseil, une plateforme ou toutes

@@ -1,0 +1,58 @@
+# Une lecture des sites des communes (ADR 0023), lancée par vigie-lecture.timer. Installation, vérification et arrêt :
+# docs/machine-de-lecture.md. Cette unité est copiée à la main sur la machine ; ce qu'elle lance vient de la branche
+# `cron`, qui n'avance qu'à un commit vert de `main`.
+[Unit]
+Description=Vigie Vaud : lecture des sites des communes
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+# Un rattrapage tient déjà le verrou : la lecture s'arrête sans erreur, la suivante vient dans 3 heures.
+ExecStart=/usr/bin/flock --nonblock --conflict-exit-code 0 /var/lib/vigie-lecture/verrou /bin/sh -c 'git clone --quiet --depth 1 --branch cron https://github.com/Louni-M/vigie-vaud /tmp/code && exec /bin/sh /tmp/code/pipeline/machine/lancer.sh'
+TimeoutStartSec=150min
+
+# --- Bac à sable, le même dans les deux services (tests/test_machine_unites.py) ---
+User=vigie-lecture
+Group=vigie-lecture
+UMask=0077
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+AmbientCapabilities=
+StateDirectory=vigie-lecture
+StateDirectoryMode=0700
+CacheDirectory=vigie-lecture
+CacheDirectoryMode=0700
+Environment=HOME=/tmp UV_CACHE_DIR=/var/cache/vigie-lecture/uv UV_PYTHON_INSTALL_DIR=/var/cache/vigie-lecture/python
+# Les deux clés, chiffrées dans /etc/credstore.encrypted/. Sans chemin, une clé absente n'arrête pas le service : celle
+# des retraits est facultative, et le lanceur dit que l'autre manque.
+LoadCredentialEncrypted=cle-deploiement
+LoadCredentialEncrypted=cle-retraits
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectProc=invisible
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+RemoveIPC=yes
+# Ni architecture étrangère ni io_uring : les deux contournent le filtre des familles d'adresses.
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallFilter=~io_uring_setup
+SystemCallErrorNumber=EPERM
+# Internet en IPv4 seulement. Sans AF_UNIX, ni D-Bus ni la socket d'un autre service ; sans AF_INET6, aucune adresse
+# IPv6, même publique, du réseau local. Aucune adresse n'est rouverte, pas même le résolveur local : le filtre ne voit
+# pas les ports, et un service qui écoute partout répondrait aussi à cette adresse. D'où le resolv.conf du projet.
+RestrictAddressFamilies=AF_INET AF_NETLINK
+IPAddressDeny=0.0.0.0/8 10.0.0.0/8 100.64.0.0/10 127.0.0.0/8 169.254.0.0/16 172.16.0.0/12 192.0.0.0/24 192.168.0.0/16
+IPAddressDeny=198.18.0.0/15 224.0.0.0/4 240.0.0.0/4 255.255.255.255/32 ::/127 fc00::/7 fe80::/10 ff00::/8
+BindReadOnlyPaths=/etc/vigie-lecture/resolv.conf:/etc/resolv.conf

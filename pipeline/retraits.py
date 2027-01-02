@@ -73,6 +73,12 @@ def empreinte(titre: str, cle: bytes) -> str:
     return hmac.new(cle, normalise.encode("utf-8"), hashlib.sha256).hexdigest()
 
 
+def _a_l_empreinte(seance: Seance, attendue: str, cle: bytes) -> list[int]:
+    """Les rangs (à partir de 0) des points dont le titre a l'empreinte `attendue`."""
+    points = enumerate(seance.ordre_du_jour)
+    return [i for i, p in points if hmac.compare_digest(empreinte(p.titre, cle), attendue)]
+
+
 def _rangs(seance: Seance, retrait: Retrait, cle: bytes | None) -> list[int] | None:
     """Les rangs (à partir de 0) des points que `retrait` corrige, `[]` s'il a déjà corrigé le sien, `None` s'il est
     sans effet. Avec une empreinte et la clé, chaque point qui a cette empreinte, quel que soit son rang : le même
@@ -83,9 +89,7 @@ def _rangs(seance: Seance, retrait: Retrait, cle: bytes | None) -> list[int] | N
     deja_corrige = any(p.titre == retrait.texte for p in points)
     if retrait.empreinte is not None:
         if cle is not None:
-            vises = [
-                i for i, p in enumerate(points) if hmac.compare_digest(empreinte(p.titre, cle), retrait.empreinte)
-            ]
+            vises = _a_l_empreinte(seance, retrait.empreinte, cle)
             if vises:
                 return vises
             return [] if deja_corrige else None
@@ -161,6 +165,33 @@ def appliquer_retraits(
         if nouveau != element:
             corriges[cle_element] = nouveau
     return corriges
+
+
+class RetraitNonApplique(Exception):
+    """Un élément qui vient d'être lu porte un retrait à empreinte que la machine de lecture ne peut pas appliquer."""
+
+
+def appliquer_retraits_aux_lus(
+    lus: Mapping[str, Objet | Seance], retraits: Mapping[str, list[Retrait]], cle: bytes | None
+) -> dict[str, Objet | Seance]:
+    """Les éléments `lus` d'un conseil, leurs retraits appliqués, pour la machine de lecture (ADR 0023). Elle a sa
+    propre copie de la clé : si celle-ci manque ou n'est pas la bonne, corriger au rang ou laisser passer l'élément
+    publierait le nom sans que rien ne le signale. Un retrait à empreinte invérifiable, ou dont aucun point lu n'a
+    l'empreinte, lève donc `RetraitNonApplique`, et rien de ce conseil n'est écrit. Un point qui porte déjà le texte
+    corrigé ne suffit pas, à la différence de l'archive que le cron repasse : ces points viennent de la source, et le
+    masquage en rend souvent plusieurs identiques."""
+    for cle_element, element in lus.items():
+        for retrait in retraits.get(cle_element, []):
+            if retrait.empreinte is None:
+                continue
+            if cle is None:
+                raison = f"{VARIABLE_CLE} absente"
+            elif not (isinstance(element, Seance) and _a_l_empreinte(element, retrait.empreinte, cle)):
+                raison = "aucun point n'a cette empreinte : clé fausse, ou titre changé par la source"
+            else:
+                continue
+            raise RetraitNonApplique(f"retrait non appliqué à {cle_element}, « {cible_affichee(retrait)} » : {raison}")
+    return {**lus, **appliquer_retraits(lus, retraits, cle)}
 
 
 @dataclass(frozen=True)

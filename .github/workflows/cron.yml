@@ -9,6 +9,8 @@ name: Passage du cron
 # OpenParlData, sites des communes), puis publication du dépôt de données sur Pages. Lancé à la main depuis le déclencheur, l'entrée `rattrapage` importe tous les conseils d'OpenParlData depuis
 # tout l'historique, sans toucher aux sites des communes ; l'entrée `rattrapage_cible` (une plateforme, `i-web`, ou le
 # n° OFS d'une commune scrapée) rouvre toutes les pages des sites visés, sans plafond, au même débit (ADR 0010).
+# Dès que `etat-sites.json` existe dans le dépôt de données, la machine de lecture lit les sites des communes à la place
+# de ce workflow (ADR 0023) : le passage publie ce qu'elle a écrit, et l'entrée `rattrapage_cible` est refusée.
 on:
   workflow_call:
     inputs:

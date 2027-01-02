@@ -97,3 +97,16 @@ Les élu·e·s sont nommé·e·s, puisqu'ils exercent un mandat public. Les noms
 - On ne démasque pas un·e élu·e sur demande : la liste ne vient que des sources (Objets, page des membres en HTML),
   jamais d'une main. Un·e élu·e masqué·e par défaut le reste tant que son conseil ne publie pas sa page des membres.
   La page Protection des données le dit.
+
+## Amendement : les retraits sur la machine de lecture (janvier 2027)
+
+Les conseils scrapés sont importés par la machine de lecture (ADR 0023), qui masque et applique les retraits avant son
+commit, comme le cron. Deux points changent :
+
+- `RETRAITS_CLE` a une copie de plus, chiffrée par systemd sur cette machine et lisible par le seul service du robot.
+  La changer impose de la changer aussi là.
+- Sur la machine, un retrait à empreinte ne vaut jamais pour le point de son rang. Quand un élément qu'elle vient de
+  lire porte un retrait à empreinte invérifiable (clé absente) ou sans effet (clé fausse, ou titre changé par la
+  source), l'import de la commune est en échec et rien d'elle n'est écrit. Le nouveau titre, avec le nom, n'entre donc
+  plus dans l'archive : la commune vieillit jusqu'à ce que l'empreinte soit recalculée, et l'issue « Import en échec »
+  de sa plateforme le signale. Les conseils d'OpenParlData gardent la règle d'avant.

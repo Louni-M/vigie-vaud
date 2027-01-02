@@ -22,6 +22,8 @@ Les défauts qu'un changement doit éviter dans ce dépôt, et qu'une revue cher
 - **Une lecture ne perd rien en silence.** Une liste tronquée par un garde-fou, une page sautée, une recherche vide ou un document écarté se notent dans le journal du passage, avec ce qui manque. Quand rien ne se lit, l'import est en échec plutôt qu'un succès vide. Un document rangé au mauvais endroit reste pour toujours, puisque l'import garde les documents archivés. (PR #182 : `0c6e95c`, `16a5dcf`, `2379b60`)
 - **Seul un échec attendu, levé exprès, garde la ligne courte d'un conseil en échec.** Une exception qui dit qu'un lecteur est cassé (validation, JSON ou décodage illisible, erreur imprévue) montre sa trace dans le journal. Attraper une famille d'exceptions entière pour la réduire à un message cache le défaut. (#184 : `7c7fb2f` ; `4cddfcc`)
 
+- **Un fichier du dépôt de données a un seul auteur.** Le cron et la machine de lecture poussent tous deux dans ce dépôt ; un fichier que les deux écriraient mettrait leur rebase en conflit ou ferait reculer une donnée. Un fichier nouveau est donc attribué à l'un des deux, l'autre ne fait que le lire, et la table de l'ADR 0023 le dit. Seule exception : la passe des retraits du cron, qui corrige aussi l'archive des communes scrapées. (ADR 0023)
+
 ## Site
 
 - **Toute lecture d'une source se reflète dans l'état de cette source.** Pas seulement le chargement principal : un compte du sommaire, un lien direct ou une nouvelle tentative qui échoue met la source en erreur (badge, « Réessayer »), et sa réussite suivante la rétablit. (#102 : `c76d083` ; `da1406b`)

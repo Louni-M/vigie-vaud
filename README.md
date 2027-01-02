@@ -219,9 +219,11 @@ Limites du WMS cantonal, mesurées le 9 décembre 2026 (ADR 0019) :
   nouvelle commune ;
 - `pipeline/telechargement.py` : téléchargement des fichiers sources, une seule fois dans `data/cache/`.
 
-**Cron et import des conseils** (ADR 0005, 0014, 0015 et 0017) :
+**Cron et import des conseils** (ADR 0005, 0014, 0015, 0017 et 0023) :
 
 - `pipeline/cron.py` : un passage du cron (sondes, état des sources, issues, import, commit et push) ;
+- `pipeline/machine_lecture.py` : une lecture des sites des communes par la machine de lecture (sondes, import, un commit
+  et un push) ; ses unités systemd et son lanceur sont dans `pipeline/machine/` ;
 - `pipeline/conseils.py` : import des conseils dans l'archive du dépôt de données, et sa reconstruction ;
 - `pipeline/bruts.py` : les enregistrements bruts d'un conseil, communs à OpenParlData et aux sites des communes ;
 - `pipeline/lecture_conseils.py` : fichiers de lecture que le site liste (`conseils/index.json`…) ;
@@ -359,6 +361,19 @@ passage attend sa fin, puis démarre, sans être remplacé par le passage planif
 donc le lancer à toute heure. Une fois lancé, c'est lui qui retient les passages planifiés, qui tournent ensuite
 l'un après l'autre.
 
+Les sites des communes sont lus par la **machine de lecture**, un ordinateur du projet en Suisse, parce que plusieurs
+ne répondent pas aux machines de GitHub (ADR 0023). Elle les sonde et les importe avec le même code et pousse son
+résultat, `etat-sites.json` compris, dans le dépôt de données. Dès que ce fichier existe, le passage du cron ne lit plus
+aucun site : il publie ce que la machine a écrit, tient les issues et ouvre « Lecture des sites arrêtée » après 24 h sans
+lecture. Le rattrapage ciblé se lance alors sur la machine (voir
+[`docs/machine-de-lecture.md`](docs/machine-de-lecture.md)). Tant que ce fichier manque, le cron lit les sites lui-même,
+comme décrit ici. En local, une lecture contre un clone du dépôt de données envoie de vraies requêtes aux sites, et ne
+doit jamais tourner en même temps que la machine :
+
+```bash
+cd pipeline && uv run python machine_lecture.py --depot ../../vigie-vaud-donnees --sans-push
+```
+
 Le passage committe et pousse après chaque phase : les sondes, puis l'import d'OpenParlData, puis celui des sites
 des communes (lus ensemble, un fil par réseau). Une phase qui n'a rien changé ne committe rien. Le job a 50 minutes
 (6 h pour un rattrapage), dont jusqu'à 15 pour la publication sur Pages ; l'étape du passage a duré jusqu'à
@@ -475,6 +490,10 @@ Ce qu'il faut savoir pour faire tourner le projet, une ligne par sujet, avec un 
 elle est écrite :
 
 - Retrait d'un nom à la demande d'une personne : [`docs/retrait.md`](docs/retrait.md).
+- Machine de lecture, installer, vérifier, arrêter, retirer, et que faire quand l'issue « Lecture des sites arrêtée »
+  s'ouvre : [`docs/machine-de-lecture.md`](docs/machine-de-lecture.md).
+- Unités de `pipeline/machine/` changées : elles n'agissent qu'une fois recopiées sur la machine de lecture (même
+  document, « Au quotidien ») ; le lanceur et le pipeline, eux, suivent la branche `cron`.
 - Fusion de communes : [`docs/fusions-de-communes.md`](docs/fusions-de-communes.md), liste de contrôle à suivre dans l'ordre.
 - Pile géographique (groupe `geo`) : seuls `pipeline/communes.py` et `pipeline/hotels_de_ville.py` en ont besoin,
   lancés avec `uv run --group geo` ; le cron s'installe sans elle (`uv sync --no-dev`), à chaque passage.

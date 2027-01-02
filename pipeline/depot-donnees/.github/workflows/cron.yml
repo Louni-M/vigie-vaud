@@ -11,7 +11,9 @@ on:
     - cron: '17,47 * * * *'
   # Un lancement manuel fait un passage ordinaire ; avec `rattrapage`, il importe tous les conseils d'OpenParlData
   # depuis tout l'historique, sans toucher aux sites des communes ; avec `rattrapage_cible`, il relit tout le site des
-  # communes d'une plateforme (`i-web`) ou d'une seule commune scrapée (son n° OFS), sans relire OpenParlData.
+  # communes d'une plateforme (`i-web`) ou d'une seule commune scrapée (son n° OFS), sans relire OpenParlData. Ce dernier
+  # est refusé dès que la machine de lecture lit les sites (`etat-sites.json`) : il se lance alors sur elle
+  # (`docs/machine-de-lecture.md` du dépôt principal).
   workflow_dispatch:
     inputs:
       rattrapage:

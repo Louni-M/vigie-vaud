@@ -44,6 +44,7 @@ import time
 import traceback
 import unicodedata
 from collections.abc import Callable, Collection, Iterable, Mapping
+from dataclasses import dataclass
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 from urllib.parse import quote
@@ -54,7 +55,7 @@ from pydantic import ValidationError
 from bruts import Bruts
 from lecture_conseils import MOTIFS_LECTURE, lecture
 from masquage import TYPES_SANS_AUTEUR, elus_connus, est_point_de_grace, masquer
-from retraits import appliquer_retraits, cle_des_retraits, lire_retraits
+from retraits import RetraitNonApplique, appliquer_retraits, cle_des_retraits, lire_retraits
 from rattachement import (
     COMMUNES_JSON,
     Repertoire,
@@ -71,6 +72,7 @@ from schema import (
     Conseil,
     Contributeur,
     Correction,
+    DatesImport,
     DocumentObjet,
     Enveloppe,
     Etape,
@@ -92,11 +94,11 @@ USER_AGENT = f"VigieVaud-import (+{_CONFIG['depot']}; {_CONFIG['courriel']})"
 INTERVALLE = 1.0  # secondes, au moins, entre deux requêtes
 TAILLE_PAGE = 200
 # Les échecs prévus d'un conseil, que le journal du passage dit en une ligne : une erreur HTTP d'OpenParlData, une
-# page du site non lue, une valeur invalide levée exprès par un lecteur (`ValueError` de ce type exact : réponse sans
-# `data`, relation tronquée, liste illisible). Toute autre exception est un bogue, et le journal en montre la trace
-# d'appel, y compris les sous-classes de `ValueError` (`pydantic.ValidationError`, `json.JSONDecodeError`,
-# `UnicodeDecodeError`) qu'aucun lecteur ne lève exprès.
-ECHECS_PREVUS = (httpx.HTTPError, PageNonLue)
+# page du site non lue, un retrait que la machine de lecture ne peut pas appliquer, une valeur invalide levée exprès
+# par un lecteur (`ValueError` de ce type exact : réponse sans `data`, relation tronquée, liste illisible). Toute
+# autre exception est un bogue, et le journal en montre la trace d'appel, y compris les sous-classes de `ValueError`
+# (`pydantic.ValidationError`, `json.JSONDecodeError`, `UnicodeDecodeError`) qu'aucun lecteur ne lève exprès.
+ECHECS_PREVUS = (httpx.HTTPError, PageNonLue, RetraitNonApplique)
 # Plafond de chaque relation développée (`expand`) : au-delà, l'import du conseil échoue plutôt que de tronquer.
 TAILLE_RELATION = 1000
 RECOUVREMENT = timedelta(days=1)
@@ -614,7 +616,8 @@ def reunir_membres(*listes: Iterable[str]) -> list[str]:
     return sorted(noms, key=lambda nom: (plier(nom), nom))
 
 
-def _lire_import(depot: Path) -> ImportConseils | None:
+def lire_dates_import(depot: Path) -> ImportConseils | None:
+    """Les dates de `conseils/import.json` ; `None` si le fichier est absent, illisible ou d'une autre version."""
     try:
         return ImportConseils.model_validate_json((depot / FICHIER_IMPORT).read_bytes())
     except (FileNotFoundError, ValidationError):
@@ -623,26 +626,109 @@ def _lire_import(depot: Path) -> ImportConseils | None:
 
 def lire_imports(depot: Path) -> dict[str, datetime]:
     """Le dernier import réussi de chaque conseil, par clé, lu dans `conseils/import.json` (vide s'il manque)."""
-    lu = _lire_import(depot)
+    lu = lire_dates_import(depot)
     return dict(lu.conseils) if lu else {}
 
 
 def lire_premiers_imports(depot: Path) -> dict[str, datetime]:
     """Le premier import réussi de chaque conseil scrapé, par clé, lu dans `conseils/import.json` (vide s'il
     manque)."""
-    lu = _lire_import(depot)
+    lu = lire_dates_import(depot)
     return dict(lu.premiers) if lu else {}
 
-
-def lire_rattrapages(depot: Path) -> dict[str, datetime]:
-    """Le dernier rattrapage réussi de chaque conseil, par clé, lu dans `conseils/import.json` (vide s'il manque)."""
-    lu = _lire_import(depot)
-    return dict(lu.rattrapages) if lu else {}
 
 
 def _echec_prevu(e: Exception) -> bool:
     """Vrai si `e` est un échec prévu d'un conseil (ligne courte au journal), faux si c'est un bogue (trace)."""
     return isinstance(e, ECHECS_PREVUS) or type(e) is ValueError
+
+
+@dataclass(frozen=True)
+class Import:
+    """Ce qu'un import a lu : les éléments et les listes de membres des conseils réussis, l'archive avec eux, et les
+    dates d'import mises à jour. Rien n'est encore écrit."""
+
+    elements: dict[str, Element]
+    membres: dict[str, MembresConseil]
+    archive: dict[str, Element]
+    conseils: dict[str, datetime]
+    premiers: dict[str, datetime]
+    rattrapages: dict[str, datetime]
+
+
+def lire_les_conseils(
+    depot: Path,
+    sources: FichierSources,
+    opd: OpenParlData | None,
+    genere: datetime,
+    dates: DatesImport | None,
+    *,
+    dus: Collection[str] | None = None,
+    depuis: date | None = None,
+    rattrapage: bool = False,
+    communes: Path = COMMUNES_JSON,
+    robot: Robot | None = None,
+    controler: Callable[[dict[str, Element]], dict[str, Element]] = lambda elements: elements,
+) -> Import:
+    """Lit chaque conseil de `sources` (ou ceux de `dus`) et le range dans l'archive de `depot`, en mémoire : les
+    règles sont celles d'`importer_conseils`, qui écrit ensuite le résultat, comme la machine de lecture
+    (`machine_lecture.py`). `dates` sont les dates d'import connues. `controler` reçoit les éléments lus d'un conseil
+    et rend ceux à garder ; une erreur qu'il lève met ce conseil en échec, sans rien garder de lui. `opd` n'est
+    utile que pour les conseils d'OpenParlData."""
+    jour = genere.astimezone(FUSEAU).date()
+    repertoire = Repertoire.lire(communes)
+    corrections = lire_corrections(depot)
+    imports = dict(dates.conseils) if dates else {}
+    premiers = dict(dates.premiers) if dates else {}
+    rattrapages = dict(dates.rattrapages) if dates else {}
+    archive = lire_archive(depot)
+    nouveaux: dict[str, Element] = {}
+    membres: dict[str, MembresConseil] = {}
+    a_importer = [s for s in sources.sources if s.conseil is not None and (dus is None or s.conseil.cle in dus)]
+    lus = _lire_les_sites(robot, [s for s in a_importer if s.site is not None], jour, rattrapage)
+    for source in a_importer:
+        cle = source.conseil.cle
+        if rattrapage:
+            debut = None
+        else:
+            debut = depuis or (imports[cle].date() - RECOUVREMENT if cle in imports else None)
+        try:
+            if source.site is not None:
+                if isinstance(lus[source.id], Exception):
+                    raise lus[source.id]
+                bruts = lus[source.id]
+            else:
+                bruts = importer(opd, source.conseil, debut)
+            connus = lire_membres(depot, cle) if source.site is not None else []
+            elements = controler(vers_archive(bruts, archive, genere, repertoire, corrections, connus))
+        except Exception as e:
+            # Toute erreur, prévue (HTTP, page non lue, relation tronquée) ou non (réponse d'une forme inattendue,
+            # bogue d'un lecteur), ne vaut qu'un échec de ce conseil : les conseils réussis sont tout de même écrits.
+            # Une erreur imprévue montre en plus sa trace d'appel, pour que le journal du passage dise où chercher.
+            print(f"Import en échec : {source.nom} ({type(e).__name__} : {e})", file=sys.stderr)
+            if not _echec_prevu(e):
+                traceback.print_exc()
+            continue
+        nouveaux |= elements
+        archive = {**archive, **elements}
+        if source.site is not None and cle not in imports:
+            premiers.setdefault(cle, genere)
+        imports[cle] = genere
+        if rattrapage:
+            rattrapages[cle] = genere
+        if source.site is not None:
+            # La liste ne fait que s'allonger : les noms déjà connus, ceux de la page, les auteur·e·s des Objets.
+            objets = [e for k, e in archive.items() if isinstance(e, Objet) and k.startswith(cle + "/")]
+            noms = reunir_membres(connus, bruts.membres, elus_connus(objets))
+            membres[cle] = MembresConseil(version=1, genere=genere, conseil=cle, membres=noms)
+        print(f"{source.nom} : {len(bruts.objets)} Objet(s), {len(bruts.seances)} Séance(s) lus")
+    return Import(nouveaux, membres, archive, imports, premiers, rattrapages)
+
+
+def documents_archive(elements: Mapping[str, Element], membres: Mapping[str, MembresConseil]) -> dict[str, Enveloppe]:
+    """Les fichiers d'archive de ces éléments et de ces listes de membres, par chemin."""
+    documents: dict[str, Enveloppe] = {chemin_element(cle, e): e for cle, e in elements.items()}
+    return documents | {chemin_membres(cle): liste for cle, liste in membres.items()}
 
 
 def importer_conseils(
@@ -672,66 +758,30 @@ def importer_conseils(
     `corrections.json` ou un `retraits.json` invalide lève `pydantic.ValidationError`, et une `RETRAITS_CLE` trop
     courte `ValueError`, avant tout import."""
     genere = horloge().astimezone(UTC).replace(microsecond=0)
-    jour = genere.astimezone(FUSEAU).date()
-    repertoire = Repertoire.lire(communes)
-    corrections = lire_corrections(depot)
     retraits = lire_retraits(depot)
     cle_retraits = cle_des_retraits()
-    imports = lire_imports(depot)
-    premiers = lire_premiers_imports(depot)
-    rattrapages = lire_rattrapages(depot)
-    archive = lire_archive(depot)
-    nouveaux: dict[str, Element] = {}
-    membres: dict[str, MembresConseil] = {}
-    a_importer = [s for s in sources.sources if s.conseil is not None and (dus is None or s.conseil.cle in dus)]
-    lus = _lire_les_sites(robot, [s for s in a_importer if s.site is not None], jour, rattrapage)
-    for source in a_importer:
-        cle = source.conseil.cle
-        if rattrapage:
-            debut = None
-        else:
-            debut = depuis or (imports[cle].date() - RECOUVREMENT if cle in imports else None)
-        try:
-            if source.site is not None:
-                if isinstance(lus[source.id], Exception):
-                    raise lus[source.id]
-                bruts = lus[source.id]
-            else:
-                bruts = importer(opd, source.conseil, debut)
-            connus = lire_membres(depot, cle) if source.site is not None else []
-            elements = vers_archive(bruts, archive, genere, repertoire, corrections, connus)
-        except Exception as e:
-            # Toute erreur, prévue (HTTP, page non lue, relation tronquée) ou non (réponse d'une forme inattendue,
-            # bogue d'un lecteur), ne vaut qu'un échec de ce conseil : les conseils réussis sont tout de même écrits.
-            # Une erreur imprévue montre en plus sa trace d'appel, pour que le journal du passage dise où chercher.
-            print(f"Import en échec : {source.nom} ({type(e).__name__} : {e})", file=sys.stderr)
-            if not _echec_prevu(e):
-                traceback.print_exc()
-            continue
-        nouveaux |= elements
-        archive = {**archive, **elements}
-        if source.site is not None and cle not in imports:
-            premiers.setdefault(cle, genere)
-        imports[cle] = genere
-        if rattrapage:
-            rattrapages[cle] = genere
-        if source.site is not None:
-            # La liste ne fait que s'allonger : les noms déjà connus, ceux de la page, les auteur·e·s des Objets.
-            objets = [e for k, e in archive.items() if isinstance(e, Objet) and k.startswith(cle + "/")]
-            noms = reunir_membres(connus, bruts.membres, elus_connus(objets))
-            membres[cle] = MembresConseil(version=1, genere=genere, conseil=cle, membres=noms)
-        print(f"{source.nom} : {len(bruts.objets)} Objet(s), {len(bruts.seances)} Séance(s) lus")
+    lus = lire_les_conseils(
+        depot,
+        sources,
+        opd,
+        genere,
+        lire_dates_import(depot),
+        dus=dus,
+        depuis=depuis,
+        rattrapage=rattrapage,
+        communes=communes,
+        robot=robot,
+    )
 
     # Les retraits passent après le masquage, sur toute l'archive : un élément relu avec son texte d'origine
     # reprend le texte corrigé, et un retrait nouveau vaut dès ce passage.
-    retires = appliquer_retraits(archive, retraits, cle_retraits)
-    nouveaux |= retires
-    archive = {**archive, **retires}
+    retires = appliquer_retraits(lus.archive, retraits, cle_retraits)
 
-    etat = ImportConseils(version=1, genere=genere, conseils=imports, premiers=premiers, rattrapages=rattrapages)
-    documents: dict[str, Enveloppe] = {chemin_element(cle, e): e for cle, e in nouveaux.items()}
-    documents |= {chemin_membres(cle): liste for cle, liste in membres.items()}
-    documents |= lecture(archive, sources, genere)
+    etat = ImportConseils(
+        version=1, genere=genere, conseils=lus.conseils, premiers=lus.premiers, rattrapages=lus.rattrapages
+    )
+    documents = documents_archive(lus.elements | retires, lus.membres)
+    documents |= lecture({**lus.archive, **retires}, sources, genere)
     documents[FICHIER_IMPORT] = etat
     ecrire(depot, documents, genere)
     supprimer_perimes(depot, documents)

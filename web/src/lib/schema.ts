@@ -4,6 +4,7 @@
 export type DocumentCommun =
 	| Corrections
 	| Enveloppe
+	| EtatSites
 	| EtatSources
 	| ImportConseils
 	| FichierIncidents
@@ -22,8 +23,8 @@ export type NumeroOfs = number;
  * appliquées à chaque import comme au rattrapage. Sans enveloppe : le cron ne l'écrit jamais.
  */
 export type Corrections = Correction[];
-export type EtatSonde = 'disponible' | 'en_panne';
 export type Horodatage = string;
+export type EtatSonde = 'disponible' | 'en_panne';
 export type CleConseil = string;
 export type DonneeConseil = 'objets' | 'preavis' | 'seances';
 export type CleElement = string;
@@ -76,24 +77,48 @@ export interface Enveloppe {
 	 */
 	version: number;
 	/**
-	 * Heure du passage du cron qui a écrit le fichier (ISO 8601, UTC en Z).
+	 * Heure du passage du cron, ou de la lecture des sites, qui a écrit le fichier (ISO 8601, UTC en Z).
 	 */
 	genere: string;
 }
 /**
- * `etat-sources.json` : l'état de chaque source sondée, indexé par identifiant de source.
+ * `etat-sites.json` : ce que la machine de lecture sait des sites communaux, et sa seule mémoire d'une lecture
+ * à l'autre. Elle seule l'écrit, à la fin d'une lecture ; le cron le fusionne dans `etat-sources.json` et
+ * `conseils/import.json`, que lit le site. Tant qu'il n'existe pas, le cron lit les sites lui-même.
  */
-export interface EtatSources {
+export interface EtatSites {
 	/**
-	 * Version 1. Le cron repart de zéro devant une autre version.
+	 * Version 1.
 	 */
 	version: 1;
 	/**
-	 * Heure du passage du cron qui a écrit le fichier (ISO 8601, UTC en Z).
+	 * Heure du passage du cron, ou de la lecture des sites, qui a écrit le fichier (ISO 8601, UTC en Z).
 	 */
 	genere: string;
 	/**
-	 * Les sources qui ont un bloc `sonde`, et les sources communales sondées (bloc `site` et conseil), qui y figurent dès leur première sonde, faite une fois par jour juste avant leur import.
+	 * Par clé de conseil (`body_key` en minuscules : `vd`, `5586`…), l'heure du dernier import réussi. Un conseil jamais importé n'y figure pas.
+	 */
+	conseils: {
+		[k: string]: Horodatage;
+	};
+	/**
+	 * Par clé de conseil scrapé, l'heure de son premier import réussi : l'issue `a-verifier` compte 9 mois depuis ce jour tant que l'archive du conseil n'a aucune Séance. Absent quand il n'y en a pas : les conseils d'OpenParlData n'y figurent pas.
+	 */
+	premiers?: {
+		[k: string]: Horodatage;
+	};
+	/**
+	 * Par clé de conseil, l'heure de son dernier rattrapage réussi (relecture de tout l'historique, lancée à la main : rattrapage ciblé d'une plateforme ou d'une commune scrapée, ou rattrapage d'OpenParlData). Un conseil jamais rattrapé n'y figure pas ; absent quand il n'y en a aucun.
+	 */
+	rattrapages?: {
+		[k: string]: Horodatage;
+	};
+	/**
+	 * Heure de début de la dernière lecture ordinaire allée au bout. Un rattrapage ciblé ne la change pas.
+	 */
+	derniere_lecture: string;
+	/**
+	 * L'état de la sonde de chaque site communal, par identifiant de source.
 	 */
 	sources: {
 		[k: string]: EtatSource;
@@ -149,6 +174,31 @@ export interface EtatReseau {
 	motif: string;
 }
 /**
+ * `etat-sources.json` : l'état de chaque source sondée, indexé par identifiant de source.
+ */
+export interface EtatSources {
+	/**
+	 * Version 1. Le cron repart de zéro devant une autre version.
+	 */
+	version: 1;
+	/**
+	 * Heure du passage du cron, ou de la lecture des sites, qui a écrit le fichier (ISO 8601, UTC en Z).
+	 */
+	genere: string;
+	/**
+	 * Les sources qui ont un bloc `sonde`, et les sources communales sondées (bloc `site` et conseil), qui y figurent dès leur première sonde, faite une fois par jour juste avant leur import.
+	 */
+	sources: {
+		[k: string]: EtatSource;
+	};
+	/**
+	 * Les réseaux (/24) bloqués pour le robot communal et pas encore testés de nouveau ; absent quand il n'y en a aucun.
+	 */
+	reseaux?: {
+		[k: string]: EtatReseau;
+	};
+}
+/**
  * `conseils/import.json` : l'heure du dernier import réussi de chaque conseil, importé à part. C'est la
  * mémoire du cron et la base du badge de fraîcheur des sources `import`.
  */
@@ -158,7 +208,7 @@ export interface ImportConseils {
 	 */
 	version: 1;
 	/**
-	 * Heure du passage du cron qui a écrit le fichier (ISO 8601, UTC en Z).
+	 * Heure du passage du cron, ou de la lecture des sites, qui a écrit le fichier (ISO 8601, UTC en Z).
 	 */
 	genere: string;
 	/**
@@ -191,7 +241,7 @@ export interface FichierIncidents {
 	 */
 	version: 1;
 	/**
-	 * Heure du passage du cron qui a écrit le fichier (ISO 8601, UTC en Z).
+	 * Heure du passage du cron, ou de la lecture des sites, qui a écrit le fichier (ISO 8601, UTC en Z).
 	 */
 	genere: string;
 	incidents: Incident[];
@@ -240,7 +290,7 @@ export interface IndexConseils {
 	 */
 	version: 1;
 	/**
-	 * Heure du passage du cron qui a écrit le fichier (ISO 8601, UTC en Z).
+	 * Heure du passage du cron, ou de la lecture des sites, qui a écrit le fichier (ISO 8601, UTC en Z).
 	 */
 	genere: string;
 	conseils: ConseilIndexe[];
@@ -362,7 +412,7 @@ export interface ListeObjets {
 	 */
 	version: 1;
 	/**
-	 * Heure du passage du cron qui a écrit le fichier (ISO 8601, UTC en Z).
+	 * Heure du passage du cron, ou de la lecture des sites, qui a écrit le fichier (ISO 8601, UTC en Z).
 	 */
 	genere: string;
 	conseil: CleConseil;
@@ -378,7 +428,7 @@ export interface ListeSeances {
 	 */
 	version: 1;
 	/**
-	 * Heure du passage du cron qui a écrit le fichier (ISO 8601, UTC en Z).
+	 * Heure du passage du cron, ou de la lecture des sites, qui a écrit le fichier (ISO 8601, UTC en Z).
 	 */
 	genere: string;
 	conseil: CleConseil;
@@ -425,7 +475,7 @@ export interface MembresConseil {
 	 */
 	version: 1;
 	/**
-	 * Heure du passage du cron qui a écrit le fichier (ISO 8601, UTC en Z).
+	 * Heure du passage du cron, ou de la lecture des sites, qui a écrit le fichier (ISO 8601, UTC en Z).
 	 */
 	genere: string;
 	/**
@@ -447,7 +497,7 @@ export interface Objet {
 	 */
 	version: 1;
 	/**
-	 * Heure du passage du cron qui a écrit le fichier (ISO 8601, UTC en Z).
+	 * Heure du passage du cron, ou de la lecture des sites, qui a écrit le fichier (ISO 8601, UTC en Z).
 	 */
 	genere: string;
 	/**
@@ -518,7 +568,7 @@ export interface RattachementsCommune {
 	 */
 	version: 1;
 	/**
-	 * Heure du passage du cron qui a écrit le fichier (ISO 8601, UTC en Z).
+	 * Heure du passage du cron, ou de la lecture des sites, qui a écrit le fichier (ISO 8601, UTC en Z).
 	 */
 	genere: string;
 	commune: NumeroOfs;
@@ -560,7 +610,7 @@ export interface Seance {
 	 */
 	version: 1;
 	/**
-	 * Heure du passage du cron qui a écrit le fichier (ISO 8601, UTC en Z).
+	 * Heure du passage du cron, ou de la lecture des sites, qui a écrit le fichier (ISO 8601, UTC en Z).
 	 */
 	genere: string;
 	/**

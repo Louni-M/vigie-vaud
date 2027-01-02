@@ -15,6 +15,7 @@ import httpx
 from cron import passage
 from faux_openparldata import Affaire, Monde
 from faux_sites import Ordonnanceur, Page, Reseau, echantillon
+from machine_lecture import lecture_des_sites
 from schema import FichierSources
 from test_cron import IssuesFactices
 
@@ -160,3 +161,26 @@ def _passer(depot, horloge, reseau, sources=SOURCES, *, monde=None, heure=None, 
 
 def _lire(depot, chemin):
     return json.loads((depot / chemin).read_text(encoding="utf-8"))
+
+
+def _lire_les_sites(depot, horloge, reseau, sources=SOURCES, *, heure=None, **options):
+    """Une lecture de la machine de lecture, le pendant de `_passer` : `machine_lecture.lecture_des_sites` sur le dépôt
+    de données `depot`, avec un transport qui ne sert que les sites de `reseau` (toute requête vers un autre hôte, une
+    API par exemple, lève `AssertionError`) et le même `Ordonnanceur`. Rend l'état écrit."""
+
+    def ailleurs(requete):
+        raise AssertionError(f"la machine de lecture ne lit que les sites des communes : {requete.url}")
+
+    horloge.heure = heure or horloge.heure
+    ordonnanceur = Ordonnanceur(horloge)
+    with httpx.Client(transport=reseau.transport(repli=httpx.MockTransport(ailleurs))) as client:
+        return lecture_des_sites(
+            depot,
+            sources,
+            client,
+            horloge=horloge,
+            attendre=ordonnanceur.attendre,
+            resoudre=reseau.resoudre,
+            alternance=ordonnanceur.alterner,
+            **options,
+        )
