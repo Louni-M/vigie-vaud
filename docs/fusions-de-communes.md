@@ -80,6 +80,8 @@ nom : rien ne dit encore s'ils gardent leur numéro.
 (cd pipeline && uv run --group geo python communes.py)
 ```
 
+La préparation s'arrête sans rien écrire si l'OFS répond sans aucune mutation.
+
 Attendus : 294 communes écrites ; un avertissement « n'est plus une commune, ligne ignorée » pour chaque commune
 disparue de `hotels-de-ville.csv`, et « absente de hotels-de-ville.csv, hôtel de ville en repli » pour chaque
 nouveau n° OFS. Le répertoire de l'OFS étant lu jusqu'au jour même, la préparation lancée avant le 1er janvier ne

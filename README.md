@@ -317,7 +317,8 @@ cd pipeline && uv run pytest   # tests du pipeline
 ## Cron et dépôt de données
 
 Le cron (ADR 0005 et 0014) envoie une sonde à chaque source de `sources.json` qui a un bloc `sonde`, puis écrit
-`etat-sources.json` et `schema/` dans le dépôt de données `vigie-vaud-donnees`, committe et pousse. En local, on le
+`etat-sources.json` et `schema/` dans le dépôt de données `vigie-vaud-donnees`, lit les Incidents (`incidents.json`),
+committe et pousse. En local, on le
 lance contre un clone de ce dépôt ; `--sans-push` écrit l'état et committe sans pousser, et affiche les issues
 `panne-source` qu'il ouvrirait ou fermerait au lieu de toucher à GitHub :
 
@@ -360,7 +361,7 @@ pousser :
 
 ou dans le dépôt de données, par un lancement manuel du workflow « Cron » avec la case `rattrapage` cochée ou le
 champ `rattrapage_cible` rempli. Rattrapages et passages ordinaires partagent le même groupe `concurrency` : ils ne
-tournent jamais en même temps. Le groupe est une file d'attente (`queue: max`) : un rattrapage lancé pendant un
+tournent jamais en même temps, et chacun part de la tête du dépôt de données au moment où il démarre. Le groupe est une file d'attente (`queue: max`) : un rattrapage lancé pendant un
 passage attend sa fin, puis démarre, sans être remplacé par le passage planifié suivant (à :17 ou :47) ; on peut
 donc le lancer à toute heure. Une fois lancé, c'est lui qui retient les passages planifiés, qui tournent ensuite
 l'un après l'autre.

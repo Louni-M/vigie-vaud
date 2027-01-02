@@ -125,8 +125,9 @@ l'import (rien n'est écrit). Une cible introuvable, ou une empreinte qu'aucun p
 titre), est signalée par « Retrait sans effet » dans le journal du cron et dans l'issue `retrait-sans-effet` du
 dépôt de données, qui ne donne que la clé de l'élément et la cible : vérifier l'élément, recalculer l'empreinte
 (étape 2) ou corriger le rang. Quand la source a changé le titre, le nouveau titre, avec le nom, est déjà dans
-l'archive et dans son historique : après la correction, refaire l'étape 4. Le cron ferme l'issue quand chaque
-retrait a de nouveau effet. La même issue signale
+l'archive et dans son historique : après la correction, refaire l'étape 4. Quand plusieurs retraits d'une Séance ont le même texte corrigé
+et que l'un n'a plus d'effet, l'issue les nomme tous : vérifier chacun. Le cron ferme l'issue quand chaque retrait a de
+nouveau effet. La même issue signale
 une `RETRAITS_CLE` absente du workflow : les retraits à empreinte y sont corrigés à leur rang, sans vérification.
 
 La machine de lecture est plus stricte (ADR 0023) : quand une Séance qu'elle relit porte une empreinte qu'aucun point n'a
