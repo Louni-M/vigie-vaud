@@ -90,8 +90,10 @@ test.describe('sur bureau', { tag: '@bureau' }, () => {
 
 		const volet = page.getByRole('region', { name: 'Routes' });
 		await expect(volet.getByRole('group', { name: /^Sortes affichées/ })).toBeVisible();
-		const premiereImage = await page.evaluate(() => (window as unknown as { premiereImage?: boolean }).premiereImage);
-		expect(premiereImage, 'la légende de la feuille, dès sa première image').toBe(true);
+		const premiereImage = () => page.evaluate(() => (window as unknown as { premiereImage?: boolean }).premiereImage);
+		// La légende peut être dans la page avant l'image qui la relève : on attend ce relevé, qui ne change plus ensuite.
+		await expect.poll(premiereImage, 'une image de la feuille').toBeDefined();
+		expect(await premiereImage(), 'la légende de la feuille, dès sa première image').toBe(true);
 	});
 
 	test('une feuille dont la liste n’a pas pu se charger s’affiche quand même, et le dit', async ({ page }) => {
