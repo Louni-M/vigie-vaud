@@ -1,3 +1,4 @@
+import { joursEntre, midiDe } from '#lib/dates.js';
 import type { EtatRestriction } from './etats.js';
 
 /**
@@ -39,9 +40,8 @@ const plage = ({ heureDebut: a, heureFin: b }: Dates) => (a && b ? { debut: a, f
 const COURT = new Intl.DateTimeFormat('fr-CH', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
 const SEMAINE = new Intl.DateTimeFormat('fr-CH', { weekday: 'long', timeZone: 'UTC' });
 const LONG = new Intl.DateTimeFormat('fr-CH', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
-const midi = (jour: string) => Date.parse(`${jour}T12:00:00Z`);
-const jourCourt = (jour: string) => COURT.format(midi(jour));
-const jourLong = (jour: string) => `${SEMAINE.format(midi(jour))} ${LONG.format(midi(jour))}`;
+const jourCourt = (jour: string) => COURT.format(midiDe(jour));
+const jourLong = (jour: string) => `${SEMAINE.format(midiDe(jour))} ${LONG.format(midiDe(jour))}`;
 
 /**
  * « Du lun. 12 oct. à 7 h 30 au ven. 23 oct. », ou en toutes lettres pour la fiche (« Du lundi 12 octobre 2026 … »).
@@ -71,9 +71,6 @@ export function ligneHoraires(d: Dates): string {
 /** « Levée le week-end » quand `WEEK_END` vaut « non » (en casse libre) ; rien pour « oui » ou vide. */
 export const leveeLeWeekEnd = (weekEnd: string | null): string | null =>
 	weekEnd?.trim().toLowerCase() === 'non' ? 'Levée le week-end' : null;
-
-/** Jours entre deux jours AAAA-MM-JJ. */
-const joursEntre = (de: string, a: string) => Math.round((midi(a) - midi(de)) / 86_400_000);
 
 /**
  * L'échéance, au jour près depuis `aujourdhui` (AAAA-MM-JJ, à Lausanne) : jusqu'à `DATE_FIN` pour l'en cours

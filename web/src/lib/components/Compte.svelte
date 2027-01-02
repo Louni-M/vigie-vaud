@@ -1,12 +1,16 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { dateLongue, joursRestants } from '#lib/dates.js';
+	import { aujourdhui } from '#lib/horloge.svelte.js';
 
 	let { fin, compact = false }: { fin?: string; compact?: boolean } = $props();
 
-	// Calculé dans le navigateur : une page pré-générée serait sinon figée au jour du build.
-	let jours: number | null = $state(null);
-	onMount(() => (jours = joursRestants(fin)));
+	// Calculé dans le navigateur : une page pré-générée serait sinon figée au jour du build. Le jour est celui de
+	// Lausanne, et le compte le suit quand il change.
+	let monte = $state(false);
+	onMount(() => void (monte = true));
+	const jour = $derived(aujourdhui());
+	const jours = $derived(monte ? joursRestants(fin, jour) : null);
 
 	// Formulation neutre : le délai sert d'abord à consulter le dossier.
 	const reste = (j: number) => (j === 1 ? 'encore 1 jour' : `encore ${j} jours`);

@@ -5,6 +5,7 @@
 	 * Les dates viennent de `conseils/import.json`, comme pour BadgeFraicheur.
 	 */
 	import { libelleBadgeSites } from '#lib/fraicheur.js';
+	import { maintenant } from '#lib/horloge.svelte.js';
 	import { dernierImport } from '#lib/imports-conseils.js';
 	import { importsCourants } from '#lib/imports-courants.svelte.js';
 	import type { Source } from '#lib/schema.js';
@@ -14,15 +15,11 @@
 	const imports = $derived(sources.map((s) => dernierImport(importsCourants(), s)));
 
 	/** L'âge affiché suit l'heure : relu toutes les 30 s. */
-	let maintenant = $state(new Date());
-	$effect(() => {
-		const t = setInterval(() => (maintenant = new Date()), 30_000);
-		return () => clearInterval(t);
-	});
+	const quand = $derived(maintenant());
 </script>
 
 <span class="badge" title="La plus ancienne des dernières mises à jour des sites de la plateforme {plateforme}"
-	>{libelleBadgeSites(imports, maintenant)}</span
+	>{libelleBadgeSites(imports, quand)}</span
 >
 
 <style>

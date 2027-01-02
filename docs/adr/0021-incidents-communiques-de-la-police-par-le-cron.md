@@ -86,7 +86,8 @@ Incidents ; la rubrique liste à part ceux qui ne nomment aucune commune.
   flux par le bas reste dans le fichier jusqu'à la fin de sa fenêtre. Un Incident plus récent que le plus ancien
   communiqué du flux et absent du flux (élément illisible compris) a été retiré par la police : il sort du fichier
   au passage suivant. Un communiqué daté de plus d'un jour dans le futur n'est pas lu. Le site applique aussi la
-  fenêtre à l'heure du visiteur, au cas où le cron s'arrêterait.
+  fenêtre à l'heure du visiteur, au cas où le cron s'arrêterait, et pendant toute la visite : un Incident qui en sort
+  quitte la liste et la carte d'une page restée ouverte.
 - **Le fichier n'est réécrit que si la liste change.** Un flux injoignable, illisible, plus lourd que 2 Mo (la
   lecture s'arrête en cours) ou sans aucun communiqué lisible, ou un `incidents.json` existant mais illisible (tronqué,
   autre version : l'écraser perdrait ce qui est sorti du flux), ne le touche pas et compte un échec de la source `polcant-incidents` dans `etat-sources.json`. Deux échecs

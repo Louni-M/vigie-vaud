@@ -12,7 +12,7 @@
 	import { typographier } from '#lib/almanach/typographie.js';
 	import { ErreurApi } from '#lib/api.js';
 	import BadgeFraicheur from '#lib/components/BadgeFraicheur.svelte';
-	import { jourDe } from '#lib/dates.js';
+	import { aujourdhui } from '#lib/horloge.svelte.js';
 	import { clicSimple, lienCommune, lienElement } from '#lib/registre/liens.js';
 	import type { Contexte } from '#lib/registre/types.js';
 	import type { Filtres } from './volet.js';
@@ -63,7 +63,8 @@
 
 	// Celle de la couche quand elle est chargée et rattachée : la même, à jour.
 	const r = $derived(routes.restrictions.find((x) => x.id === id && x.communes) ?? trouvee);
-	const f = $derived(r && ficheRestriction(r, { aujourdhui: jourDe(new Date()) }));
+	const jour = $derived(aujourdhui());
+	const f = $derived(r && ficheRestriction(r, { aujourdhui: jour }));
 	const freres = $derived(r && toutes ? memesTravaux(r, routes.restrictions) : []);
 </script>
 

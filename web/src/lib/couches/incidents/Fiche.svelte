@@ -9,6 +9,7 @@
 	import { untrack } from 'svelte';
 	import { typographier } from '#lib/almanach/typographie.js';
 	import BadgeFraicheur from '#lib/components/BadgeFraicheur.svelte';
+	import { maintenant } from '#lib/horloge.svelte.js';
 	import { clicSimple, lienCommune } from '#lib/registre/liens.js';
 	import type { Contexte } from '#lib/registre/types.js';
 	import type { Incident } from '#lib/schema.js';
@@ -45,7 +46,7 @@
 {#if incident}
 	<p class="quand">
 		Publié le <time datetime={incident.date}>{datePublication(incident.date)}</time>
-		<span class="muted">({depuis(incident.date, Date.now())})</span>
+		<span class="muted">({depuis(incident.date, maintenant().getTime())})</span>
 	</p>
 	{#if communes.length > 1}
 		<p class="communes">

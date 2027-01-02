@@ -3,11 +3,11 @@
 	 * La carte d'une restriction de circulation, partagée par l'onglet Routes, la liste du volet et l'aperçu sur
 	 * téléphone : la sorte et ses communes, le nom de la source, la période, l'échéance et la plage de nuit, la
 	 * remarque sur une ligne coupée. Sans `onclick`, elle ne s'ouvre pas. Rendue dans le navigateur seulement (les
-	 * restrictions y sont lues) : l'échéance est comptée depuis le jour du visiteur, à Lausanne.
+	 * restrictions y sont lues) : l'échéance est comptée depuis le jour qu'il est à Lausanne, et le suit.
 	 */
 	import type { Snippet } from 'svelte';
 	import { typographier } from '#lib/almanach/typographie.js';
-	import { jourDe } from '#lib/dates.js';
+	import { aujourdhui } from '#lib/horloge.svelte.js';
 	import { carteRestriction } from './cartes.js';
 	import type { Restriction } from './donnees.svelte.js';
 
@@ -30,7 +30,8 @@
 		children?: Snippet;
 	} = $props();
 
-	const c = $derived(carteRestriction(r, { aujourdhui: jourDe(new Date()), commune }));
+	const jour = $derived(aujourdhui());
+	const c = $derived(carteRestriction(r, { aujourdhui: jour, commune }));
 </script>
 
 <!-- Un vrai bouton quand elle s'ouvre, sans rôle ARIA à ajouter ; sinon un simple bloc. -->

@@ -6,6 +6,7 @@
 	 * à côté (EchecSource), pas dans le badge.
 	 */
 	import { dernierSucces, enPanneDepuis } from '#lib/couverture-courante.svelte.js';
+	import { maintenant } from '#lib/horloge.svelte.js';
 	import { etatExecution, libelleBadge, libelleBadgeEnPanne } from '#lib/fraicheur.js';
 	import { dernierImport } from '#lib/imports-conseils.js';
 	import { importsCourants } from '#lib/imports-courants.svelte.js';
@@ -25,11 +26,7 @@
 	const panne = $derived(source.fraicheur === 'import' && !source.conseil ? enPanneDepuis(source.id) : null);
 
 	/** L'âge affiché suit l'heure : relu toutes les 30 s. */
-	let maintenant = $state(new Date());
-	$effect(() => {
-		const t = setInterval(() => (maintenant = new Date()), 30_000);
-		return () => clearInterval(t);
-	});
+	const quand = $derived(maintenant());
 
 	/**
 	 * Un nom de service (« transport.opendata.ch ») peut passer à la ligne après un point, entre deux lettres, plutôt
@@ -40,7 +37,7 @@
 
 <span class="badge" class:muted={!etat.erreur && !panne} class:erreur={etat.erreur || panne} title={source.nom}
 	>{coupable(
-		panne ? libelleBadgeEnPanne(source, panne, etat.derniere instanceof Date ? etat.derniere : null, maintenant) : libelleBadge(source, etat, maintenant)
+		panne ? libelleBadgeEnPanne(source, panne, etat.derniere instanceof Date ? etat.derniere : null, quand) : libelleBadge(source, etat, quand)
 	)}</span
 >
 

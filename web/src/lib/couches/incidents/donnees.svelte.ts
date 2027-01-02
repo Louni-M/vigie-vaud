@@ -1,6 +1,7 @@
 import { lireJsonVersionne } from '#lib/chargement.js';
 import { DONNEES } from '#lib/config.js';
 import type { FichierIncidents, Incident } from '#lib/schema.js';
+import { maintenant as heureActuelle } from '#lib/horloge.svelte.js';
 import { getCommunes } from '#lib/socle/communes.js';
 import type { Commune } from '#lib/types.js';
 import { dansLaFenetre } from './incidents.js';
@@ -10,7 +11,8 @@ import { dansLaFenetre } from './incidents.js';
  * dépôt de données (ADR 0021), lu une fois par visite. Le site vérifie `version`, puis la forme de chaque Incident
  * (`lisible`) : un élément mal formé est sauté, un fichier sans liste est un échec, que « Réessayer » redemande. Une
  * commune que le site ne connaît pas (fusion récente, correction erronée) est retirée de l'Incident, qui va au fil du
- * canton s'il n'en nomme plus aucune. Le fichier manque tant que le cron ne l'a jamais écrit : la couche le dit,
+ * canton s'il n'en nomme plus aucune. La fenêtre de 90 jours suit l'heure : un Incident qui en sort pendant la visite
+ * quitte la couche sans relire le fichier. Le fichier manque tant que le cron ne l'a jamais écrit : la couche le dit,
  * sans erreur.
  */
 
@@ -52,7 +54,7 @@ export type EtatIncidents =
 
 export interface DonneesIncidents {
 	readonly etat: EtatIncidents;
-	/** Les Incidents lus, vides avant. */
+	/** Les Incidents de la fenêtre, à l'heure qu'il est ; vides avant la lecture. */
 	readonly incidents: Incident[];
 	/** Les communes, par n° OFS, une fois chargées. */
 	readonly communes: ReadonlyMap<number, Commune>;
@@ -65,18 +67,28 @@ export interface DonneesIncidents {
 export interface Options {
 	fetch: Fetch;
 	donnees?: string;
+	/** Horloge (ms) ; par défaut celle du site, que suivent les composants. */
 	maintenant?: () => number;
 }
 
-export function creerDonneesIncidents({ fetch: f, donnees = DONNEES, maintenant = () => Date.now() }: Options): DonneesIncidents {
-	let etat = $state.raw<EtatIncidents>({ etat: 'chargement' });
+export function creerDonneesIncidents({ fetch: f, donnees = DONNEES, maintenant = () => heureActuelle().getTime() }: Options): DonneesIncidents {
+	/** Le fichier tel qu'il a été lu : tous ses Incidents lisibles, ceux sortis de la fenêtre compris. */
+	let lecture = $state.raw<EtatIncidents>({ etat: 'chargement' });
+	let precedents: Incident[] = [];
+	/** Les Incidents de la fenêtre : la même liste d'un battement de l'horloge à l'autre tant qu'aucun n'en sort. */
+	const fenetre = $derived.by<Incident[]>(() => {
+		const dedans = lecture.etat === 'lu' ? dansLaFenetre(lecture.incidents, maintenant()) : [];
+		if (dedans.length !== precedents.length || dedans.some((i, n) => i !== precedents[n])) precedents = dedans;
+		return precedents;
+	});
+	const etat = $derived<EtatIncidents>(lecture.etat === 'lu' ? { ...lecture, incidents: fenetre } : lecture);
 	// eslint-disable-next-line svelte/prefer-svelte-reactivity -- remplacée d'un bloc, jamais modifiée
 	let communes = $state.raw<ReadonlyMap<number, Commune>>(new Map());
 	let enCours: Promise<Incident[]> | null = null;
 
 	function charger(): Promise<Incident[]> {
 		if (enCours) return enCours;
-		if (etat.etat === 'echec') etat = { etat: 'chargement' };
+		if (lecture.etat === 'echec') lecture = { etat: 'chargement' };
 		enCours = Promise.all([
 			lireJsonVersionne<FichierIncidents | null>(f, `${donnees}/incidents.json`, VERSION_INCIDENTS, {
 				init: { cache: 'no-cache' },
@@ -89,22 +101,27 @@ export function creerDonneesIncidents({ fetch: f, donnees = DONNEES, maintenant 
 				const index = new Map(cs.map((c) => [c.bfs, c]));
 				if (fichier === null) {
 					communes = index;
-					etat = { etat: 'absent' };
+					lecture = { etat: 'absent' };
 					return [];
 				}
 				if (!Array.isArray(fichier.incidents)) throw new Error('incidents.json sans liste d’Incidents');
 				const lus = (fichier.incidents as unknown[])
 					.filter(lisible)
 					.map((i) => ({ ...i, communes: i.communes.filter((bfs) => index.has(bfs)) }));
-				const incidents = dansLaFenetre(lus, maintenant());
 				communes = index;
 				const nombre = (n: unknown) => (Number.isInteger(n) && (n as number) >= 0 ? (n as number) : 0);
-				etat = { etat: 'lu', incidents, genere: fichier.genere, lus: nombre(fichier.lus), nonRepris: nombre(fichier.non_repris) };
-				return incidents;
+				lecture = {
+					etat: 'lu',
+					incidents: lus,
+					genere: fichier.genere,
+					lus: nombre(fichier.lus),
+					nonRepris: nombre(fichier.non_repris)
+				};
+				return fenetre;
 			})
 			.catch((e: unknown) => {
 				enCours = null;
-				etat = { etat: 'echec' };
+				lecture = { etat: 'echec' };
 				throw e;
 			});
 		return enCours;
@@ -115,14 +132,15 @@ export function creerDonneesIncidents({ fetch: f, donnees = DONNEES, maintenant 
 			return etat;
 		},
 		get incidents() {
-			return etat.etat === 'lu' ? etat.incidents : [];
+			return fenetre;
 		},
 		get communes() {
 			return communes;
 		},
 		charger,
 		async incident(id) {
-			return (await charger()).find((i) => i.id === id) ?? null;
+			await charger();
+			return fenetre.find((i) => i.id === id) ?? null;
 		}
 	};
 }
