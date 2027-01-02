@@ -22,7 +22,16 @@ Un Incident (communiqué de la police, `incidents.json`, ADR 0021) se cherche pa
 fin écrit le nom en minuscules, sans accents et lié par des tirets : `grep -i -e "Nom signalé" -e "nom-signale"
 incidents.json`. Sa clé est `polcant/` suivi de son `id` (`polcant/news-26822`). Un retrait d'Incident le retire du
 fichier entier, quelle que soit sa cible (`titre` convient) et son `texte` (non publié, il peut dire la raison). Il
-n'a pas d'empreinte : passer directement à l'étape 3.
+n'a pas d'empreinte : relever les graphies ci-dessous, puis passer à l'étape 3.
+
+**Relever toutes les graphies du nom**, dans le clone et dans son historique : l'étape 4 n'efface que celles qu'on lui
+donne. Chercher le nom de famille seul, sans tenir compte de la casse, avec et sans accents, puis noter chaque forme
+exacte trouvée (« Nom signalé », « SIGNALÉ Nom », `nom-signale` dans un lien, `nom_signale` dans un nom de fichier,
+`signal%C3%A9` dans une adresse codée) :
+
+```bash
+git log -p --all | grep -ioE ".{0,40}(signalé|signale|signal%C3%A9).{0,40}" | sort -u
+```
 
 ## 2. Calculer l'empreinte d'un point d'ordre du jour
 
@@ -59,7 +68,7 @@ Première fois : créer la clé (au moins 32 caractères aléatoires) et la pose
 sans qu'elle passe par l'historique du terminal ni par un fichier :
 
 ```bash
-python -c "import secrets; print(secrets.token_hex(32))"      # à copier dans le gestionnaire de mots de passe
+uv run python -c "import secrets; print(secrets.token_hex(32))"  # à copier dans le gestionnaire de mots de passe
 gh secret set RETRAITS_CLE -R Louni-M/vigie-vaud-donnees       # la coller à l'invite
 ```
 
@@ -99,6 +108,14 @@ uv run python conseils.py --depot ../../vigie-vaud-donnees --depuis $(date +%F)
 grep -rl "Nom signalé" ../../vigie-vaud-donnees/conseils/   # ne doit plus rien trouver
 ```
 
+Cette commande n'importe que les conseils. Pour un Incident, lancer son propre import, puis chercher chaque graphie dans
+son fichier :
+
+```bash
+uv run python incidents.py --depot ../../vigie-vaud-donnees   # « polcant/news-26822 : retrait » parmi les écartés
+grep -i -e "Nom signalé" -e "nom-signale" ../../vigie-vaud-donnees/incidents.json   # ne doit plus rien trouver
+```
+
 Le cron applique `retraits.json` à chaque import et à chaque rattrapage : le nom ne revient pas, même quand la
 source rapporte le titre d'origine ou insère un point avant celui qui est corrigé. Un fichier invalide fait échouer
 l'import (rien n'est écrit). Une cible introuvable, ou une empreinte qu'aucun point n'a plus (la source a changé le
@@ -135,9 +152,12 @@ de données, cron mis en pause (`gh workflow disable cron.yml -R Louni-M/vigie-v
 de lecture toujours arrêté (étape 3) :
 
 ```bash
-printf 'Nom signalé==>[particulier]\n' > /tmp/remplacements.txt
-git filter-repo --replace-text /tmp/remplacements.txt --force
-grep -r "Nom signalé" . ; git log -p | grep -c "Nom signalé"   # 0 et 0
+# Une ligne par graphie relevée à l'étape 1, la plus longue d'abord
+printf '%s\n' 'Nom signalé==>[particulier]' 'nom-signale==>particulier' > /tmp/remplacements.txt
+git filter-repo --replace-text /tmp/remplacements.txt --replace-message /tmp/remplacements.txt --force
+# 0 et 0 : les graphies dans les fichiers, puis le nom de famille seul dans tout l'historique
+git grep -i -c -e "Nom signalé" -e "nom-signale" | wc -l
+git log -p --all | grep -i -c -e "Nom signalé" -e "nom-signale" -e "signalé" -e "signale" -e "signal%C3%A9"
 git remote add origin https://github.com/Louni-M/vigie-vaud-donnees.git
 git push --force origin main
 rm /tmp/remplacements.txt
@@ -146,6 +166,12 @@ gh workflow enable cron.yml -R Louni-M/vigie-vaud-donnees
 
 Relancer ensuite le minuteur de la machine de lecture (`systemctl start vigie-lecture.timer`). Un passage ou une lecture
 parti d'un clone d'avant la réécriture refuse de pousser : c'est voulu, le suivant repart du nouvel historique.
+
+Le dernier compte peut trouver un homonyme ou un mot courant : lire ces lignes avant de conclure, et recommencer avec la
+graphie manquante si c'est bien la personne. Dans un lien, le remplacement casse l'adresse des anciennes versions, ce
+qui est voulu. Le lien d'un document encore publié par un conseil, lui, revient au prochain import tel que la source
+l'écrit : un retrait corrige un titre, pas une adresse. Il faut alors demander à la source de renommer le fichier, et le
+dire dans la réponse (étape 5).
 
 `/tmp/remplacements.txt` contient le nom : il ne doit jamais être commité, ni collé dans une issue. Les Pages du dépôt
 de données sont republiées au passage suivant du cron.
