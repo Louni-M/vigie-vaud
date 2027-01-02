@@ -22,6 +22,9 @@ dans les mêmes PR.
   renvoie vers leur liste filtrée.
 - Le dépôt de données est public dès sa création, et le workflow réutilisable n'est appelable qu'une fois le dépôt
   principal public : le cron n'est activé qu'au passage public de la fin de J0, et on le lance en local avant.
+- Un passage clone le dépôt de données à la tête de sa branche au moment où il démarre, et non au commit de son
+  événement : un passage attend dans la file la fin du précédent, qui a poussé entre-temps. Parti du commit de
+  l'événement, il referait le même travail et son push finirait en conflit sur `etat-sources.json`.
 - Le dépôt de données est publié par GitHub Actions (`upload-pages-artifact`, `deploy-pages`) dans le même job, après
   le commit qui sert d'archive : ni limite de builds Pages, ni doute sur le déclenchement par un push du
   `GITHUB_TOKEN`. Un déploiement bloqué côté Pages est abandonné après 5 minutes et relancé une fois avec un
