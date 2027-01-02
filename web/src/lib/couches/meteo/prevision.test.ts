@@ -115,6 +115,21 @@ describe('fin de la série', () => {
 	});
 });
 
+describe('nuit du passage à l’heure d’été', () => {
+	it('distingue demain, journée de 23 heures, d’après-demain', () => {
+		// Le 28 mars 2027 n'a pas de 2 h : 24 lignes à partir de minuit finissent le 29 à 0 h.
+		const json = copie(lausanne);
+		const minuit = Date.parse('2027-03-28T00:00:00+01:00') / 1000;
+		json.hourly.time = json.hourly.time.map((_, i) => minuit + (i - 1) * 3600);
+		const t = Date.parse('2027-03-27T23:30:00+01:00');
+		const a = affichage(lirePrevision(json), LAUSANNE, t, t);
+		expect(a?.lignes.filter((l) => l.jour).map((l) => [l.heure, l.jour])).toEqual([
+			['0\u00a0h', 'demain'],
+			['0\u00a0h', 'après-demain']
+		]);
+	});
+});
+
 describe('nuit du retour à l’heure d’hiver', () => {
 	const a = affichage(lirePrevision(nuitHeureHiver), LAUSANNE, LU_EN_OCTOBRE, LU_EN_OCTOBRE);
 

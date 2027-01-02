@@ -3,7 +3,7 @@
 // de #2), sauf les sites des communes, regroupés par plateforme dans le volet.
 import { SvelteMap } from 'svelte/reactivity';
 import { dateHeure, type EtatCouverture } from './couverture.js';
-import { heureDe, jourDe } from './dates.js';
+import { dateLongue, heureDe, jourDe, joursEntre } from './dates.js';
 import type { SorteFraicheur, Source } from './schema';
 
 /**
@@ -48,11 +48,14 @@ const PREFIXES: Record<Agee, string> = { requete: 'consulté ', donnee: '', impo
 
 /**
  * L'heure du calcul d'un modèle, à Lausanne : « prévision du calcul de 15 h », « prévision du calcul d’hier, 22 h »
- * quand il date de la veille. Un âge (« il y a 3 h ») ne dirait pas qu'il s'agit d'un calcul, et non d'une mesure.
+ * quand il date de la veille, « prévision du calcul du 29 décembre 2026, 15 h » quand il est plus ancien. Un âge
+ * (« il y a 3 h ») ne dirait pas qu'il s'agit d'un calcul, et non d'une mesure.
  */
 function calcul(date: Date, maintenant: Date): string {
-	const hier = jourDe(date) !== jourDe(maintenant);
-	return `prévision du calcul ${hier ? 'd’hier, ' : 'de '}${heureDe(date)}`;
+	const jour = jourDe(date);
+	const jours = joursEntre(jour, jourDe(maintenant));
+	const quand = jours === 0 ? 'de ' : jours === 1 ? 'd’hier, ' : `du ${dateLongue(jour)}, `;
+	return `prévision du calcul ${quand}${heureDe(date)}`;
 }
 
 /** Tant que rien n'a été obtenu ; pour un conseil, `conseils/import.json` manque ou ne le cite pas. */

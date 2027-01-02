@@ -67,6 +67,12 @@ describe('libellé du badge de fraîcheur', () => {
 			);
 		});
 
+		it('donne la date d’un calcul plus ancien que la veille', () => {
+			expect(libelleBadge(meteo, { derniere: calcul, erreur: null }, new Date('2026-12-18T09:00:00Z'))).toBe(
+				'prévision du calcul du 14 décembre 2026, 15\u00a0h · MétéoSuisse par Open-Meteo'
+			);
+		});
+
 		it('écrit les minutes d’un calcul qui ne tombe pas à l’heure pile', () => {
 			expect(
 				libelleBadge(meteo, { derniere: new Date('2026-12-14T21:30:00Z'), erreur: null }, new Date('2026-12-14T22:00:00Z'))
