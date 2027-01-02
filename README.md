@@ -143,8 +143,8 @@ l'adresse, lue et écrite par le registre ([`web/src/lib/registre/url.ts`](web/s
 - les réglages des couches : `statuts`, `nature`, `historique`, `depuis` et `tri` (Permis), `communes` (Conseils),
   `sortes`, `etats` et `ordre` (Routes).
 
-Le marqueur « Autour de moi » n'est jamais écrit dans l'adresse ; le centre de la carte, lui, l'est. La mesure
-d'audience GoatCounter, active seulement si `VITE_GOATCOUNTER` est défini à la construction, compte chaque page par
+Le marqueur « Autour de moi » n'est jamais écrit dans l'adresse ; le centre de la carte, lui, l'est, sauf à moins de
+200 m de la position de l'appareil (ADR 0012). La mesure d'audience GoatCounter, active seulement si `VITE_GOATCOUNTER` est défini à la construction, compte chaque page par
 son chemin seul, sans ces paramètres ([`web/src/lib/audience.ts`](web/src/lib/audience.ts)).
 
 ### Masquage
