@@ -6,8 +6,8 @@ Elle porte le nombre de ses Incidents et prend une teinte selon l'âge du plus r
 Incidents ; la rubrique liste à part ceux qui ne nomment aucune commune.
 
 - **Voie Cron (ADR-0004).** Le flux `www.vd.ch/djes/polcant/flux.rss` n'envoie aucun en-tête CORS (mesuré le
-  11 décembre 2026) : le navigateur ne peut pas le lire. Le cron le lit à chaque passage, dans sa propre phase
-  après le commit des sondes (`pipeline/incidents.py`, appelé par `passage`), écrit `incidents.json` à la racine du
+  11 décembre 2026) : le navigateur ne peut pas le lire. Le cron le lit à chaque passage, sauf un rattrapage
+  ciblé, dans sa propre phase après le commit des sondes (`pipeline/incidents.py`, appelé par `passage`), écrit `incidents.json` à la racine du
   dépôt de données, réécrit l'état de la source dans `etat-sources.json` et committe les deux. Une erreur imprévue
   de cette phase devient le motif de l'échec de la source (son type seul : un message peut citer un titre) et
   n'arrête pas le passage.

@@ -21,8 +21,8 @@ Noter la **clé** de chaque élément touché (le chemin sans `conseils/`, `obje
 Un Incident (communiqué de la police, `incidents.json`, ADR 0021) se cherche par son titre ou par son lien, dont la
 fin écrit le nom en minuscules, sans accents et lié par des tirets : `grep -i -e "Nom signalé" -e "nom-signale"
 incidents.json`. Sa clé est `polcant/` suivi de son `id` (`polcant/news-26822`). Un retrait d'Incident le retire du
-fichier entier, quelle que soit sa cible (`titre` convient) et son `texte` (non publié, il peut dire la raison). Il
-n'a pas d'empreinte : relever les graphies ci-dessous, puis passer à l'étape 3.
+fichier entier, quelle que soit sa cible (`titre` convient) et son `texte`. Ce `texte` n'est pas montré sur le site, mais
+`retraits.json` est public : écrire « Retrait demandé », jamais la raison ni rien sur la personne. Il n'a pas d'empreinte : relever les graphies ci-dessous, puis passer à l'étape 3.
 
 **Relever toutes les graphies du nom**, dans le clone et dans son historique : l'étape 4 n'efface que celles qu'on lui
 donne. Chercher le nom de famille seul, sans tenir compte de la casse, avec et sans accents, puis noter chaque forme
@@ -121,7 +121,8 @@ grep -i -e "Nom signalé" -e "nom-signale" ../../vigie-vaud-donnees/incidents.js
 ```
 
 L'import doit réussir, et l'Incident ne plus être dans le fichier. La commande liste les communiqués écartés avec leur
-motif : `retrait`, ou un autre (`nom`, `avis`) quand une règle l'écartait déjà ; rien s'il n'est plus dans le flux.
+motif : `retrait`, ou un autre (`nom`, `avis`) quand une règle l'écartait déjà ; rien s'il n'est plus ni dans le flux ni
+dans `incidents.json`.
 
 Le cron applique `retraits.json` à chaque import et à chaque rattrapage : le nom ne revient pas, même quand la
 source rapporte le titre d'origine ou insère un point avant celui qui est corrigé. Un fichier invalide fait échouer
@@ -171,8 +172,16 @@ git filter-repo --replace-text /tmp/remplacements.txt --replace-message /tmp/rem
 
 **Un lien visé par un retrait ne se remplace pas.** La purge réécrit aussi `retraits.json`. Si un retrait
 `document:<lien>` a le nom dans son lien, remplacer cette graphie change sa cible : le retrait ne trouve plus le document
-au prochain import, et le titre d'origine revient. Ne pas mettre cette graphie dans les remplacements. Elle reste alors
-dans le lien, qui est l'adresse de la source : un retrait corrige un titre, pas une adresse. Demander à la source de
+au prochain import, et le titre d'origine revient. Ne pas mettre cette graphie dans les remplacements. Si elle est aussi
+dans un titre (souvent le nom du fichier), remplacer le champ entier, tel qu'il est écrit dans chaque version du fichier,
+guillemets compris ; le lien n'est pas touché :
+
+```bash
+git log -p --all -- conseils/ | grep -i "nom-signale" | grep -oE '"titre": ".*"' | sort -u   # chaque titre à remplacer
+printf '%s\n' '"titre": "nom-signale.pdf"==>"titre": "Pétition"' >> /tmp/remplacements.txt
+```
+
+La graphie reste alors dans le lien, qui est l'adresse de la source : un retrait corrige un titre, pas une adresse. Demander à la source de
 renommer le fichier, et le dire dans la réponse (étape 5). Dans le lien d'un Incident, qui sort du fichier entier, la
 graphie se remplace.
 

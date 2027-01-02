@@ -168,7 +168,9 @@
 					donne, et les objets dont ils sont auteur·e·s. Elles viennent de sources publiques&nbsp;: <span translate="no">OpenParlData</span>, qui
 					réunit les données du Grand Conseil et de quelques conseils communaux, et les sites des communes, pour les
 					autres conseils. Des avis officiels d’enquête publique de la CAMAC, le site ne publie aucun nom de
-					personne&nbsp;: il ne reprend pas les champs qui en contiennent et masque ceux des descriptions.
+					personne&nbsp;: il ne reprend pas les champs qui en contiennent et masque ceux des descriptions. Une description
+					peut contenir un téléphone ou un courriel que le canton y a laissé&nbsp;: il est affiché tel quel, sans être
+					enregistré.
 				</p>
 
 				<h3 id="elus-connus">La liste des élu·e·s connu·e·s</h3>

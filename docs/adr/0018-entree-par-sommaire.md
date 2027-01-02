@@ -89,8 +89,9 @@ seulement signaler le conflit (le défaut resterait).
   vers un élément ouvre sa rubrique ; un élément ouvert depuis le sommaire écrit `volet=sommaire`. Les liens déjà
   partagés restent valides.
 - Le nombre d'une rubrique est celui de sa liste à l'ouverture : la même fonction de compte, avec les réglages par
-  défaut de la couche et la zone de la carte. Une source en échec rend sa ligne « indisponible », jamais un nombre
-  partiel.
+  défaut de la couche et la zone de la carte. Quand la lecture dont vient ce nombre a échoué, la ligne est
+  « indisponible », jamais un nombre partiel ; l'échec d'une autre lecture de la même source (une fiche, une année
+  d'historique des permis) laisse le nombre, qui reste complet, et se dit dans la rubrique (janvier 2027).
 - ~~Une fiche commune ouverte fait dessiner à la carte la couche de son onglet courant, sans changer le panneau : un
   visiteur qui lit les permis de Morges les voit sur la carte, même si la rubrique Routes est ouverte à gauche.~~
   Remplacée en décembre 2026 : voir « Amendement : le dernier sujet choisi » ci-dessous.
