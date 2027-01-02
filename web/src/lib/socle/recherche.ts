@@ -69,6 +69,27 @@ export function avecAdresses(locaux: readonly Resultat[], adresses: readonly Res
 	return [...locaux, ...uniques].slice(0, RESULTATS_MAX);
 }
 
+/**
+ * Une clé par résultat, pour la liste : une ligne qui a le focus le garde quand des résultats arrivent au-dessus
+ * d'elle. Deux résultats d'un même type et d'un même libellé se distinguent par leur rang parmi eux.
+ */
+export function clesDesResultats(resultats: readonly Resultat[]): string[] {
+	const vus = new Map<string, number>();
+	return resultats.map((r) => {
+		const nom = `${r.type}:${r.libelle}`;
+		const rang = vus.get(nom) ?? 0;
+		vus.set(nom, rang + 1);
+		return `${nom}:${rang}`;
+	});
+}
+
+/**
+ * La saisie peut être une adresse, un lieu ou un NPA : elle n'est envoyée à swisstopo que dans ce cas. Plus de quatre
+ * chiffres seuls sont un n° de dossier, que la Recherche reconnaît sans réseau.
+ */
+export const adresseCherchable = (saisie: string): boolean =>
+	normaliser(saisie).length >= 3 && !/^\d{5,}$/.test(saisie.replace(/\s/g, ''));
+
 interface Lieu {
 	attrs: { origin: string; label: string; detail?: string; lat: number; lon: number };
 }
@@ -100,7 +121,7 @@ const nettoyer = (label: string) =>
 
 /**
  * Adresses et lieux swisstopo (geo.admin.ch) du canton pour une saisie. Rejette si swisstopo est injoignable, trop
- * lent (`delaiDepasse`) ou répond une erreur HTTP : la Recherche le dit, au lieu d'annoncer qu'il n'y a rien.
+ * lent (`delaiDepasse`), ou répond une erreur HTTP ou autre chose qu'une liste : la Recherche le dit, au lieu d'annoncer qu'il n'y a rien.
  */
 export async function chercherAdresses(
 	f: typeof fetch,
@@ -121,8 +142,9 @@ export async function chercherAdresses(
 	}).toString();
 	const r = await requeteAvecDelai(f, url);
 	if (!r.ok) throw new Error(`Recherche swisstopo : HTTP ${r.status}`);
-	const json: { results?: Lieu[] } = await r.json();
-	return (json.results ?? [])
+	const json: { results?: Lieu[] } | null = await r.json();
+	if (!Array.isArray(json?.results)) throw new Error('Recherche swisstopo : réponse sans liste de résultats');
+	return json.results
 		.filter((l) => vaudois(l, communes))
 		.map(({ attrs: a }) => ({
 			type: 'adresse',

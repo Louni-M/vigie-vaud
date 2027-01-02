@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { ancienEtActuelle, avecAdresses, chercherAdresses, chercherCommunes, resultatsLocaux } from './recherche.js';
+import { adresseCherchable, clesDesResultats, ancienEtActuelle, avecAdresses, chercherAdresses, chercherCommunes, resultatsLocaux } from './recherche.js';
 import { delaiDepasse } from '#lib/chargement.js';
 import { delaiExpire, sansReponse } from '#tests/sans-reponse.js';
 import { commune } from '#tests/faux-canton.js';
@@ -125,11 +125,46 @@ describe('adresses et lieux swisstopo', () => {
 		);
 	});
 
+	it.each([{ error: 'format inattendu' }, { results: null }, null])(
+		'rejette une réponse sans liste de résultats, au lieu d’annoncer qu’il n’y a rien : %j',
+		async (corps) => {
+			await expect(chercherAdresses(async () => reponse(corps), 'pully', [PULLY])).rejects.toThrow('sans liste');
+		}
+	);
+
 	it('rejette quand swisstopo est injoignable ou ne répond pas à temps', async () => {
 		await expect(chercherAdresses(() => Promise.reject(new TypeError('réseau')), 'pully', [PULLY])).rejects.toThrow(
 			'réseau'
 		);
 		delaiExpire();
 		await expect(chercherAdresses(sansReponse, 'pully', [PULLY])).rejects.toSatisfy(delaiDepasse);
+	});
+});
+
+describe('ce qui part à la recherche d’adresses', () => {
+	it.each(['Pully', '1009', 'rue du Lac 12', '25 rue 12', '1009 Pully'])('« %s » peut être une adresse ou un NPA', (q) => {
+		expect(adresseCherchable(q)).toBe(true);
+	});
+
+	it.each(['26010', '260101', ' 260 101 ', 'pu', ''])('« %s » n’est pas envoyé', (q) => {
+		expect(adresseCherchable(q)).toBe(false);
+	});
+});
+
+describe('clés de la liste', () => {
+	const element = (libelle: string, n: string): Resultat => ({
+		type: 'element',
+		nomRubrique: 'Trains',
+		libelle,
+		couche: 'trains',
+		element: n
+	});
+
+	it('gardent à chaque résultat la sienne quand d’autres arrivent avant lui, et restent uniques', () => {
+		const adresse: Resultat = { type: 'adresse', categorie: 'Adresse', libelle: 'Pully', lon: 6.6, lat: 46.5 };
+		const [cle] = clesDesResultats([adresse]);
+		const cles = clesDesResultats([element('Gare Pully', '1'), element('Gare Pully', '2'), adresse]);
+		expect(cles[2]).toBe(cle);
+		expect(new Set(cles).size).toBe(3);
 	});
 });

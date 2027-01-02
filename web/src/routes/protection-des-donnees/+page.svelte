@@ -14,7 +14,7 @@
 	// sommaire et les diagrammes (#165) résument le texte sans rien y ajouter : la page se lit sans eux.
 
 	/** À changer quand le fond de la page change, pas pour une retouche de forme. */
-	const MISE_A_JOUR = '2026-12-14';
+	const MISE_A_JOUR = '2027-01-02';
 	const miseAJour = new Intl.DateTimeFormat('fr-CH', { dateStyle: 'long', timeZone: 'UTC' }).format(
 		new Date(MISE_A_JOUR)
 	);
@@ -299,8 +299,10 @@
 								d’adresses
 							</th>
 							<td role="cell" data-titre="Pays">Suisse</td>
-							<td role="cell" data-titre="Données reçues">votre adresse IP, la zone affichée et le texte d’une recherche d’adresse</td
-							>
+							<td role="cell" data-titre="Données reçues">
+								votre adresse IP, la zone affichée et ce que vous tapez dans la recherche, dès trois caractères, sauf un
+								n°&nbsp;de dossier seul
+							</td>
 							<td role="cell" data-titre="Garantie">en Suisse</td>
 						</tr>
 						<tr role="row" data-destinataire="vd">
@@ -338,7 +340,8 @@
 					</tbody>
 				</table>
 				<p class="note">
-					<strong>«&nbsp;Autour de moi&nbsp;»</strong>&nbsp;: la position de votre appareil n’est envoyée à personne&nbsp;; la carte
+					<strong>«&nbsp;Autour de moi&nbsp;»</strong>&nbsp;: la position de votre appareil n’est envoyée à personne, et n’entre pas
+					dans l’adresse de la page, donc pas dans un lien que vous partagez&nbsp;; la carte
 					charge ensuite la zone autour d’elle auprès de <span translate="no">swisstopo</span> et du canton, comme pour tout déplacement de la
 					carte.
 				</p>

@@ -139,7 +139,7 @@
 		document.getElementById('fiche-titre')?.focus();
 	}
 
-	/** Adresse cherchée ou position GPS, marquée sur la carte ; jamais écrite dans l'URL. */
+	/** Adresse cherchée ou position de l'appareil, marquée sur la carte ; la marque n'est jamais écrite dans l'adresse. */
 	let repere: [number, number] | null = $state(null);
 
 	const couverture = $derived(couvertureCourante(data.communes));
@@ -160,8 +160,15 @@
 		registre.oublierAvis();
 		// Un élément cherché s'ouvre dans sa rubrique.
 		if (r.type === 'adresse') {
+			// Le dernier choix l'emporte sur un élément encore cherché, qui déplacerait la carte ensuite.
+			registre.nouveauChoix();
+			const position = r.categorie === 'Position';
+			// La position de l'appareil ne quitte pas l'appareil : la vue centrée sur elle n'entre pas dans l'adresse.
+			registre.positionPrivee(position ? { lon: r.lon, lat: r.lat } : null);
 			repere = [r.lon, r.lat];
-			carte?.voler(r.lon, r.lat, r.categorie === 'Position' ? 15 : 16);
+			// Téléphone, depuis les Sujets : la carte, où est ce qu'on vient de choisir.
+			if (telephone.current) registre.affichage = 'carte';
+			carte?.voler(r.lon, r.lat, position ? 15 : 16, 0, position);
 		} else if (r.type === 'commune') {
 			// La fiche s'ouvre, et la carte cadre la commune.
 			repere = null;
@@ -441,6 +448,7 @@
 					communes={data.communes}
 					{chercherCouches}
 					bind:texte={texteRecherche}
+					choix={registre.choix}
 					plein={pleine}
 					onchoix={choixRecherche}
 					onouvrir={ouvrirRecherche}
@@ -800,7 +808,7 @@
 		}
 		/*
 		 * Recherche plein écran : le champ à la place de l'en-tête, et les résultats sur tout l'écran. L'en-tête, la
-		 * carte, l'aperçu, les liens, les sources et la barre des vues sont masqués, et sortent de l'ordre de tabulation.
+		 * carte, le panneau, l'aperçu, les liens, les sources et la barre des vues sont masqués, et sortent de l'ordre de tabulation.
 		 */
 		.recherche-pleine .recherche {
 			position: fixed;
@@ -810,6 +818,7 @@
 			visibility: visible;
 		}
 		.recherche-pleine .zone-carte,
+		.recherche-pleine .vue-panneau,
 		.recherche-pleine .barre-vues,
 		.recherche-pleine .evitement,
 		:global(header:has(~ .app.recherche-pleine)),
