@@ -1364,6 +1364,19 @@ def test_une_page_qui_perd_ou_contredit_le_total_ne_finit_pas_la_liste_en_silenc
     assert attendu in capsys.readouterr().err
 
 
+def test_une_derniere_page_qui_repete_un_document_en_cache_un_autre_et_le_journal_le_dit(tmp_path, horloge, capsys):
+    reseau = _reseau(horloge)
+    url = _recherche(reseau, ROPRAZ)
+    p = [_document_par_type(n, f"Préavis {n}-2026", "Préavis", "", "4 septembre 2026") for n in (901, 902)]
+    reseau.pages[url] = _resultats(1, 2, 3, *p)
+    reseau.pages[_page_suivante(url, 2)] = _resultats(3, 3, 3, p[1])
+
+    _passer(tmp_path, horloge, reseau, _sources(_ropraz()))
+
+    assert "liste incomplète à sa dernière page, 2 document(s) distinct(s) sur 3" in capsys.readouterr().err
+    assert len(list((tmp_path / "conseils/5798/objets").iterdir())) == 2
+
+
 def test_une_page_sans_total_au_milieu_de_la_liste_n_empeche_pas_de_lire_la_suite(tmp_path, horloge, capsys):
     reseau = _reseau(horloge)
     url = _recherche(reseau, ROPRAZ)
@@ -1477,3 +1490,21 @@ def test_une_annee_precedente_hors_du_bloc_du_module_se_lit_encore():
     (lue,) = _liste_du_module(f"<main>{bloc}{ligne}</main>", f"{MONTREUX}/ordredujour/")
 
     assert (lue.jour.isoformat(), lue.lien.endswith("?ID=4157")) == ("2025-12-10", True)
+
+
+def test_l_adresse_d_une_seance_sans_barre_finale_garde_son_ordre_du_jour(tmp_path, horloge):
+    reseau = _reseau(horloge)
+    _montreux_complet(reseau)
+    url = f"{MONTREUX}/ordredujour/"
+    page = reseau.pages[url]
+    assert "/ordredujour/?ID=" in page.corps
+    reseau.pages[url] = Page(page.corps.replace("/ordredujour/?ID=", "/ordredujour?ID="), entetes=page.entetes)
+    for lien in [lien for lien in reseau.pages if "/ordredujour/?ID=" in lien]:
+        reseau.pages[lien.replace("/ordredujour/?", "/ordredujour?")] = reseau.pages[lien]
+
+    _passer(tmp_path, horloge, reseau, _sources(_montreux()))
+
+    points = [len(_lire(tmp_path, f"conseils/5886/seances/{j}.json")["ordre_du_jour"]) for j in ("2026-09-09", "2026-10-07")]
+    assert points == [1, 4]
+    annee = '<div class="table-row-body">10.12.2025 <a href="/ordredujour?ID=4157">séance du 10 décembre 2025</a></div>'
+    assert len(_liste_du_module(f'<div class="tplCCIBPublicOrdreJour"><h1>2027</h1>{annee}</div>', url)) == 1

@@ -428,9 +428,10 @@ def _documents_d_une_recherche(robot: Robot, source: Source, recherche: Coreapi)
     ses documents. Elle s'arrête à la fin du total (« 1 à 60 sur 399 »), ou à une page qui ne donne rien de nouveau
     pour elle (un site qui ignorerait `page` rendrait la première sans fin), notée dans le journal si le total en
     annonçait d'autres. Ce total est le plus grand qu'une page ait annoncé : une page suivante qui n'en donne plus, ou
-    un plus petit, ne finit pas la liste. Sans aucun total, seule une page sans rien de nouveau la finit. Une première page sans document met
-    l'import en échec, sauf si elle dit elle-même « 0 sur 0 ». Un document qu'une page reprend d'une
-    autre, sous la même Séance, n'est lu qu'une fois. Sa première page doit se lire, sinon l'import est en échec : sans
+    un plus petit, ne finit pas la liste. Sans aucun total, seule une page sans rien de nouveau la finit. Une première
+    page sans document met l'import en échec, sauf si elle dit elle-même « 0 sur 0 ». Un document qu'une page reprend
+    d'une autre, sous la même Séance, n'est lu qu'une fois ; il a pu en cacher un autre, et le journal le dit quand la
+    liste finit avec moins de documents distincts que son total. Sa première page doit se lire, sinon l'import est en échec : sans
     elle, les Séances et les préavis seraient réécrits avec une partie de leurs documents."""
     site = source.site
     assert site is not None
@@ -451,6 +452,9 @@ def _documents_d_une_recherche(robot: Robot, source: Source, recherche: Coreapi)
         if total or (total == 0 and not lus):  # « 0 sur 0 » à côté de documents n'annonce rien
             annonce = max(annonce or 0, total)
         if annonce is not None and max(fin, len(documents)) >= annonce:
+            if len(vus) < annonce:
+                lu = f"{len(vus)} document(s) distinct(s) sur {annonce}"
+                journal(source.nom, f"liste incomplète à sa dernière page, {lu} ({liste})")
             break
         if not nouveaux:
             if annonce is not None:
@@ -945,7 +949,7 @@ def _liste_du_module(texte: str, url: str) -> list[_SeanceListee | str]:
         if any(c in classes for c in ("date-past", "date-nextmeeting", "date-future")):
             lignes.append(_pastille(noeud, int(annee[1]) if annee else None, url))
         elif "table-row-body" in classes and any(
-            "/ordredujour/" in (a.attr("href") or "") for a in noeud.elements() if a.tag == "a"
+            _ORDRE_DU_JOUR.search(a.attr("href") or "") for a in noeud.elements() if a.tag == "a"
         ):
             lignes.append(_ligne_d_annee(noeud, url))
         if len(lignes) > avant:
@@ -963,10 +967,13 @@ def _liens_de_seances(racine: Noeud, url: str) -> list[str]:
     return [lien for lien in liens_ if _est_une_seance(lien)]
 
 
+_ORDRE_DU_JOUR = re.compile(r"/ordredujour(?:[/?]|$)")
+
+
 def _est_une_seance(lien: str) -> bool:
-    """`/ordredujour/?ID=4311`, mais pas `/ordredujour/?MENU_ID=1`."""
+    """`/ordredujour/?ID=4311` ou `/ordredujour?ID=4311`, mais pas `/ordredujour/?MENU_ID=1`."""
     adresse = urlsplit(lien)
-    return "/ordredujour/" in adresse.path and bool(parse_qs(adresse.query).get("ID"))
+    return bool(_ORDRE_DU_JOUR.search(adresse.path)) and bool(parse_qs(adresse.query).get("ID"))
 
 
 def _pastille(noeud: Noeud, annee: int | None, url: str) -> _SeanceListee | str:
@@ -983,7 +990,7 @@ def _pastille(noeud: Noeud, annee: int | None, url: str) -> _SeanceListee | str:
 
 
 def _ligne_d_annee(noeud: Noeud, url: str) -> _SeanceListee | str:
-    a = next(a for a in noeud.elements() if a.tag == "a" and "/ordredujour/" in (a.attr("href") or ""))
+    a = next(a for a in noeud.elements() if a.tag == "a" and _ORDRE_DU_JOUR.search(a.attr("href") or ""))
     quand = _date_ecrite(espaces(noeud.texte()))
     if quand is None:
         return f"sans date : {espaces(a.texte())}"
