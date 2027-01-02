@@ -1344,6 +1344,40 @@ def test_une_recherche_sans_document_qui_ne_dit_pas_zero_met_l_import_en_echec(t
     assert "5798" not in _lire(tmp_path, "conseils/import.json")["conseils"]
 
 
+@pytest.mark.parametrize(
+    "seconde",
+    [
+        _sans_total(_resultats(0, 0, 0, '<article class="nouveau-theme"><a href="/n902">Préavis 902-2026</a></article>')),
+        _resultats(0, 0, 0),
+    ],
+    ids=["total perdu", "total contredit"],
+)
+def test_une_page_qui_perd_ou_contredit_le_total_ne_finit_pas_la_liste_en_silence(tmp_path, horloge, capsys, seconde):
+    reseau = _reseau(horloge)
+    url = _recherche(reseau, ROPRAZ)
+    reseau.pages[url] = _resultats(1, 1, 3, _document_par_type(901, "Préavis 901-2026", "Préavis", "", "4 septembre 2026"))
+    reseau.pages[_page_suivante(url, 2)] = seconde
+
+    _passer(tmp_path, horloge, reseau, _sources(_ropraz()))
+
+    attendu = "élément sauté, liste tronquée : rien de nouveau à la page 2, 1 document(s) lu(s) sur 3"
+    assert attendu in capsys.readouterr().err
+
+
+def test_une_page_sans_total_au_milieu_de_la_liste_n_empeche_pas_de_lire_la_suite(tmp_path, horloge, capsys):
+    reseau = _reseau(horloge)
+    url = _recherche(reseau, ROPRAZ)
+    p = [_document_par_type(n, f"Préavis {n}-2026", "Préavis", "", "4 septembre 2026") for n in (901, 902, 903)]
+    reseau.pages[url] = _resultats(1, 1, 3, p[0])
+    reseau.pages[_page_suivante(url, 2)] = _sans_total(_resultats(2, 2, 3, p[1]))
+    reseau.pages[_page_suivante(url, 3)] = _resultats(3, 3, 3, p[2])
+
+    _passer(tmp_path, horloge, reseau, _sources(_ropraz()))
+
+    assert len(list((tmp_path / "conseils/5798/objets").iterdir())) == 3
+    assert "tronquée" not in capsys.readouterr().err
+
+
 def test_les_documents_annonces_mais_pas_reconnus_sont_comptes_dans_le_journal(tmp_path, horloge, capsys):
     reseau = _reseau(horloge)
     reseau.pages[_recherche(reseau, ROPRAZ)] = _resultats(
@@ -1356,22 +1390,40 @@ def test_les_documents_annonces_mais_pas_reconnus_sont_comptes_dans_le_journal(t
     assert (tmp_path / "conseils/5798/objets/901-2026.json").exists()
 
 
-def test_un_lien_relatif_garde_le_document_du_preavis_et_de_la_seance(tmp_path, horloge):
+@pytest.mark.parametrize("prefixe", ["/", "", "pieces/"])
+def test_un_lien_relatif_part_de_la_page_des_documents(tmp_path, horloge, prefixe):
+    """Comme dans le navigateur, qui insère le fragment de la recherche dans `/documents-du-conseil`."""
     reseau = _reseau(horloge)
     documents = (
         _document_par_type(901, "Préavis 901-2026", "Préavis", "", "4 septembre 2026"),
         _document_par_type(902, "Procès-verbal", "Procès-verbal", "", "4 septembre 2026", "Séance du 18 juin 2026"),
     )
     reseau.pages[_recherche(reseau, ROPRAZ)] = _resultats(
-        1, 2, 2, *(d.replace(f'href="{ROPRAZ}/', 'href="/') for d in documents)
+        1, 2, 2, *(d.replace(f'href="{ROPRAZ}/', f'href="{prefixe}') for d in documents)
     )
 
     _passer(tmp_path, horloge, reseau, _sources(_ropraz()))
 
     objet = _lire(tmp_path, "conseils/5798/objets/901-2026.json")
     seance = _lire(tmp_path, "conseils/5798/seances/2026-06-18.json")
-    assert [d["lien"] for d in objet["documents"]] == [f"{ROPRAZ}/n901"]
-    assert [d["lien"] for d in seance["documents"]] == [f"{ROPRAZ}/n902"]
+    dossier = f"{ROPRAZ}/{prefixe.lstrip('/')}"
+    assert [d["lien"] for d in objet["documents"]] == [f"{dossier}n901"]
+    assert [d["lien"] for d in seance["documents"]] == [f"{dossier}n902"]
+
+
+def test_un_point_sans_titre_du_module_conseil_va_au_journal_et_ses_documents_a_la_seance(tmp_path, horloge, capsys):
+    """Montreux publie des cartes sans intitulé entre les points de ses Séances."""
+    reseau = _reseau(horloge)
+    _montreux_complet(reseau)
+    url = f"{MONTREUX}/ordredujour/?ID=4311"
+    page = reseau.pages[url]
+    reseau.pages[url] = Page(page.corps.replace("<p>Ordre du jour</p>", "<p> &nbsp; </p>"), entetes=page.entetes)
+
+    _passer(tmp_path, horloge, reseau, _sources(_montreux()))
+
+    seance = _lire(tmp_path, "conseils/5886/seances/2026-09-09.json")
+    assert (seance["ordre_du_jour"], len(seance["documents"])) == ([], 1)
+    assert f"élément sauté, 1 point(s) sans titre : {url}" in capsys.readouterr().err
 
 
 def _renommer_les_classes(reseau, *classes):
@@ -1410,5 +1462,18 @@ def test_un_module_conseil_dont_aucune_seance_ne_se_reconnait_met_l_import_en_ec
     assert "5886" not in _lire(tmp_path, "conseils/import.json")["conseils"]
 
 
-def test_un_module_conseil_sans_aucun_lien_de_seance_est_une_liste_vide():
-    assert _liste_du_module('<div class="tplCCIBPublicOrdreJour"><h1>Séances 2027</h1></div>', MONTREUX) == []
+@pytest.mark.parametrize("menu", ["", "/ordredujour/?MENU_ID=1", "/ordredujour/?ID=4311"])
+def test_un_module_conseil_vide_le_reste_quels_que_soient_les_liens_du_menu(menu):
+    bloc = '<div class="tplCCIBPublicOrdreJour"><h1>Séances 2027</h1><a href="/ordredujour/?MENU_ID=2">Archives</a></div>'
+    nav = f'<nav><a href="{menu}">Conseil</a></nav>' if menu else ""
+
+    assert _liste_du_module(f"<main>{nav}{bloc}</main>", f"{MONTREUX}/ordredujour/") == []
+
+
+def test_une_annee_precedente_hors_du_bloc_du_module_se_lit_encore():
+    bloc = '<div class="tplCCIBPublicOrdreJour"><h1>Séances 2027</h1></div>'
+    ligne = '<div class="table-row-body">10.12.2025 <a href="/ordredujour/?ID=4157">séance du 10 décembre 2025</a></div>'
+
+    (lue,) = _liste_du_module(f"<main>{bloc}{ligne}</main>", f"{MONTREUX}/ordredujour/")
+
+    assert (lue.jour.isoformat(), lue.lien.endswith("?ID=4157")) == ("2025-12-10", True)

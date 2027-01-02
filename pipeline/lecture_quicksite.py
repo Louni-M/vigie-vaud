@@ -87,7 +87,7 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 from datetime import date
-from urllib.parse import urlencode, urljoin, urlsplit
+from urllib.parse import parse_qs, urlencode, urljoin, urlsplit
 
 from bruts import Bruts
 from mesure_sites import Mesure, PagesLues, RobotCompteur, liens
@@ -104,6 +104,7 @@ from socle_lecture import (
     journal,
     meeting,
     point,
+    points_avec_titre,
 )
 
 TYPE_PREAVIS = "Préavis"  # le type d'un préavis lu dans une liste de documents
@@ -426,7 +427,8 @@ def _documents_d_une_recherche(robot: Robot, source: Source, recherche: Coreapi)
     la fenêtre peut avoir des documents sur n'importe quelle page. Lire moins réécrirait l'élément avec une partie de
     ses documents. Elle s'arrête à la fin du total (« 1 à 60 sur 399 »), ou à une page qui ne donne rien de nouveau
     pour elle (un site qui ignorerait `page` rendrait la première sans fin), notée dans le journal si le total en
-    annonçait d'autres ; sans total lisible, seule cette page finit la liste. Une première page sans document met
+    annonçait d'autres. Ce total est le plus grand qu'une page ait annoncé : une page suivante qui n'en donne plus, ou
+    un plus petit, ne finit pas la liste. Sans aucun total, seule une page sans rien de nouveau la finit. Une première page sans document met
     l'import en échec, sauf si elle dit elle-même « 0 sur 0 ». Un document qu'une page reprend d'une
     autre, sous la même Séance, n'est lu qu'une fois. Sa première page doit se lire, sinon l'import est en échec : sans
     elle, les Séances et les préavis seraient réécrits avec une partie de leurs documents."""
@@ -435,21 +437,25 @@ def _documents_d_une_recherche(robot: Robot, source: Source, recherche: Coreapi)
     documents: list[_DocumentDeRecherche] = []
     vus: set[_DocumentDeRecherche] = set()
     liste = f"la recherche du nœud {recherche.noeud}"
+    annonce: int | None = None  # le total de la recherche, d'après les pages déjà lues
     for page in range(1, PAGES_MAX + 1):
         reponse = _page_de_liste(robot, source, _url_de_recherche(site, recherche, page), page, liste)
         if reponse is None:
             break
-        lus, fin, total = _page_de_resultats(source.nom, reponse.texte, reponse.url)
+        lus, fin, total = _page_de_resultats(source.nom, reponse.texte, reponse.url, site.seances)
         nouveaux = [d for d in lus if d not in vus]
         if page == 1 and not lus and total != 0:
             raise ValueError(f"{reponse.url} : aucun document, sans le total à zéro d'une recherche vide")
         vus.update(nouveaux)
         documents += nouveaux
-        if total is not None and fin >= total:
+        if total or (total == 0 and not lus):  # « 0 sur 0 » à côté de documents n'annonce rien
+            annonce = max(annonce or 0, total)
+        if annonce is not None and max(fin, len(documents)) >= annonce:
             break
         if not nouveaux:
-            if total is not None:
-                journal(source.nom, f"liste tronquée : rien de nouveau à la page {page}, {fin} sur {total} ({liste})")
+            if annonce is not None:
+                lu = f"{len(documents)} document(s) lu(s) sur {annonce}"
+                journal(source.nom, f"liste tronquée : rien de nouveau à la page {page}, {lu} ({liste})")
             break
     else:
         _liste_tronquee(source.nom, liste)
@@ -461,11 +467,14 @@ def _quand(d: _DocumentDeRecherche) -> date | None:
     return d.jour or d.publie
 
 
-def _page_de_resultats(nom: str, texte: str, url: str) -> tuple[list[_DocumentDeRecherche], int, int | None]:
+def _page_de_resultats(
+    nom: str, texte: str, url: str, page_des_documents: str
+) -> tuple[list[_DocumentDeRecherche], int, int | None]:
     """Les documents d'une page de résultats, et la position de sa fin dans le total (« 1 à 60 sur 399 éléments
     trouvés »), `None` pour un total que la page ne donne pas. Lève `ValueError` pour un fragment sans liste de
     documents, ou dont aucun document ne se lit alors que la page en a ou en annonce ; ceux qu'elle annonce et que la
-    lecture ne reconnaît pas sont comptés dans le journal."""
+    lecture ne reconnaît pas sont comptés dans le journal. Le fragment se lit dans `page_des_documents`, où le
+    navigateur l'insère : ses liens relatifs partent d'elle, et non de `url`, l'adresse de la recherche."""
     racine = arbre(texte)
     # La liste du thème de 2023 (`tplDocumentConseil`), ou celle d'un thème plus ancien (Rolle, Trélex).
     liste = racine.premier(lambda n: "tplDocumentConseil" in n.classes() or n.attr("id") == "search-standard-result")
@@ -479,7 +488,7 @@ def _page_de_resultats(nom: str, texte: str, url: str) -> tuple[list[_DocumentDe
     groupes = [n for n in liste.elements() if "accordion-item" in n.classes()]
     for groupe, seance in [(g, _libelle_du_groupe(g)) for g in groupes] or [(liste, None)]:
         for noeud, entete in _documents_et_entetes(groupe):
-            lu = _document_de_recherche(noeud, seance or entete, url)
+            lu = _document_de_recherche(noeud, seance or entete, page_des_documents)
             if isinstance(lu, str):
                 illisibles += 1
                 journal(nom, f"document illisible ({lu})")
@@ -521,10 +530,12 @@ _LIEN_NOEUD = re.compile(r"/n\d+$")
 
 
 def _document_de_recherche(noeud: Noeud, seance: str | None, url: str) -> _DocumentDeRecherche | str:
-    """Un document de la recherche, ou la raison pour laquelle il ne se lit pas."""
-    liens = [a for a in noeud.elements() if a.tag == "a" and _LIEN_NOEUD.search(a.attr("href") or "")]
+    """Un document de la recherche, ou la raison pour laquelle il ne se lit pas ; `url` : la page d'où partent ses liens
+    relatifs."""
+    ancres = [(a, urljoin(url, a.attr("href") or "")) for a in noeud.elements() if a.tag == "a"]
+    liens = [(a, lien) for a, lien in ancres if _LIEN_NOEUD.search(lien)]
     titre = noeud.texte_du_premier(lambda n: n.tag in ("h5", "h6"))
-    titre = titre or next((espaces(a.texte()) for a in liens if espaces(a.texte())), "")
+    titre = titre or next((espaces(a.texte()) for a, _ in liens if espaces(a.texte())), "")
     if not liens:
         return f"sans lien vers le document : {titre or url}"
     filtres = {
@@ -545,8 +556,8 @@ def _document_de_recherche(noeud: Noeud, seance: str | None, url: str) -> _Docum
     publie = re.search(r"Publié le\s+(.+)", espaces(noeud.texte()))
     objet = filtres["ext_id"].attr("data-filter-value") if "ext_id" in filtres else None
     return _DocumentDeRecherche(
-        lien=urljoin(url, liens[0].attr("href") or ""),
-        titre=titre or (liens[0].attr("href") or "").rsplit("/", 1)[-1],
+        lien=liens[0][1],
+        titre=titre or liens[0][1].rsplit("/", 1)[-1],
         type=type_ or None,
         seance=seance,
         jour=jour,
@@ -907,7 +918,7 @@ def _module_conseil(robot: Robot, source: Source, depuis: date | None, avec_obje
             # Séance l'import, qui garde les documents archivés, les y laisserait pour toujours.
             if numero is None and fiche not in non_lues:
                 documents += lu.documents
-        seances.append(ligne.meeting(points, documents))
+        seances.append(ligne.meeting(points_avec_titre(source.nom, points, ligne.lien), documents))
     for objet in fiches.values():
         if objet is None or _en_double(source.nom, objets, objet["number"], objet["title"]["fr"], "le premier du site"):
             continue
@@ -917,7 +928,8 @@ def _module_conseil(robot: Robot, source: Source, depuis: date | None, avec_obje
 
 def _liste_du_module(texte: str, url: str) -> list[_SeanceListee | str]:
     """Les Séances de la liste du module, dans l'ordre du site : l'année en cours (pastilles), puis les années
-    précédentes (onglets), puis, comme illisibles, les liens vers une Séance qui ne sont dans aucune ligne reconnue.
+    précédentes (onglets), puis, comme illisibles, les liens du bloc du module vers une Séance qui ne sont dans aucune
+    ligne reconnue (un lien du menu, hors du bloc, n'est pas une Séance de la liste).
     Lève `ValueError` pour une page sans liste, ou dont aucune ligne ne se lit."""
     racine = arbre(texte)
     bloc = racine.premier(lambda n: "tplCCIBPublicOrdreJour" in n.classes())
@@ -938,7 +950,7 @@ def _liste_du_module(texte: str, url: str) -> list[_SeanceListee | str]:
             lignes.append(_ligne_d_annee(noeud, url))
         if len(lignes) > avant:
             reconnus.update(_liens_de_seances(noeud, url))
-    autres = dict.fromkeys(lien for lien in _liens_de_seances(racine, url) if lien not in reconnus)
+    autres = dict.fromkeys(lien for lien in _liens_de_seances(bloc, url) if lien not in reconnus)
     lignes += [f"présentation inconnue : {lien}" for lien in autres]
     if lignes and all(isinstance(ligne, str) for ligne in lignes):
         raise ValueError(f"{url} : aucune ligne de Séance lisible ({lignes[0]})")
@@ -948,7 +960,13 @@ def _liste_du_module(texte: str, url: str) -> list[_SeanceListee | str]:
 def _liens_de_seances(racine: Noeud, url: str) -> list[str]:
     """Les liens absolus vers la page d'une Séance du module (`/ordredujour/?ID=4311`) sous `racine`."""
     liens_ = (urljoin(url, a.attr("href") or "") for a in racine.elements() if a.tag == "a")
-    return [lien for lien in liens_ if "/ordredujour/" in lien and "ID=" in lien]
+    return [lien for lien in liens_ if _est_une_seance(lien)]
+
+
+def _est_une_seance(lien: str) -> bool:
+    """`/ordredujour/?ID=4311`, mais pas `/ordredujour/?MENU_ID=1`."""
+    adresse = urlsplit(lien)
+    return "/ordredujour/" in adresse.path and bool(parse_qs(adresse.query).get("ID"))
 
 
 def _pastille(noeud: Noeud, annee: int | None, url: str) -> _SeanceListee | str:
@@ -960,8 +978,7 @@ def _pastille(noeud: Noeud, annee: int | None, url: str) -> _SeanceListee | str:
         quand = date(annee, _MOIS_COURTS[mois.lower()], int(jour))
     except ValueError:
         return f"date impossible « {jour} {mois} {annee} »"
-    lien = noeud.premier(lambda n: n.tag == "a" and "ID=" in (n.attr("href") or ""))
-    page = urljoin(url, lien.attr("href") or "") if lien else None
+    page = next(iter(_liens_de_seances(noeud, url)), None)
     return _SeanceListee(f"Séance du {_jour_en_lettres(quand)}", quand, None, page)
 
 
@@ -1140,7 +1157,8 @@ def _module_conseil_externe(robot: Robot, source: Source, depuis: date | None) -
             journal(source.nom, f"Séance {lien} illisible (aucun point centerGroup)")
             continue
         pages_lues += 1
-        seances.append(ligne.meeting(*ordre_du_jour))
+        points, documents = ordre_du_jour
+        seances.append(ligne.meeting(points_avec_titre(source.nom, points, lien), documents))
     if lignes and illisibles == len(lignes):
         raise ValueError(f"{liste.url} : aucune ligne de Séance lisible")
     if pages_a_ouvrir and not pages_lues:

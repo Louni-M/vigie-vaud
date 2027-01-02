@@ -67,10 +67,11 @@ Les scrapers communaux, à partir de J3 Conseils communaux, produisent des séan
   ne garde que les Séances à venir). Une liste dont aucune ligne ne se lit est un import en échec, un élément
   illisible est sauté et noté dans le journal, et une date fictive est importée telle quelle. Une liste n'est vide
   que si rien n'y dit le contraire : une recherche `coreapi` sans document doit annoncer « 0 sur 0 » (un total
-  absent n'est pas un total nul, et la pagination continue alors jusqu'à une page sans rien de nouveau), et le module
-  Conseil de Quicksite ne doit contenir aucun lien vers une Séance hors des lignes reconnues. Un écart partiel (des
-  documents annoncés mais pas reconnus, un lien de Séance dans une présentation inconnue, un point d'ordre du jour
-  sans ses cellules) va au journal. Écartée : la panne
+  absent n'est pas un total nul, et la pagination continue alors jusqu'à une page sans rien de nouveau), et le bloc du
+  module Conseil de Quicksite ne doit contenir aucun lien vers une Séance (`?ID=`) hors des lignes reconnues ; les
+  liens du menu ne comptent pas. Un écart partiel va au journal : des documents annoncés mais pas reconnus, une
+  recherche qui s'arrête avant le plus grand total qu'une de ses pages a annoncé, un lien de Séance dans une
+  présentation inconnue, un point d'ordre du jour sans ses cellules ou sans titre (il n'est pas importé). Écartée : la panne
   au premier résultat vide ou inattendu du scraper, qui faisait deux règles et prenait chaque silence pour une
   panne.
 - Les issues des communes scrapées (`panne-source`, `import-conseils`, et `a-verifier` pour un conseil sans

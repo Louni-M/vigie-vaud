@@ -49,6 +49,7 @@ from socle_lecture import (
     journal,
     meeting,
     point,
+    points_avec_titre,
 )
 
 TABLEAUX_SEANCES = ("icmsTableFutureSitzungen", "icmsTablePastSitzungen")
@@ -131,8 +132,8 @@ def _ligne(brute: object, url: str) -> _Ligne | str:
 def _seance(ligne: _Ligne, texte: str, url: str, nom: str) -> dict:
     """La Séance à la forme d'un *meeting* d'OpenParlData, réduit aux champs que l'import lit : ses points, sans
     Objet relié, et tous les documents de la page (ADR-0010). Un document n'a pas de date : i-web n'en affiche pas,
-    ni sa mise en ligne. Un point sans ses deux cellules, numéro et titre, est sauté et noté dans le journal de la
-    commune (`nom`)."""
+    ni sa mise en ligne. Un point sans ses deux cellules, numéro et titre, ou au titre vide, est sauté et noté dans le
+    journal de la commune (`nom`)."""
     racine = arbre(texte)
     points = []
     for tr in racine.elements():
@@ -143,6 +144,7 @@ def _seance(ligne: _Ligne, texte: str, url: str, nom: str) -> dict:
             journal(nom, f"point illisible ({tr.attr('id')}, {len(cellules)} cellule) : {ligne.lien}")
             continue
         points.append(point(espaces(cellules[1].texte()), numero=espaces(cellules[0].texte())))
+    points = points_avec_titre(nom, points, ligne.lien)
     return meeting(ligne.nom, ligne.jour, _documents(racine, url), heure=ligne.heure, lien=ligne.lien, points=points)
 
 

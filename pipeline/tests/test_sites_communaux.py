@@ -503,7 +503,16 @@ def _texte(page):
     return page.corps if isinstance(page.corps, str) else page.corps.decode("utf-8")
 
 
-def test_un_point_sans_ses_cellules_est_note_dans_le_journal_et_la_seance_gardee(tmp_path, horloge, capsys):
+@pytest.mark.parametrize(
+    ("cellules", "raison"),
+    [
+        ('<td colspan="3">01 Adoption de l\'ordre du jour</td>', "point illisible ({}, 1 cellule)"),
+        ("<td>01</td><td> &nbsp; </td>", "1 point(s) sans titre : "),
+    ],
+)
+def test_un_point_sans_ses_cellules_ou_sans_titre_est_note_et_la_seance_gardee(
+    tmp_path, horloge, capsys, cellules, raison
+):
     reseau = Reseau(horloge, adresses={"www.blonay-saint-legier.ch": "195.65.10.22"})
     reseau.pages |= echantillon("i-web", "seances-blonay")
     (url,) = [u for u, p in reseau.pages.items() if 'id="traktanden_' in _texte(p)]
@@ -513,7 +522,7 @@ def test_un_point_sans_ses_cellules_est_note_dans_le_journal_et_la_seance_gardee
     ident = corps[debut:].split('"')[1]
     fin = corps.index("</tr>", debut)
     reseau.pages[url] = Page(
-        corps[:debut] + f'<tr id="{ident}"><td colspan="3">01 Adoption de l\'ordre du jour</td>' + corps[fin:],
+        corps[:debut] + f'<tr id="{ident}">{cellules}' + corps[fin:],
         entetes=page.entetes,
     )
     blonay = _site(5892, "Blonay - Saint-Légier", f"{BLONAY}/seances", f"{BLONAY}/conseil-communal")
@@ -523,4 +532,4 @@ def test_un_point_sans_ses_cellules_est_note_dans_le_journal_et_la_seance_gardee
     seance = _lire(tmp_path, "conseils/5892/seances/2026-09-29.json")
     assert [p["numero"] for p in seance["ordre_du_jour"]] == ["05", "06"]
     journal = capsys.readouterr().err
-    assert f"(site de la commune) : élément sauté, point illisible ({ident}, 1 cellule)" in journal
+    assert f"(site de la commune) : élément sauté, {raison.format(ident)}" in journal
