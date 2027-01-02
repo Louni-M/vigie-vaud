@@ -37,15 +37,15 @@ from schema import Objet
 
 MASQUE = "[particulier]"
 COORDONNEES = "[coordonnées]"
-ENTITE_RE = re.compile(
-    r"\b(?:S\.?A\.?|Sàrl|S\.à\.r\.l\.?|SARL|GmbH|AG|SNC|SCI|Ltd|Inc|"
+ENTITES = (
+    r"(?:S\.?A\.?|Sàrl|S\.à\.r\.l\.?|SARL|GmbH|AG|SNC|SCI|Ltd|Inc|"
     r"Swisscom|Sunrise|Salt|Orange|UPC|CFF|SBB|Migros|Coop|Banque|BCV|Raiffeisen|Poste|"
     r"Commune|Ville|Municipalit[ée]|[ÉE]tat|Canton|Conf[ée]d[ée]ration|Paroisse|[ÉE]glise|"
     r"Fondation|Association|Soci[ée]t[ée]|Coop[ée]rative|Communaut[ée]|PPE|Hoirie|Consortage|"
     r"Groupe|Holding|Immobili[eè]re?|Caisse|Assurances?|Fonds|Hôpital|H[ôo]pitaux|[ÉE]cole|Club|"
-    r"Romande Energie|Services?|Infra|SI\b|Syndicat|Entreprise|Cave|Domaine|Hôtel|Restaurant)(?!\w)",
-    re.I,
+    r"Romande Energie|Services?|Infra|SI|Syndicat|Entreprise|Cave|Domaine|Hôtel|Restaurant)(?!\w)"
 )
+ENTITE_RE = re.compile(rf"\b{ENTITES}", re.I)
 CIVILITE = r"(?:M\.|MM\.|Mme|Mmes|Mlle|Monsieur|Madame|Messieurs|Mesdames)"
 COMPTE_RE = re.compile(
     r"(pour\s+(?:le\s+)?compte\s+(?:de\s+(?:la\s+|l[’'´]\s*|de\s+)?|d[’'´]\s*|des\s+|du\s+))"
@@ -53,42 +53,43 @@ COMPTE_RE = re.compile(
     re.I,
 )
 NOM = r"[A-ZÀ-Ý](?:\.(?:-[A-ZÀ-Ý]\.)?|[\w’'´-]*)"  # « Dupont », « J. », « J.-P. »
-# Une particule de deux mots (« Alice de la Rivière », « Jean de l’Exemple », « Anna von der Exemple ») : elle se lit
-# avant la particule d'un mot, qui laisserait sinon la fin du nom lisible.
-PARTICULE_COMPOSEE = r"(?:(?:de\s+(?:la|le|les)|von\s+der|van\s+(?:der|den|de))\s+|de\s+l[’'´]\s*)"
-# Ce qui suit une particule sans être un nom de famille : l'organe ou le groupe de la personne (« M. Exemple de la
-# Commission des finances », « du Groupe des Verts »).
-ORGANE = (
-    r"(?:Commissions?|Municipalit[ée]|Commune|Ville|Conseil|Groupe|Canton|[ÉE]tat|Conf[ée]d[ée]ration|Parti|Entente|"
-    r"Soci[ée]t[ée]|Association|Fondation|Syndicat|Paroisse)(?!\w)"
+# Les particules d'un nom, une seule liste pour tous les contextes (civilité, déclencheur, pétition, « pour le compte
+# de »), la même que celle du site : un ou deux mots (« de », « della », « de la », « van den »), à majuscule ou non (« De
+# la Rivière »), ou une élision (« de l’Exemple », « d’Exemple »).
+PARTICULES = ("de", "du", "des", "la", "le", "les", "da", "dos", "di", "del", "della", "von", "van", "der", "den", "dem")
+_MOT_DE_PARTICULE = rf"(?:{'|'.join(f'[{p[0].upper()}{p[0]}]{p[1:]}' for p in PARTICULES)})\s+"
+# Ce qui suit une particule sans être un nom de famille : une entité (« M. Exemple de la Banque Cantonale »), ou l'organe
+# de la personne (« de la Commission des finances »). Dans sa casse ordinaire seulement : « de Sa » est un nom, « SA » non.
+PAS_UN_NOM = rf"(?:{ENTITES}|(?:Commissions?|Conseil|Parti|Entente)(?!\w))"
+PARTICULE = (
+    rf"(?:{_MOT_DE_PARTICULE}(?:{_MOT_DE_PARTICULE})?(?:[Ll][’'´]\s*)?|[Dd][’'´])"
+    rf"(?!(?:[Ll](?:a|es?)\s+|[Ll][’'´]\s*)?{PAS_UN_NOM}|{CIVILITE}\s)"
 )
-# Une particule au début ou au milieu d'un nom, après une civilité (« M. de Montexemple », « Mme Anne de la
-# Rivière ») ; `PARTICULE`, plus bas, sert aux pétitionnaires sans civilité.
-PARTICULE_DE_NOM = (
-    rf"(?:{PARTICULE_COMPOSEE}|(?:de|du|des|von|van|der|da|dos|di|del|della)\s+|d[’'´])(?!{ORGANE}|{CIVILITE}\s)"
-)
+# Juste après une civilité, un article seul n'est pas le début d'un nom : « Madame la Conseillère », « Monsieur le
+# Syndic ».
+PARTICULE_APRES_CIVILITE = rf"(?![Ll](?:a|es?)\s){PARTICULE}"
+# Juste après un déclencheur, seule une particule étrangère en est un (« Hoirie van den Exemple ») : « acquéreur du
+# Château » dit ce qui s'achète.
+PARTICULE_ETRANGERE = rf"(?=[VvDd](?:[ao]n|a|os|i|el|ella|er|en)\s){PARTICULE}"
 # La suite d'un nom composé écrit avec un tiret entre espaces, quand elle commence par une particule (« Zwart - Van
-# Blooijs ») ; « Dupont - Rapport de la commission » n'en a pas, et s'arrête au tiret.
-SUITE_DE_NOM = (
-    r"(?:\s+-\s+(?:[Vv]an|[Vv]on|[Dd]e|[Dd]u|[Dd]a|[Dd]i|[Dd]el|[Dd]er|[Ll]e|[Ll]a)(?:\s+(?:der|den|de|la|le))?"
-    rf"\s+{NOM}(?:\s+{NOM})*)?"
-)
+# Blooijs ») ; « Dupont - Rapport de la commission » n'en a pas, et s'arrête au tiret, comme « Dupont - Les vélos ».
+SUITE_DE_NOM = rf"(?:\s+-\s+(?![DdLl]es\s|[Dd][’'´]){PARTICULE}{NOM}(?:\s+{NOM})*)?"
 # Les correspondances de `CIVILITE_RE` du site, la ou les civilités (groupe 1) séparées des noms (groupe 2), et en plus
 # la suite d'un nom composé (le site ne masque que les permis).
 CIVILITE_RE = re.compile(
     rf"\b({CIVILITE}(?:\s+(?:et|&)\s+{CIVILITE})*\s+)"
-    rf"((?:{PARTICULE_DE_NOM})?{NOM}(?:\s+(?:(?:et|&)\s+)?(?:{PARTICULE_DE_NOM})?{NOM})*{SUITE_DE_NOM})"
+    rf"((?:{PARTICULE_APRES_CIVILITE})?{NOM}(?:\s+(?:(?:et|&)\s+)?(?:{PARTICULE})?{NOM})*{SUITE_DE_NOM})"
 )
-# Ce qui précède une particule composée : « Paul Exemple de la Tour-de-Peilz » peut dire la commune d'un·e élu·e.
-AVANT_PARTICULE_COMPOSEE = re.compile(rf"\s+{PARTICULE_COMPOSEE}")
+# Ce qui suit le nom d'un·e élu·e peut commencer par une particule : sa commune (« M. Paul Exemple de La Tour-de-Peilz »).
+AVANT_PARTICULE = re.compile(rf"\s+(?={PARTICULE})")
 ENTRE_PERSONNES = re.compile(r"(\s+(?:et|&)\s+)")
-LIAISONS = {"et", "&", "de", "du", "des", "da", "dos", "von", "van", "der", "le", "la"}
+LIAISONS = {"et", "&", *PARTICULES}
+DE_L_RE = re.compile(r"\b(de\s+)l[’'´]\s*", re.I)
 # L'auteur·e d'une pétition, sans civilité : une suite de noms propres, les particules comprises (« Paul de
 # Montexemple »), après « Pétition [au CC] [déposée le <date>] de » ; plusieurs auteur·e·s séparé·e·s par « et » ou une
 # virgule. La suite n'est prise que si un séparateur la termine (« et crts », « : », « - », « déposée »…) : « Pétition
 # de Montelly vit ! » n'est pas un nom.
-PARTICULE = rf"(?:{PARTICULE_COMPOSEE}|(?:de|du|des|von|van|der|da|dos|di|le|la)\s+|d[’'])"
-PERSONNE = rf"(?!{CIVILITE}\s){NOM}(?:\s+{PARTICULE}?{NOM})*"
+PERSONNE = rf"(?!{CIVILITE}\s)(?:{PARTICULE_ETRANGERE})?{NOM}(?:\s+(?:{PARTICULE})?{NOM})*"
 DATE = r"\d{1,2}(?:er)?\s+\w+\s+\d{4}"
 PETITION_RE = re.compile(
     rf"(\b[Pp][ée]tition(?:\s+au\s+CC)?(?:\s+d[ée]pos[ée]e?\s+le\s+{DATE})?\s+de\s+)"
@@ -136,6 +137,7 @@ VOIE = (
 )
 # Après un déclencheur, une adresse n'est pas un nom de plus (« Opposition de Paul Exemple, Chemin des Lilas 2 »).
 PERSONNE_HORS_VOIE = rf"(?!{VOIE}\s){PERSONNE}"
+DECLENCHEUR_AVANT_RE = re.compile(rf"{DECLENCHEUR}$")
 DECLENCHEUR_RE = re.compile(rf"({DECLENCHEUR})({PERSONNE_HORS_VOIE}(?:(?:\s+et|,)\s+{PERSONNE_HORS_VOIE})*)")
 FIN_DE_PARTIE = r"(?=\s+[-–]\s|\s*[,:;«»()\"“]|\s*$)"
 DANS_LA_PARTIE = r"(?:(?!\s[-–]\s)[^,:;«»()\"“])"
@@ -165,7 +167,12 @@ def masquer(titre: str, elus: Iterable[str] = (), petitionnaires: Iterable[tuple
         def est_connu(nom: str) -> bool:
             return _cle(nom) in connus or (en_contexte and _nom_partiel_connu(nom, noms_de_famille))
 
-        garde = [est_connu(n) or est_connu(AVANT_PARTICULE_COMPOSEE.split(n)[0]) for n in parties[0::2]]
+        def est_garde(nom: str) -> bool:
+            """Un·e élu·e connu·e, ou en contexte d'élu·e, suivi·e de sa commune."""
+            avant = (nom[: p.start()] for p in AVANT_PARTICULE.finditer(nom)) if en_contexte else ()
+            return est_connu(nom) or any(est_connu(a) for a in avant)
+
+        garde = [est_garde(n) for n in parties[0::2]]
         if all(garde):
             return m[0]
         if not any(garde):
@@ -232,7 +239,9 @@ def _masquer_petitionnaires(s: str, petitionnaires: Iterable[tuple[str, str]], c
 
 def _en_contexte_d_elu(avant: str, apres: str) -> bool:
     """Un contexte d'élu·e entoure-t-il la civilité ? `avant` et `apres` : le texte qui la précède et celui qui suit
-    ses noms."""
+    ses noms. Jamais juste après un déclencheur : « opposition de M. Exemple et consorts » n'est pas le fait d'un·e élu·e."""
+    if DECLENCHEUR_AVANT_RE.search(avant[-120:]):
+        return False
     if CONTEXTE_AVANT_RE.search(avant[-120:]):
         return True
     return bool(CONSORTS_APRES_RE.match(apres)) and not PETITION_AVANT_RE.search(avant)
@@ -276,8 +285,9 @@ def _plier(s: str) -> str:
 
 
 def _ressemble_a_un_nom(segment: str) -> bool:
-    """Suite de 2 à 8 mots tous à majuscule initiale (hors liaisons), sans chiffre : « Occipinti Santo »."""
-    mots = [m for m in re.split(r"\s+", segment.strip()) if m]
+    """Suite de 2 à 8 mots tous à majuscule initiale (hors liaisons), sans chiffre : « Occipinti Santo », « Alice de
+    l’Exemple ». « Atelier d’Architecture » n'en est pas un : sans civilité ni déclencheur, « d’ » n'est pas une liaison."""
+    mots = [m for m in re.split(r"\s+", DE_L_RE.sub(r"\1", segment.strip())) if m]
     noms = [m for m in mots if m.lower() not in LIAISONS]
     return 2 <= len(noms) <= 8 and not any(c.isdigit() for c in segment) and all(m[0].isupper() for m in noms)
 

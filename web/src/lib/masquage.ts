@@ -30,16 +30,14 @@ export function nettoyer(s: string | null | undefined): string {
 
 export const MASQUE = '[particulier]';
 
-const ENTITE_RE = new RegExp(
-	B +
-		String.raw`(?:S\.?A\.?|Sàrl|S\.à\.r\.l\.?|SARL|GmbH|AG|SNC|SCI|Ltd|Inc|` +
-		String.raw`Swisscom|Sunrise|Salt|Orange|UPC|CFF|SBB|Migros|Coop|Banque|BCV|Raiffeisen|Poste|` +
-		String.raw`Commune|Ville|Municipalit[ée]|[ÉE]tat|Canton|Conf[ée]d[ée]ration|Paroisse|[ÉE]glise|` +
-		String.raw`Fondation|Association|Soci[ée]t[ée]|Coop[ée]rative|Communaut[ée]|PPE|Hoirie|Consortage|` +
-		String.raw`Groupe|Holding|Immobili[eè]re?|Caisse|Assurances?|Fonds|Hôpital|H[ôo]pitaux|[ÉE]cole|Club|` +
-		String.raw`Romande Energie|Services?|Infra|SI(?!${W})|Syndicat|Entreprise|Cave|Domaine|Hôtel|Restaurant)(?!${W})`,
-	'iu'
-);
+const ENTITES =
+	String.raw`(?:S\.?A\.?|Sàrl|S\.à\.r\.l\.?|SARL|GmbH|AG|SNC|SCI|Ltd|Inc|` +
+	String.raw`Swisscom|Sunrise|Salt|Orange|UPC|CFF|SBB|Migros|Coop|Banque|BCV|Raiffeisen|Poste|` +
+	String.raw`Commune|Ville|Municipalit[ée]|[ÉE]tat|Canton|Conf[ée]d[ée]ration|Paroisse|[ÉE]glise|` +
+	String.raw`Fondation|Association|Soci[ée]t[ée]|Coop[ée]rative|Communaut[ée]|PPE|Hoirie|Consortage|` +
+	String.raw`Groupe|Holding|Immobili[eè]re?|Caisse|Assurances?|Fonds|Hôpital|H[ôo]pitaux|[ÉE]cole|Club|` +
+	String.raw`Romande Energie|Services?|Infra|SI|Syndicat|Entreprise|Cave|Domaine|Hôtel|Restaurant)(?!${W})`;
+const ENTITE_RE = new RegExp(B + ENTITES, 'iu');
 const CIVILITE = String.raw`(?:M\.|MM\.|Mme|Mmes|Mlle|Monsieur|Madame|Messieurs|Mesdames)`;
 const CIVILITE_SEULE = new RegExp(CIVILITE, 'u');
 const COMPTE_RE = new RegExp(
@@ -48,26 +46,33 @@ const COMPTE_RE = new RegExp(
 	'giu'
 );
 const NOM = String.raw`[A-ZÀ-Ý](?:\.(?:-[A-ZÀ-Ý]\.)?|[\p{L}\p{N}_’'´-]*)`;
-/** Ce qui suit une particule sans être un nom de famille : l'organe ou le groupe de la personne. */
-const ORGANE =
-	String.raw`(?:Commissions?|Municipalit[ée]|Commune|Ville|Conseil|Groupe|Canton|[ÉE]tat|Conf[ée]d[ée]ration|Parti|Entente|` +
-	String.raw`Soci[ée]t[ée]|Association|Fondation|Syndicat|Paroisse)(?!${W})`;
-/** Une particule au début ou au milieu d'un nom (« M. de Montexemple », « Mme Anne de la Rivière »), comme au cron. */
+/** Les particules d'un nom, la même liste qu'au cron, pour tous les contextes : un ou deux mots, à majuscule ou non. */
+const PARTICULES = ['de', 'du', 'des', 'la', 'le', 'les', 'da', 'dos', 'di', 'del', 'della', 'von', 'van', 'der', 'den', 'dem'];
+const MOT_DE_PARTICULE = String.raw`(?:${PARTICULES.map((p) => `[${p[0].toUpperCase()}${p[0]}]${p.slice(1)}`).join('|')})\s+`;
+/** Ce qui suit une particule sans être un nom de famille : une entité ou l'organe de la personne, dans sa casse ordinaire. */
+const PAS_UN_NOM = String.raw`(?:${ENTITES}|(?:Commissions?|Conseil|Parti|Entente)(?!${W}))`;
+/** Une particule au début ou au milieu d'un nom (« M. de Montexemple », « Mme Anne De la Rivière »), comme au cron. */
 const PARTICULE =
-	String.raw`(?:(?:de\s+(?:la|le|les)|von\s+der|van\s+(?:der|den|de))\s+|de\s+l[’'´]\s*|` +
-	String.raw`(?:de|du|des|von|van|der|da|dos|di|del|della)\s+|d[’'´])(?!${ORGANE}|${CIVILITE}\s)`;
+	String.raw`(?:${MOT_DE_PARTICULE}(?:${MOT_DE_PARTICULE})?(?:[Ll][’'´]\s*)?|[Dd][’'´])` +
+	String.raw`(?!(?:[Ll](?:a|es?)\s+|[Ll][’'´]\s*)?${PAS_UN_NOM}|${CIVILITE}\s)`;
+/** Juste après une civilité, un article seul n'est pas le début d'un nom (« Monsieur le Syndic »). */
+const PARTICULE_APRES_CIVILITE = String.raw`(?![Ll](?:a|es?)\s)${PARTICULE}`;
 const CIVILITE_RE = new RegExp(
-	String.raw`${B}${CIVILITE}(?:\s+(?:et|&)\s+${CIVILITE})*\s+(?:${PARTICULE})?${NOM}` +
+	String.raw`${B}${CIVILITE}(?:\s+(?:et|&)\s+${CIVILITE})*\s+(?:${PARTICULE_APRES_CIVILITE})?${NOM}` +
 		String.raw`(?:\s+(?:(?:et|&)\s+)?(?:${PARTICULE})?${NOM})*`,
 	'gu'
 );
-const LIAISONS = new Set(['et', '&', 'de', 'du', 'des', 'da', 'dos', 'von', 'van', 'der', 'le', 'la']);
+const LIAISONS = new Set(['et', '&', ...PARTICULES]);
+const DE_L_RE = new RegExp(String.raw`${B}(de\s+)l[’'´]\s*`, 'giu');
 
 const majuscule = (c: string) => c !== c.toLowerCase() && c === c.toUpperCase();
 
-/** Suite de 2 à 8 mots tous à majuscule initiale (hors liaisons), sans chiffre : « Occipinti Santo ». */
+/**
+ * Suite de 2 à 8 mots tous à majuscule initiale (hors liaisons), sans chiffre : « Occipinti Santo », « Alice de
+ * l’Exemple ». « Atelier d’Architecture » n'en est pas un : sans civilité, « d’ » n'est pas une liaison.
+ */
 function ressembleAUnNom(segment: string): boolean {
-	const mots = segment.trim().split(/\s+/u).filter(Boolean);
+	const mots = segment.trim().replace(DE_L_RE, '$1').split(/\s+/u).filter(Boolean);
 	const noms = mots.filter((m) => !LIAISONS.has(m.toLowerCase()));
 	return noms.length >= 2 && noms.length <= 8 && !/\p{Nd}/u.test(segment) && noms.every((m) => majuscule(m[0]));
 }

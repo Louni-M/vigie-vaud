@@ -59,7 +59,7 @@ import subprocess
 import sys
 import time
 import traceback
-from collections.abc import Callable, Collection, Mapping
+from collections.abc import Callable, Collection, Iterable, Mapping
 from dataclasses import dataclass, replace
 from datetime import UTC, date, datetime, timedelta
 from datetime import time as time_du_jour
@@ -94,6 +94,7 @@ from schema import (
     FichierSources,
     ImportConseils,
     Plateforme,
+    Retrait,
     Sonde,
     Source,
     lire_sources,
@@ -498,13 +499,15 @@ def _retraits_listes(corps: str) -> set[str]:
 
 def identifiants_retraits(constat: ConstatRetraits) -> set[str]:
     """Ce que l'issue liste, pour que le passage suivant la compare au constat : `<élément>|<cible>` de chaque
-    retrait sans effet, et `cle-absente` s'il y a des retraits non vérifiés."""
+    retrait sans effet, `<élément>|<cible>|texte` de chaque retrait au texte à rendre distinct, et `cle-absente` s'il y
+    a des retraits non vérifiés."""
     ids = {f"{r.element}|{cible_affichee(r)}" for r in constat.sans_effet}
+    ids |= {f"{r.element}|{cible_affichee(r)}|texte" for r in constat.a_distinguer}
     return ids | ({_CLE_ABSENTE} if constat.non_verifies else set())
 
 
-def _liste_retraits(constat: ConstatRetraits) -> list[str]:
-    return list(dict.fromkeys(f"`{r.element}` : `{cible_affichee(r)}`" for r in constat.sans_effet))
+def _liste_retraits(retraits: Iterable[Retrait]) -> list[str]:
+    return list(dict.fromkeys(f"`{r.element}` : `{cible_affichee(r)}`" for r in retraits))
 
 
 def _phrase_cle_absente(constat: ConstatRetraits) -> str:
@@ -518,32 +521,41 @@ def _phrase_cle_absente(constat: ConstatRetraits) -> str:
 
 
 def commentaire_retraits(constat: ConstatRetraits) -> str:
-    """Une ligne : les retraits sans effet, et la clé absente s'il y a lieu."""
+    """Une ligne : les retraits sans effet, ceux au texte à rendre distinct, et la clé absente s'il y a lieu."""
     phrases = []
     if constat.sans_effet:
-        phrases.append(f"{TITRE_RETRAITS} : {', '.join(_liste_retraits(constat))}.")
+        phrases.append(f"{TITRE_RETRAITS} : {', '.join(_liste_retraits(constat.sans_effet))}.")
+    if constat.a_distinguer:
+        phrases.append(f"Textes corrigés à rendre distincts : {', '.join(_liste_retraits(constat.a_distinguer))}.")
     if constat.non_verifies:
         phrases.append(_phrase_cle_absente(constat))
     return " ".join(phrases)
 
 
 def corps_retraits(constat: ConstatRetraits) -> str:
-    """Le corps de l'issue : les retraits sans effet, la clé absente s'il y a lieu, la suite, puis les identifiants
-    pour le passage suivant. Ni le texte corrigé ni le lien d'un document : seulement la clé et la cible."""
+    """Le corps de l'issue : les retraits sans effet, ceux au texte à rendre distinct, la clé absente s'il y a lieu,
+    la suite, puis les identifiants pour le passage suivant. Ni le texte corrigé ni le lien d'un document : seulement la clé et la cible."""
     parties = []
     if constat.sans_effet:
-        lignes = "\n".join(f"- {ligne}" for ligne in _liste_retraits(constat))
+        lignes = "\n".join(f"- {ligne}" for ligne in _liste_retraits(constat.sans_effet))
         parties.append(
             "Ces retraits de `retraits.json` sont sans effet : leur cible est introuvable dans l'élément de l'archive, "
             "ou aucun point n'a plus l'empreinte du titre d'origine (la source l'a changé). Le nom retiré peut être "
             f"revenu.\n\n{lignes}"
         )
+    if constat.a_distinguer:
+        lignes = "\n".join(f"- {ligne}" for ligne in _liste_retraits(constat.a_distinguer))
+        parties.append(
+            "Ces retraits donnent à plusieurs points d'une même Séance le même texte corrigé : l'archive ne dit pas "
+            "lequel a corrigé quoi, et l'un d'eux peut ne plus avoir d'effet. Vérifier chaque point, puis donner à "
+            f"chaque retrait un texte distinct.\n\n{lignes}"
+        )
     if constat.non_verifies:
         parties.append(_phrase_cle_absente(constat))
     parties.append(
         "Marche à suivre : `docs/retrait.md` du dépôt principal (vérifier l'élément, recalculer l'empreinte ou le "
-        "rang). Le cron tient cette issue à jour à chaque passage et la fermera quand chaque retrait aura de nouveau "
-        "effet."
+        "rang, rendre les textes distincts). Le cron tient cette issue à jour à chaque passage et la fermera quand il "
+        "n'y aura plus rien à signaler."
     )
     parties.append(f"<!-- retraits : {' '.join(sorted(identifiants_retraits(constat)))} -->")
     return "\n\n".join(parties)
@@ -1227,7 +1239,7 @@ def _accorder_issues_a_verifier(issues: ClientIssues, depot: Path, sources: Fich
 
 def _accorder_issue_retraits(issues: ClientIssues, depot: Path) -> None:
     """L'issue `retrait-sans-effet` : ouverte au premier retrait sans effet (ou non vérifié faute de `RETRAITS_CLE`),
-    complétée quand la liste change, fermée quand chaque retrait a de nouveau effet. Le constat porte sur l'archive
+    complétée quand la liste change, fermée quand chaque retrait a de nouveau effet et son propre texte. Le constat porte sur l'archive
     écrite, à chaque passage : un retrait n'est appliqué qu'à l'import, mais l'archive ne change qu'avec lui. Sans
     `retraits.json`, rien à faire ; un `retraits.json` illisible fait déjà échouer l'import, qui le dit."""
     if not (depot / FICHIER_RETRAITS).is_file():

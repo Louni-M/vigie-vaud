@@ -8,7 +8,7 @@ from pyproj import Transformer
 from shapely.geometry import Point, box
 
 import reference
-from communes import HistoriqueVide, HotelsHorsTerre
+from communes import HistoriqueSansVaud, HotelsHorsTerre
 from faux_services import Commune, Etat, Monde, Mutation, carre, hotel, preparer
 
 VERS_LV95 = Transformer.from_crs(4326, 2056, always_xy=True)
@@ -184,14 +184,16 @@ def test_chaque_commune_porte_ses_anciennes_communes_et_ses_anciens_noms(tmp_pat
     assert anciens["Assens"] == []
 
 
-def test_un_repertoire_historise_vide_n_efface_pas_les_anciens_noms(tmp_path):
+@pytest.mark.parametrize("partiel", [False, True], ids=["en-tête seul", "mutations d'un autre canton seulement"])
+def test_un_repertoire_historise_sans_ancien_nom_vaudois_n_efface_pas_les_anciens_noms(tmp_path, partiel):
     monde = _historique_vaudois()
     hotels = [hotel(5613, "Bourg-en-Lavaux", 2547000, 1149000)]
     preparer(monde, tmp_path, hotels)
     avant = {f.name: f.read_bytes() for f in (tmp_path / "static").iterdir()}
-    monde.mutations.clear()  # HTTP 200, l'en-tête du CSV seul
+    monde.mutations = monde.mutations[-1:] if partiel else []
+    assert all(m.terminal.nom == "Ailleurs" for m in monde.mutations)
 
-    with pytest.raises(HistoriqueVide, match="aucune mutation depuis 1960"):
+    with pytest.raises(HistoriqueSansVaud, match="aucun ancien nom vaudois depuis 1960"):
         preparer(monde, tmp_path, hotels)
 
     assert {f.name: f.read_bytes() for f in (tmp_path / "static").iterdir()} == avant

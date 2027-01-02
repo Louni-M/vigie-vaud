@@ -144,8 +144,10 @@ class OpenParlData:
     def lister(self, entite: str, parametres: Mapping[str, str]) -> list[dict]:
         """Tous les enregistrements de `/v1/<entite>/` pour ces paramètres, page après page. Chaque paramètre n'y
         figure qu'une fois (un dictionnaire ne peut pas en répéter). Seul `has_more` faux dit la fin : une page qui ne
-        le donne pas, ou une page vide qui annonce une suite, lève `ValueError` plutôt que de passer pour la dernière."""
+        le donne pas, une page vide qui annonce une suite, ou une fin avant le total annoncé (`meta.total_records`, celui
+        de la requête filtrée) lève `ValueError` plutôt que de passer pour la dernière."""
         enregistrements: list[dict] = []
+        total = 0
         while True:
             page = self._get(
                 f"{API}/{entite}/",
@@ -155,7 +157,11 @@ class OpenParlData:
             if not isinstance(donnees, list):
                 raise ValueError(f"{entite} : réponse sans `data`")
             enregistrements.extend(donnees)
-            if not _a_une_suite(page, entite):
+            suite = _a_une_suite(page, entite)
+            total = _total_annonce(page, total)
+            if not suite:
+                if len(enregistrements) < total:
+                    raise ValueError(f"{entite} : {len(enregistrements)} enregistrement(s) sur {total} annoncés")
                 return enregistrements
             if not donnees:
                 raise ValueError(f"{entite} : page vide qui annonce une suite, liste tronquée")
@@ -179,6 +185,15 @@ def _a_une_suite(page: Mapping[str, object], quoi: str) -> bool:
     if not isinstance(suite, bool):
         raise ValueError(f"{quoi} : réponse sans `meta.has_more`")
     return suite
+
+
+def _total_annonce(page: Mapping[str, object], defaut: int = 0) -> int:
+    """Le `meta.total_records` d'une page ou d'une relation développée, `defaut` s'il n'est pas donné. Il compte tous
+    les éléments de la requête ou de la relation, au-delà de la limite demandée (mesuré le 2 janvier 2027 : 135 points
+    annoncés pour 100 rendus)."""
+    meta = page.get("meta")
+    total = meta.get("total_records") if isinstance(meta, dict) else None
+    return total if isinstance(total, int) else defaut
 
 
 def parametres_objets(conseil: Conseil, depuis: date | None) -> dict[str, str]:
@@ -248,7 +263,7 @@ def _objets_aux_documents_tardifs(opd: OpenParlData, conseil: Conseil, depuis: d
 
 
 def _verifier_relations(enregistrement: dict, relations: Iterable[str]) -> None:
-    """Lève `ValueError` si une des `relations` demandées manque à l'enregistrement, n'a pas sa liste ou est tronquée :
+    """Lève `ValueError` si une des `relations` demandées manque à l'enregistrement, n'a pas sa liste, ou l'a tronquée :
     l'élément relu remplacerait celui de l'archive sans ses documents, ses étapes ou ses points. Une relation vide est
     `null` chez OpenParlData (mesuré le 2 janvier 2027 : 5 Objets de Lausanne sur 200 sans document)."""
     for relation in relations:
@@ -262,6 +277,8 @@ def _verifier_relations(enregistrement: dict, relations: Iterable[str]) -> None:
             raise ValueError(f"{quoi} : relation sans `data`")
         if _a_une_suite(valeur, quoi):
             raise ValueError(f"{quoi} au-delà de {TAILLE_RELATION} : relation tronquée")
+        if len(valeur["data"]) < (total := _total_annonce(valeur)):
+            raise ValueError(f"{quoi} : {len(valeur['data'])} élément(s) sur {total} annoncés, relation tronquée")
 
 
 # --- 2. Normalisation ------------------------------------------------------------------------------------------

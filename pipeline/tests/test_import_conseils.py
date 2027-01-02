@@ -439,9 +439,19 @@ def _sans_liste(page):
         affaire["docs"] = {"meta": {"has_more": False}}
 
 
+def _docs_vides(page):
+    for affaire in page["data"]:
+        affaire["docs"] = {"data": [], "meta": {"total_records": 2, "has_more": False}}
+
+
 @pytest.mark.parametrize(
     ("alterer", "motif"),
     [
+        (_docs_vides, "docs de 341083 : 0 élément(s) sur 2 annoncés"),
+        (
+            lambda page: page.update(meta={"total_records": 3, "has_more": False}),
+            "affairs : 1 enregistrement(s) sur 3 annoncés",
+        ),
         (lambda page: page.update(meta={}), "affairs : réponse sans `meta.has_more`"),
         (lambda page: page.update(meta=None), "affairs : réponse sans `meta.has_more`"),
         (
@@ -481,6 +491,17 @@ def test_une_reponse_incomplete_met_le_conseil_en_echec_sans_rien_retirer_de_l_a
     journal = capsys.readouterr().err
     assert f"Import en échec : Conseil VD (OpenParlData) (ValueError : {motif}" in journal
     assert "Traceback" not in journal
+
+
+def test_une_derniere_page_vide_ne_finit_pas_une_liste_dont_le_total_n_est_pas_atteint():
+    pages = [
+        {"data": [{"id": 1}, {"id": 2}], "meta": {"total_records": 3, "has_more": True}},
+        {"data": [], "meta": {"has_more": False}},  # le total de la première page vaut encore
+    ]
+    horloge = HorlogeFactice(T0)
+    http = httpx.Client(transport=httpx.MockTransport(lambda _: httpx.Response(200, json=pages.pop(0))))
+    with http, pytest.raises(ValueError, match="affairs : 2 enregistrement"):
+        OpenParlData(http, horloge, attendre=horloge.attendre).lister("affairs", {})
 
 
 def test_une_relation_nulle_est_une_relation_vide(tmp_path):

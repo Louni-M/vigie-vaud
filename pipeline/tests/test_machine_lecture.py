@@ -284,6 +284,19 @@ def test_un_autre_point_deja_au_texte_corrige_ne_cache_pas_un_retrait_sans_effet
     assert not (tmp_path / "conseils/5643").exists()
 
 
+def test_deux_retraits_au_meme_texte_n_empechent_pas_la_lecture(tmp_path, horloge, monkeypatch, capsys):
+    monkeypatch.setenv("RETRAITS_CLE", CLE)
+    autre = NOMME.replace("Rochat", "Favre")
+    reseau = _preverenges(horloge)
+    _avec_points(reseau, "Appel", NOMME, autre)
+    _retirer(tmp_path, _retrait(), _retrait() | {"cible": "point:3", "empreinte": empreinte(autre, CLE.encode())})
+
+    _lire_les_sites(tmp_path, horloge, reseau)
+
+    assert _titres(tmp_path) == ["Appel", CORRIGE, CORRIGE]
+    assert f"Texte corrigé à rendre distinct : {SEANCE}, cible « point:3 »" in capsys.readouterr().err
+
+
 def test_un_retrait_sur_un_element_non_relu_est_laisse_au_cron(tmp_path, horloge, monkeypatch):
     monkeypatch.setenv("RETRAITS_CLE", CLE)
     reseau = _preverenges(horloge)

@@ -74,6 +74,25 @@ def test_un_retrait_sans_effet_ouvre_une_issue_completee_puis_fermee_sans_aucun_
     assert "Rochat" not in tout
 
 
+def test_l_issue_liste_les_textes_corriges_a_rendre_distincts_jusqu_a_ce_qu_ils_le_soient(tmp_path, monkeypatch):
+    monkeypatch.setenv("RETRAITS_CLE", CLE)
+    monde, github = _monde_conseils(), GitHubFactice()
+    _passer_conseils_avec_github(tmp_path, monde, github, [VEILLE])
+    _retirer(tmp_path, _retrait("5586/2026-10-06", "point:1"), _retrait("5586/2026-10-06", "point:2"))
+
+    _passer_conseils_avec_github(tmp_path, monde, github, [VEILLE + timedelta(minutes=30), JOUR])
+
+    (issue,) = copy.deepcopy(github.issues)
+    assert "donner à chaque retrait un texte distinct" in issue["body"]
+    assert "- `5586/2026-10-06` : `point:1`\n- `5586/2026-10-06` : `point:2`" in issue["body"]
+    assert TEXTE not in json.dumps(issue, ensure_ascii=False)
+    assert issue["commentaires"] == []  # un passage sans changement n'y ajoute rien
+
+    _retirer(tmp_path, _retrait("5586/2026-10-06", "point:1"))
+    _passer_conseils_avec_github(tmp_path, monde, github, [JOUR + timedelta(minutes=30)])
+    assert github.issues[0]["state"] == "closed"
+
+
 def test_sans_la_cle_l_issue_dit_que_les_retraits_a_empreinte_ne_sont_pas_verifies(tmp_path, monkeypatch):
     monkeypatch.setenv("RETRAITS_CLE", "")  # un secret non défini arrive vide dans le workflow
     monde, github = _monde_conseils(), GitHubFactice()
