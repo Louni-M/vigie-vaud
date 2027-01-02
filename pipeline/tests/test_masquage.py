@@ -1,6 +1,9 @@
 """`masquer(titre, élu·e·s connu·e·s)`, la version du cron du masquage du site (`web/src/lib/masquage.ts`), par une
 table de cas (spec de J1, « Décisions de test », point 3)."""
 
+import itertools
+import re
+
 import pytest
 from cas_partages import cas_partages
 
@@ -376,3 +379,36 @@ def test_deux_personnes_coordonnees_apres_pour_le_compte_de_se_jugent_une_a_une(
 )
 def test_un_mot_d_institution_ou_un_feu_ne_change_pas_ce_qui_etait_juste(titre: str, attendu: str | None) -> None:
     assert masquer(titre) == (attendu or titre)
+
+
+# Les noms, particules et contextes se combinent : élargir une particule ou la liste des entités pour un cas en rouvre un
+# autre, que ni les cas écrits un à un ni les titres de l'archive ne montrent. Les noms sont aussi des mots d'institution.
+NOMS_A_RISQUE = ("Martin", "Rivière", "Château", "Maison", "Musée", "Office", "Centre", "Conseil", "Commission")
+PARTICULES_A_RISQUE = ("", "de ", "du ", "des ", "de la ", "de l’", "d’", "von ", "van den ", "della ", "De La ")
+
+
+@pytest.mark.parametrize(
+    "contexte",
+    [
+        "Courrier de Mme {}",
+        "Opposition de {}, Rue du Lac 7",
+        "Opposition de {} et Paul Modèle",
+        "Succession de {}",
+        "Hoirie {}",
+        "Pétition de {} : un banc",
+        "Pour le compte de {}",
+        "Acquéreur : {}",
+    ],
+)
+def test_aucune_combinaison_de_particule_et_de_nom_ne_rend_une_personne_lisible(contexte: str) -> None:
+    lisibles = []
+    for particule, nom in itertools.product(PARTICULES_A_RISQUE, NOMS_A_RISQUE):
+        institution = nom not in ("Martin", "Rivière", "Château")
+        if contexte.startswith(("Pétition", "Opposition de {} et")) and particule in ("de la ", "de l’") and institution:
+            continue  # limite connue : « de la Maison … » peut être l'organe de la personne, le nom s'arrête avant
+        if contexte.startswith("Pour le compte") and particule == "d’":
+            continue  # limite écrite dans l'ADR 0007 : « Atelier d’Architecture »
+        titre = contexte.format(f"Jeanne {particule}{nom}")
+        if re.search("Jeanne|Modèle", masquer(titre)):
+            lisibles.append(titre)
+    assert not lisibles, "un nom reste lisible : la règle modifiée en rouvre d'autres (ADR 0007)"
