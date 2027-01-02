@@ -356,3 +356,23 @@ def test_une_particule_francaise_ou_une_forme_courte_apres_un_declencheur(titre,
 def test_deux_personnes_coordonnees_apres_pour_le_compte_de_se_jugent_une_a_une():
     titre = "Villa pour le compte de Jean d’Exemple et Marie Modèle"
     assert masquer(titre, {"Marie Modèle"}) == "Villa pour le compte de [particulier] et Marie Modèle"
+
+
+@pytest.mark.parametrize(
+    ("titre", "attendu"),
+    [
+        ("Opposition de Jeanne Maison, Rue du Lac 7", "Opposition de [particulier], [coordonnées]"),
+        ("Pétition de Jeanne Maison : un banc", "Pétition de [particulier] : un banc"),
+        ("Pétition de Jeanne Exemple du Centre : un banc", "Pétition de [particulier] : un banc"),
+        ("Opposition de Jeanne Exemple du Centre et Paul Modèle", "Opposition de [particulier]"),
+        ("Opposition de Jeanne della Sa", "Opposition de [particulier]"),
+        ("Hoirie Jean van den Poste", "Hoirie [particulier]"),
+        ("Réfection du feu de la Gare", None),
+        ("Réfection du feu de la Place Centrale", None),
+        ("Feu de la Gare : nouveau signal", None),
+        ("Succession de feu de la Rive Jean", "Succession de feu [particulier]"),
+        ("Hoirie de la Rivière", "Hoirie de [particulier]"),
+    ],
+)
+def test_un_mot_d_institution_ou_un_feu_ne_change_pas_ce_qui_etait_juste(titre: str, attendu: str | None) -> None:
+    assert masquer(titre) == (attendu or titre)

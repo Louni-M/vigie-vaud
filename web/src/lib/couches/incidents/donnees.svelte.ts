@@ -121,6 +121,8 @@ export function creerDonneesIncidents({
 		])
 			.then(([fichier, cs]) => {
 				if (fichier !== null && !Array.isArray(fichier.incidents)) throw new Error('incidents.json sans liste d’Incidents');
+				// Un fichier déjà lu qui manque soudain est un échec : « jamais importé » serait faux, et la liste resterait vide.
+				if (fichier === null && lecture.etat === 'lu') throw new Error('incidents.json a disparu du dépôt de données');
 				succes = connu;
 				// eslint-disable-next-line svelte/prefer-svelte-reactivity -- index lu une fois, jamais modifié
 				const index = new Map(cs.map((c) => [c.bfs, c]));

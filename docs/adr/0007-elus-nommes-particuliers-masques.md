@@ -26,7 +26,9 @@ Les élu·e·s sont nommé·e·s, puisqu'ils exercent un mandat public. Les noms
   et après « pour le compte de » ; là, sans civilité, « d' » n'en est pas une (« Atelier d'Architecture »), sauf
   pour une personne nommée avec une autre (« Jean d'Exemple et Marie Modèle »), que le masquage juge une à une. Une
   particule n'emporte ni l'entité ni l'organe qui suit (« [particulier] de la Banque Cantonale », « de la Commission
-  des finances ») ; une forme juridique de deux ou trois lettres juste après elle est un nom (« Mme Maria de SA »). Un·e élu·e connu·e suivi·e de sa commune (« Postulat de M. Paul Modèle de La Tour-de-Peilz ») ne
+  des finances »), sauf après « du » et « des », où le masque emporte aussi la suite ; sans article, le même mot est un nom (« Mme Alice de
+  Ville », « Mme Maria de SA »), comme le mot d'une institution qui n'ouvre pas une dénomination (« Jeanne Maison »,
+  mais « Musée de l'Elysée »). Un·e élu·e connu·e suivi·e de sa commune (« Postulat de M. Paul Modèle de La Tour-de-Peilz ») ne
   reste nommé·e que dans un contexte d'élu·e (ci-dessous), jamais juste après un déclencheur : l'opposante « Mme Alice
   Martin de la Rivière » n'est pas l'élue Alice Martin.
   Un titre de document est souvent le nom du fichier (« 17_17_mai_reponse_interpellation_exemple.pdf v1.0 ») ou, au
@@ -64,9 +66,9 @@ Les élu·e·s sont nommé·e·s, puisqu'ils exercent un mandat public. Les noms
   - un nom sans civilité est masqué comme après une civilité, sauf entité ou élu·e connu·e, quand il suit
     « succession de », « hoirie », « feu », « legs de », « opposition de » ou « acquéreur » : ce sont les préavis
     de succession, de legs, de vente et d'aménagement qui nomment des particuliers. Le nom peut commencer par une
-    particule française : toujours après « hoirie » et « feu » (« Hoirie de la Rivière ») ; ailleurs, et après
+    particule française : toujours après « hoirie » (« Hoirie de la Rivière ») ; ailleurs, et après
     « Pétition de », s'il y a deux noms de suite (« Acquéreur : de la Rive Jean ») ou, sauf pour une pétition, une
-    adresse derrière. « Acquéreur du Château de Vufflens » dit ce qui s'achète, et reste.
+    adresse derrière. « Acquéreur du Château de Vufflens » dit ce qui s'achète, et reste, comme « le feu de la Gare ».
 - Une amélioration du masquage vaut pour les imports suivants. L'historique n'est réécrit qu'à la main, sur demande
   ou quand un nom est signalé ; l'À propos dit comment demander un retrait.
   Un retrait doit tenir face aux imports suivants, alors qu'un élément relu (un Objet qu'OpenParlData modifie, une

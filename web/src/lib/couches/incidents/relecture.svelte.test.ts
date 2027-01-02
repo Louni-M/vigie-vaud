@@ -58,11 +58,11 @@ describe('relecture des Incidents', () => {
 		expect(depot.lectures).toBe(2);
 	});
 
-	it('garde la liste et sa fraîcheur quand la relecture échoue, puis réessaie', async () => {
+	it.each([503, 404])('garde la liste et sa fraîcheur quand la relecture échoue (%i), puis réessaie', async (statut) => {
 		const { depot, donnees, annoncer, ids } = monde(PASSAGES[0]);
 		await donnees.charger();
 		depot.ids = ['b', 'a'];
-		depot.statut = 503;
+		depot.statut = statut;
 		annoncer(PASSAGES[1]);
 		await laisser(0);
 		expect(depot.lectures).toBe(2);

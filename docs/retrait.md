@@ -168,7 +168,6 @@ de lecture toujours arrêté (étape 3) :
 cp retraits.json /tmp/retraits-avant.json
 # Une ligne par graphie relevée à l'étape 1, la plus longue d'abord
 printf '%s\n' 'Nom signalé==>[particulier]' 'nom-signale==>particulier' > /tmp/remplacements.txt
-git filter-repo --replace-text /tmp/remplacements.txt --replace-message /tmp/remplacements.txt --force
 ```
 
 **Un lien visé par un retrait ne se remplace pas.** La purge réécrit aussi `retraits.json`. Si un retrait
@@ -182,9 +181,15 @@ git log -p --all -- conseils/ | grep -i "nom-signale" | grep -oE '"titre": ".*"'
 printf '%s\n' '"titre": "nom-signale.pdf"==>"titre": "Pétition"' >> /tmp/remplacements.txt
 ```
 
-La graphie reste alors dans le lien, qui est l'adresse de la source : un retrait corrige un titre, pas une adresse. Demander à la source de
-renommer le fichier, et le dire dans la réponse (étape 5). Dans le lien d'un Incident, qui sort du fichier entier, la
-graphie se remplace.
+La graphie reste alors dans le lien, qui est l'adresse de la source : un retrait corrige un titre, pas une adresse.
+Demander à la source de renommer le fichier, et le dire dans la réponse (étape 5). Dans le lien d'un Incident, qui sort
+du fichier entier, la graphie se remplace.
+
+La liste complète, réécrire l'historique :
+
+```bash
+git filter-repo --replace-text /tmp/remplacements.txt --replace-message /tmp/remplacements.txt --force
+```
 
 Vérifier **avant** de pousser :
 

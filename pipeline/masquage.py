@@ -45,11 +45,17 @@ MOTS_D_ENTITE = (
     r"Commune|Ville|Municipalit[ée]|[ÉE]tat|Canton|Conf[ée]d[ée]ration|Paroisse|[ÉE]glise|"
     r"Fondation|Association|Soci[ée]t[ée]|Coop[ée]rative|Communaut[ée]|PPE|Hoirie|Consortage|"
     r"Groupe|Holding|Immobili[eè]re?|Caisse|Assurances?|Fonds|Hôpital|H[ôo]pitaux|[ÉE]cole|Club|"
-    r"Romande Energie|Services?|Infra|Syndicat|Entreprise|Cave|Domaine|Hôtel|Restaurant|"
-    r"Mus[ée]e|Maison|Office|Institut|Centre|Universit[ée]|Coll[èe]ge|Gymnase|Biblioth[èe]que|Th[ée][âa]tre|"
+    r"Romande Energie|Services?|Infra|Syndicat|Entreprise|Cave|Domaine|Hôtel|Restaurant)(?!\w)"
+)
+# Des institutions dont le mot est aussi un nom de famille (« Jeanne Maison ») : une entité quand il ouvre le segment et
+# que « de » le suit (« Musée de l’Elysée »), ou après une particule et son article (« de la Maison de l’Enfance »).
+INSTITUTIONS = (
+    r"(?:Mus[ée]e|Maison|Office|Institut|Centre|Universit[ée]|Coll[èe]ge|Gymnase|Biblioth[èe]que|Th[ée][âa]tre|"
     r"Conservatoire|Cr[èe]che|Garderie|Clinique|Hospice|F[ée]d[ée]ration|Union|R[ée]gie|Direction|D[ée]partement)(?!\w)"
 )
-ENTITE_RE = re.compile(rf"\b(?:{MOTS_D_ENTITE}|{FORMES_COURTES})", re.I)
+ENTITE_RE = re.compile(
+    rf"\b(?:{MOTS_D_ENTITE}|{FORMES_COURTES})|^\s*(?:l(?:a|es?)\s+|l[’'´]\s*)?{INSTITUTIONS}\s+d(?:(?:e|u|es)\s|[’'´])", re.I
+)
 CIVILITE = r"(?:M\.|MM\.|Mme|Mmes|Mlle|Monsieur|Madame|Messieurs|Mesdames)"
 COMPTE_RE = re.compile(
     r"(pour\s+(?:le\s+)?compte\s+(?:de\s+(?:la\s+|l[’'´]\s*|de\s+)?|d[’'´]\s*|des\s+|du\s+))"
@@ -63,21 +69,25 @@ NOM = r"[A-ZÀ-Ý](?:\.(?:-[A-ZÀ-Ý]\.)?|[\w’'´-]*)"  # « Dupont », « J. 
 PARTICULES = ("de", "du", "des", "la", "le", "les", "da", "dos", "di", "del", "della", "von", "van", "der", "den", "dem")
 _MOT_DE_PARTICULE = rf"(?:{'|'.join(f'[{p[0].upper()}{p[0]}]{p[1:]}' for p in PARTICULES)})\s+"
 # Ce qui suit une particule sans être un nom de famille : une entité (« M. Exemple de la Banque Cantonale »), ou l'organe
-# de la personne (« de la Commission des finances »). Dans sa casse ordinaire seulement.
-PAS_UN_NOM = rf"(?:{MOTS_D_ENTITE}|(?:Commissions?|Conseil|Parti|Entente)(?!\w))"
+# de la personne (« de la Commission des finances »). Avec un article et dans sa casse ordinaire seulement : « Mme Alice
+# de Ville » porte ce nom. Après « du » et « des », le masque emporte la suite : s'arrêter là laisserait lisible la
+# personne suivante (« Alice Exemple du Centre et Paul Modèle »).
+PAS_UN_NOM = rf"(?:{MOTS_D_ENTITE}|{INSTITUTIONS}|(?:Commissions?|Conseil|Parti|Entente)(?!\w))"
 PARTICULE = (
-    rf"(?:{_MOT_DE_PARTICULE}(?:{_MOT_DE_PARTICULE})?(?:[Ll][’'´]\s*)?|[Dd][’'´])"
-    rf"(?!(?:[Ll](?:a|es?)\s+|[Ll][’'´]\s*)?{PAS_UN_NOM}|{CIVILITE}\s)"
+    rf"(?!(?:[Dd]e\s+)?(?:[Ll](?:a|es?)\s+|[Ll][’'´]\s*){PAS_UN_NOM})"
+    rf"(?:{_MOT_DE_PARTICULE}(?:{_MOT_DE_PARTICULE})?(?:[Ll][’'´]\s*)?|[Dd][’'´])(?!{CIVILITE}\s)"
 )
 # Juste après une civilité, un article seul n'est pas le début d'un nom : « Madame la Conseillère », « Monsieur le
 # Syndic ».
 PARTICULE_APRES_CIVILITE = rf"(?![Ll](?:a|es?)\s){PARTICULE}"
-PARTICULE_ET_FORME_RE = re.compile(rf"(?<!\w){PARTICULE}{FORMES_COURTES}")
 # Juste après un déclencheur, une particule étrangère commence un nom (« Succession de von der Exemple »). Une particule
-# française aussi, mais pas à elle seule, sauf après « hoirie » et « feu » : « acquéreur du Château de Vufflens » dit ce
-# qui s'achète. Il y faut deux noms de suite (« de la Rive Jean »), ou une adresse après le nom.
+# française aussi, mais pas à elle seule, sauf après « hoirie » : « acquéreur du Château de Vufflens » dit ce qui
+# s'achète. Il y faut deux noms de suite (« de la Rive Jean »), ou une adresse après le nom ; et jamais après « du feu »,
+# « au feu », qui est un signal ou un incendie.
 PARTICULE_ETRANGERE = rf"(?=[VvDd](?:[ao]n|a|os|i|el|ella|er|en)\s){PARTICULE}"
-PARTICULE_FRANCAISE = rf"(?:{PARTICULE}|[Ll][’'´](?!{PAS_UN_NOM}))"
+# Une fin de nom qui a l'air d'une entité : « de SA », « van den Poste ».
+FIN_DE_NOM_RE = re.compile(rf"(?<!\w)(?:{PARTICULE}(?i:{FORMES_COURTES})|{PARTICULE_ETRANGERE}{NOM})")
+PARTICULE_FRANCAISE = rf"(?<!\b[Dd]u\sfeu\s)(?<!\b[Ll]e\sfeu\s)(?<!\b[Aa]u\sfeu\s)(?<!\b[Uu]n\sfeu\s)(?:{PARTICULE}|[Ll][’'´](?!{PAS_UN_NOM}))"
 # La suite d'un nom composé écrit avec un tiret entre espaces, quand elle commence par une particule (« Zwart - Van
 # Blooijs ») ; « Dupont - Rapport de la commission » n'en a pas, et s'arrête au tiret, comme « Dupont - Les vélos ».
 SUITE_DE_NOM = rf"(?:\s+-\s+(?![DdLl]es\s|[Dd][’'´]){PARTICULE}{NOM}(?:\s+{NOM})*)?"
@@ -165,7 +175,7 @@ PREMIERE_PERSONNE = (
 )
 DECLENCHEUR_RE = re.compile(rf"({DECLENCHEUR})({PREMIERE_PERSONNE}(?:(?:\s+et|,)\s+{PERSONNE_HORS_VOIE})*)")
 HOIRIE_RE = re.compile(
-    rf"((?i:\b(?:hoiries?\s+(?:de\s+|d[’'])?|feue?\s+(?!d[’']artifice))))"
+    rf"((?i:\bhoiries?\s+(?:de\s+|d[’'])?))"
     rf"({PARTICULE_FRANCAISE}{PERSONNE}(?:(?:\s+et|,)\s+{PERSONNE_HORS_VOIE})*)"
 )
 # Les coordonnées qui suivent un particulier masqué : une ou plusieurs parties, réunies en une seule.
@@ -316,14 +326,17 @@ def _plier(s: str) -> str:
 
 
 def _est_une_entite(segment: str) -> bool:
-    """`segment` nomme-t-il une entité ? « Garage Exemple SA » oui, « Maria de SA » non."""
-    return bool(ENTITE_RE.search(PARTICULE_ET_FORME_RE.sub("", segment)))
+    """`segment` nomme-t-il une entité ? « Garage Exemple SA » oui, « Maria de SA » et « Jean van den
+    Poste » non."""
+    return bool(ENTITE_RE.search(FIN_DE_NOM_RE.sub("", segment)))
 
 
 def _ressemble_a_un_nom(segment: str) -> bool:
     """Suite de 2 à 8 mots tous à majuscule initiale (hors liaisons), sans chiffre : « Occipinti Santo », « Alice de
-    l’Exemple ». « Atelier d’Architecture » n'en est pas un : sans civilité ni déclencheur, « d’ » n'est pas une liaison."""
-    mots = [m for m in re.split(r"\s+", DE_L_RE.sub(r"\1", segment.strip())) if m]
+    l’Exemple ». « Atelier d’Architecture » n'en est pas un : sans civilité ni déclencheur, « d’ » n'est pas une liaison,
+    ni « de l’ » dans le nom d'une activité (« Atelier de l’Architecture »)."""
+    sans_article = segment if ACTIVITE_RE.search(segment) else DE_L_RE.sub(r"\1", segment)
+    mots = sans_article.split()
     noms = [m for m in mots if m.lower() not in LIAISONS]
     return 2 <= len(noms) <= 8 and not any(c.isdigit() for c in segment) and all(m[0].isupper() for m in noms)
 
