@@ -44,10 +44,25 @@ class DepotNu:
         git(amorce, "commit", "--quiet", "-m", "Amorce")
         git(amorce, "push", "--quiet")
 
-    def cloner(self, nom: str) -> Path:
+    def cloner(self, nom: str, profondeur: int | None = None) -> Path:
+        """Un clone du dépôt nu, complet ou de cette `profondeur`. L'URL `file://` : git ignore `--depth` pour un
+        chemin."""
         clone = self.racine / nom
-        git(self.racine, "clone", "--quiet", str(self.chemin), str(clone))
+        options = [] if profondeur is None else ["--depth", str(profondeur)]
+        origine = str(self.chemin) if profondeur is None else self.chemin.as_uri()
+        git(self.racine, "clone", "--quiet", *options, origine, str(clone))
         return clone
+
+    def reecrire(self, chemin: str, contenu: str) -> None:
+        """L'historique de `main` remplacé par un seul commit où `chemin` contient `contenu`, comme après la purge d'un
+        retrait."""
+        clone = self.cloner("purge")
+        git(clone, "checkout", "--quiet", "--orphan", "purge")
+        (clone / chemin).parent.mkdir(parents=True, exist_ok=True)
+        (clone / chemin).write_text(contenu, encoding="utf-8")
+        git(clone, "add", "--all")
+        git(clone, "commit", "--quiet", "-m", "Historique purgé")
+        git(clone, "push", "--quiet", "--force", "origin", "purge:main")
 
     def pousser_depuis(self, clone: Path, chemin: str, contenu: str, message: str) -> None:
         """Un autre passage qui committe `contenu` dans `chemin` et pousse : le prochain push d'un clone en retard

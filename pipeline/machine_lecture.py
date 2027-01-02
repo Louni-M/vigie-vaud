@@ -14,17 +14,23 @@ La machine est lancée toutes les 3 heures (`machine/vigie-lecture.timer`). Une 
 après 7 h à Lausanne ; les autres lectures ne refont que les sondes et les imports en échec. Une lecture fait un seul
 commit et un seul push, à la fin : une lecture interrompue ne laisse rien.
 
+En local, contre un clone du dépôt de données (depuis `pipeline/`), sans pousser :
+
+    uv run python machine_lecture.py --depot ../../vigie-vaud-donnees --sans-push
+    uv run python machine_lecture.py --depot ../../vigie-vaud-donnees --sans-push --rattrapage-cible i-web
+
 Marche à suivre pour installer, vérifier et arrêter la machine : docs/machine-de-lecture.md.
 """
 
 from __future__ import annotations
 
+import argparse
 import socket
 import sys
 import time
 import traceback
 from collections.abc import Callable
-from datetime import datetime
+from datetime import UTC, datetime
 from pathlib import Path
 
 import httpx
@@ -38,13 +44,16 @@ from cron import (
     conseils_rattrapes,
     lire_etat,
     lire_etat_sites,
+    publier,
     sans_les_sautes,
     sites_sondes,
     sonder_les_sites,
 )
 from retraits import appliquer_retraits_aux_lus, cle_des_retraits, lire_retraits
 from robot_communal import Alternance, alterner, robot_des_sources
-from schema import EtatSites, FichierSources
+from schema import RACINE, EtatSites, FichierSources, lire_sources
+
+CHEMINS_DE_LA_LECTURE = (FICHIER_ETAT_SITES, "conseils")
 
 
 class LectureAbandonnee(Exception):
@@ -156,3 +165,45 @@ def _amorce(depot: Path, sources: FichierSources, debut: datetime) -> EtatSites:
         sources={i: e for i, e in etat.sources.items() if i in ids} if etat else {},
         reseaux=etat.reseaux if etat else {},
     )
+
+
+def publier_la_lecture(depot: Path, etat: EtatSites, rattrapage_cible: str | None, pousse: bool = True) -> None:
+    """Le seul commit, et le seul push, d'une lecture."""
+    message = f"Lecture des sites du {etat.genere:%Y-%m-%d %H:%M}Z"
+    if rattrapage_cible is not None:
+        message = f"Rattrapage ciblé du {etat.genere:%Y-%m-%d %H:%M}Z : {rattrapage_cible}"
+    publier(depot, message, pousse, CHEMINS_DE_LA_LECTURE)
+
+
+def main(argv: list[str] | None = None) -> None:
+    parser = argparse.ArgumentParser(description="Lit les sites des communes contre un clone du dépôt de données.")
+    parser.add_argument("--depot", type=Path, required=True, help="clone local du dépôt de données")
+    parser.add_argument("--sources", type=Path, default=RACINE / "sources.json", help="déclaration des sources")
+    parser.add_argument("--sans-push", action="store_true", help="écrire et committer sans pousser")
+    parser.add_argument(
+        "--rattrapage-cible",
+        metavar="CIBLE",
+        help="relire tout le site des communes d'une plateforme (i-web) ou d'une commune scrapée (n° OFS)",
+    )
+    args = parser.parse_args(argv)
+
+    depot = args.depot.resolve()
+    if not (depot / ".git").exists():
+        raise SystemExit(f"{depot} n'est pas un clone git du dépôt de données")
+    cible = args.rattrapage_cible or None
+    with httpx.Client() as client:
+        try:
+            etat = lecture_des_sites(
+                depot, lire_sources(args.sources), client, lambda: datetime.now(UTC), rattrapage_cible=cible
+            )
+        except LectureAbandonnee as e:
+            raise SystemExit(str(e)) from None
+    publier_la_lecture(depot, etat, cible, pousse=not args.sans_push)
+    for id_source, e in etat.sources.items():
+        print(f"{id_source} : {e.etat}" + (f" ({e.motif}, {e.echecs_consecutifs} échec(s))" if e.motif else ""))
+    if args.sans_push:
+        print("Commit fait, sans push (--sans-push).")
+
+
+if __name__ == "__main__":
+    main()

@@ -1312,10 +1312,13 @@ def _git(depot: Path, *args: str, verifier: bool = True) -> subprocess.Completed
         ) from None
 
 
-def committer(depot: Path, message: str) -> bool:
-    """Committe l'état, le schéma et les conseils sous `message` ; rien, et rend `False`, si rien n'a changé."""
-    chemins = [FICHIER_ETAT, "schema"] + (["conseils"] if (depot / "conseils").is_dir() else [])
-    _git(depot, "add", "--all", "--", *chemins)
+CHEMINS_DU_PASSAGE = (FICHIER_ETAT, "schema", "conseils")
+
+
+def committer(depot: Path, message: str, chemins: Collection[str] = CHEMINS_DU_PASSAGE) -> bool:
+    """Committe `chemins` (par défaut, l'état, le schéma et les conseils) sous `message`, sauf ceux qui n'existent
+    pas ; rien, et rend `False`, si rien n'a changé."""
+    _git(depot, "add", "--all", "--", *(c for c in chemins if (depot / c).exists()))
     if _git(depot, "diff", "--cached", "--quiet", verifier=False).returncode == 0:
         return False
     _git(depot, "commit", "--quiet", "-m", message)
@@ -1323,24 +1326,48 @@ def committer(depot: Path, message: str) -> bool:
 
 
 def pousser(depot: Path) -> None:
-    """Pousse ; si le push est refusé, `pull --rebase` puis nouvel essai, deux fois au plus. Au-delà, le passage
-    échoue et le suivant repart de l'état relu."""
+    """Pousse ; si le push est refusé, `fetch` et `rebase` (ce que fait `pull --rebase`) puis nouvel essai, deux fois
+    au plus. Au-delà, le passage échoue et le suivant repart de l'état relu. Entre les deux, un historique distant
+    réécrit arrête tout : rejoués dessus, les commits d'ici pourraient y remettre un nom qu'un retrait vient de purger
+    (docs/retrait.md)."""
     for essai in range(NOUVEAUX_ESSAIS_PUSH + 1):
         if _git(depot, "push", "--quiet", verifier=False).returncode == 0:
             return
         if essai == NOUVEAUX_ESSAIS_PUSH:
             break
         print(f"Push refusé : pull --rebase puis nouvel essai ({essai + 1}/{NOUVEAUX_ESSAIS_PUSH})", file=sys.stderr)
-        if _git(depot, "pull", "--rebase", "--quiet", verifier=False).returncode != 0:
+        avant = _pointe_distante(depot)
+        if _git(depot, "fetch", "--quiet", verifier=False).returncode != 0:
+            break
+        if _git(depot, "merge-base", "--is-ancestor", avant, "@{upstream}", verifier=False).returncode != 0:
+            raise SystemExit(
+                "Push refusé : l'historique du dépôt de données a été réécrit pendant le passage ; rien n'est rejoué "
+                "ni poussé, le suivant repartira de l'état relu."
+            )
+        if _git(depot, "rebase", "--quiet", "@{upstream}", verifier=False).returncode != 0:
             _git(depot, "rebase", "--abort", verifier=False)
             break
     raise SystemExit("Push refusé : le passage échoue, le suivant repartira de l'état relu.")
 
 
-def publier(depot: Path, message: str, pousse: bool = True) -> None:
-    """La fin d'une phase du passage (`passage(fin_de_phase=...)`) : committe ce qu'elle a écrit sous `message` et le
-    pousse (sauf si `pousse` est faux) ; une phase qui n'a rien changé ne committe ni ne pousse rien."""
-    if committer(depot, message) and pousse:
+def _pointe_distante(depot: Path) -> str:
+    """Le commit du dépôt distant d'où part le clone, d'après son dernier échange avec lui."""
+    return subprocess.run(
+        ["git", "-C", str(depot), "rev-parse", "@{upstream}"],
+        check=True,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        timeout=DELAI_GIT,
+    ).stdout.strip()
+
+
+def publier(
+    depot: Path, message: str, pousse: bool = True, chemins: Collection[str] = CHEMINS_DU_PASSAGE
+) -> None:
+    """La fin d'une phase du passage (`passage(fin_de_phase=...)`), ou d'une lecture des sites : committe `chemins`
+    sous `message` et pousse (sauf si `pousse` est faux) ; si rien n'a changé, ne committe ni ne pousse rien."""
+    if committer(depot, message, chemins) and pousse:
         pousser(depot)
 
 

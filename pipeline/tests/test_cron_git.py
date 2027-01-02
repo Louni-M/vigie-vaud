@@ -68,6 +68,31 @@ def test_un_conflit_au_rebase_fait_echouer_le_passage_sans_laisser_de_rebase_en_
     assert not (clone / ".git" / "rebase-apply").exists()
 
 
+@pytest.mark.parametrize("profondeur", [None, 1], ids=["clone complet", "profondeur 1"])
+def test_un_historique_reecrit_arrete_le_push_sans_rien_rejouer(depot_nu, profondeur):
+    depot_nu.pousser_depuis(depot_nu.cloner("autre"), "conseils/seance.json", "un nom\n", "Import d'avant le retrait")
+    clone = depot_nu.cloner("cron", profondeur)
+    committer(clone, _passage_ecrit(clone))
+    depot_nu.reecrire("conseils/seance.json", "[particulier]\n")
+
+    with pytest.raises(SystemExit, match="historique du dépôt de données a été réécrit"):
+        pousser(clone)
+
+    assert depot_nu.journal() == ["Historique purgé"]
+    assert depot_nu.fichier("conseils/seance.json") == "[particulier]\n"
+    assert git(clone, "log", "--format=%s", "-1") == f"{MESSAGE}\n"  # le commit n'a pas été rejoué
+
+
+def test_dans_un_clone_de_profondeur_1_un_push_refuse_se_rebase_aussi(depot_nu):
+    clone = depot_nu.cloner("cron", profondeur=1)
+    committer(clone, _passage_ecrit(clone))
+    depot_nu.pousser_depuis(depot_nu.cloner("autre"), "conseils/import.json", "{}\n", "Autre commit")
+
+    pousser(clone)
+
+    assert depot_nu.journal() == [MESSAGE, "Autre commit", "Amorce"]
+
+
 def test_un_depot_qui_refuse_tout_push_fait_echouer_le_passage_apres_deux_nouveaux_essais(depot_nu, capsys):
     clone = depot_nu.cloner("cron")
     committer(clone, _passage_ecrit(clone))
