@@ -71,7 +71,7 @@ def _lire_seances(robot: Robot, source: Source, site: Site, conseil: Conseil, de
         except PageNonLue as e:
             journal(source.nom, f"Séance {ligne.lien} non lue ({e})")
             continue
-        seances.append(_seance(ligne, page.texte, page.url))
+        seances.append(_seance(ligne, page.texte, page.url, source.nom))
     return Bruts(conseil, objets=[], seances=seances, membres=_membres(robot, source))
 
 
@@ -128,10 +128,11 @@ def _ligne(brute: object, url: str) -> _Ligne | str:
 # --- Page d'une Séance --------------------------------------------------------------------------------------------
 
 
-def _seance(ligne: _Ligne, texte: str, url: str) -> dict:
+def _seance(ligne: _Ligne, texte: str, url: str, nom: str) -> dict:
     """La Séance à la forme d'un *meeting* d'OpenParlData, réduit aux champs que l'import lit : ses points, sans
     Objet relié, et tous les documents de la page (ADR-0010). Un document n'a pas de date : i-web n'en affiche pas,
-    ni sa mise en ligne."""
+    ni sa mise en ligne. Un point sans ses deux cellules, numéro et titre, est sauté et noté dans le journal de la
+    commune (`nom`)."""
     racine = arbre(texte)
     points = []
     for tr in racine.elements():
@@ -139,6 +140,7 @@ def _seance(ligne: _Ligne, texte: str, url: str) -> dict:
             continue
         cellules = [c for c in tr.enfants_elements() if c.tag == "td"]
         if len(cellules) < 2:
+            journal(nom, f"point illisible ({tr.attr('id')}, {len(cellules)} cellule) : {ligne.lien}")
             continue
         points.append(point(espaces(cellules[1].texte()), numero=espaces(cellules[0].texte())))
     return meeting(ligne.nom, ligne.jour, _documents(racine, url), heure=ligne.heure, lien=ligne.lien, points=points)

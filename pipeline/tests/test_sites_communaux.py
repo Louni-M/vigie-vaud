@@ -497,3 +497,30 @@ def test_les_points_d_une_seance_publies_en_html_sont_archives(tmp_path, horloge
         "date": "2026-09-29T20:00",
         "points": 3,
     }
+
+
+def _texte(page):
+    return page.corps if isinstance(page.corps, str) else page.corps.decode("utf-8")
+
+
+def test_un_point_sans_ses_cellules_est_note_dans_le_journal_et_la_seance_gardee(tmp_path, horloge, capsys):
+    reseau = Reseau(horloge, adresses={"www.blonay-saint-legier.ch": "195.65.10.22"})
+    reseau.pages |= echantillon("i-web", "seances-blonay")
+    (url,) = [u for u, p in reseau.pages.items() if 'id="traktanden_' in _texte(p)]
+    page = reseau.pages[url]
+    corps = _texte(page)
+    debut = corps.index('<tr id="traktanden_')
+    ident = corps[debut:].split('"')[1]
+    fin = corps.index("</tr>", debut)
+    reseau.pages[url] = Page(
+        corps[:debut] + f'<tr id="{ident}"><td colspan="3">01 Adoption de l\'ordre du jour</td>' + corps[fin:],
+        entetes=page.entetes,
+    )
+    blonay = _site(5892, "Blonay - Saint-Légier", f"{BLONAY}/seances", f"{BLONAY}/conseil-communal")
+
+    _passer(tmp_path, horloge, reseau, sources=_sources(blonay))
+
+    seance = _lire(tmp_path, "conseils/5892/seances/2026-09-29.json")
+    assert [p["numero"] for p in seance["ordre_du_jour"]] == ["05", "06"]
+    journal = capsys.readouterr().err
+    assert f"(site de la commune) : élément sauté, point illisible ({ident}, 1 cellule)" in journal
