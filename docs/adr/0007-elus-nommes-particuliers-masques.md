@@ -71,7 +71,10 @@ Les élu·e·s sont nommé·e·s, puisqu'ils exercent un mandat public. Les noms
   (#199) : un HMAC-SHA256 du titre tel que l'archive le tient (masqué, Unicode NFC, espaces réduits), sous une clé
   secrète du dépôt de données, `RETRAITS_CLE`, que le workflow du cron reçoit comme secret. Le cron corrige chaque
   point qui a cette empreinte, au rang indiqué ou ailleurs ; un point qui porte déjà le texte corrigé compte comme
-  corrigé (la Séance n'a pas été relue). Un retrait sans empreinte, écrit avant, garde la règle du rang.
+  corrigé (la Séance n'a pas été relue). Plusieurs retraits d'une même Séance au même texte corrigé demandent autant de
+  points qui le portent : le point corrigé par l'un ne dit rien de l'autre. S'il en manque un, l'issue les nomme
+  tous, parce que l'archive ne dit plus lequel a corrigé quoi. Limite : un point que la source donne déjà sous ce
+  texte, masqué à l'import, compte comme corrigé. Un retrait sans empreinte, écrit avant, garde la règle du rang.
   Le texte corrigé est public, et le nom retiré y a laissé sa place (« Vente de la parcelle 412 à [particulier] ») :
   avec un simple hachage, il suffirait d'y remettre chaque nom d'un dictionnaire et de comparer. La clé l'empêche :
   sans elle, aucune empreinte ne se recalcule. Elle a au moins 32 caractères aléatoires (le cron refuse une clé plus
@@ -91,7 +94,7 @@ Les élu·e·s sont nommé·e·s, puisqu'ils exercent un mandat public. Les noms
   corrige, et le nouveau titre, avec le nom, entre dans l'archive jusqu'à ce que l'issue soit traitée (nouvelle
   empreinte, puis réécriture de l'historique) ; le rang seul l'aurait recouvert, mais il recouvre aussi le mauvais
   point dès qu'un point est inséré, en silence. Sans `RETRAITS_CLE` (secret absent ou vide), un retrait à empreinte
-  vaut pour le point de son rang, comme avant, sauf si un point porte déjà le texte corrigé (rien ne bouge) : le
+  vaut pour le point de son rang, comme avant, sauf si le texte corrigé est déjà en place (rien ne bouge) : le
   cron le signale dans son journal et dans la même issue.
 - La liste des élu·e·s connu·e·s de chaque conseil est publique, en clair, dans le dépôt de données, et sans limite
   de durée (ADR-0008) : elle vient de pages publiques et d'un mandat public, et un·e ancien·ne élu·e doit rester

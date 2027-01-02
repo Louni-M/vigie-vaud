@@ -194,6 +194,62 @@ def test_un_titre_change_par_la_source_rend_le_retrait_sans_effet(tmp_path, monk
     assert constat.non_verifies == []
 
 
+# Deux ventes à deux particuliers, que le retrait remplace par le même texte.
+AUTRE_TITRE_NOMME = TITRE_NOMME.replace("Jeanne Rochat", "Luc Favre")
+
+
+def _deux_retraits_au_meme_texte(depot, horloge, capsys):
+    """La Séance de Lausanne archivée avec deux points nommés, et un retrait à empreinte pour chacun."""
+    monde, lausanne = _monde_avec_vente(horloge)
+    lausanne.points.append(Point(3, AUTRE_TITRE_NOMME))
+    _passer(depot, monde, horloge)
+    commun = {"element": "5586/2026-10-06", "texte": TEXTE_CORRIGE, "date": "2026-10-16"}
+    cibles = ["point:2", "point:3"]
+    _retirer(
+        depot,
+        *({**commun, "cible": c, "empreinte": _empreinte(depot, "5586/2026-10-06", c, capsys)} for c in cibles),
+    )
+    return monde, lausanne
+
+
+def test_deux_retraits_au_meme_texte_ne_se_cachent_pas_l_un_l_autre(tmp_path, monkeypatch, capsys):
+    """Le point corrigé de l'un ne vaut pas pour l'autre, dont la source a changé le titre."""
+    monkeypatch.setenv("RETRAITS_CLE", CLE)
+    horloge = HorlogeFactice(T0)
+    monde, lausanne = _deux_retraits_au_meme_texte(tmp_path, horloge, capsys)
+    for jours in (1, 2):  # corrigés, puis déjà corrigés : rien à signaler
+        horloge.heure = T0 + timedelta(days=jours)
+        _passer(tmp_path, monde, horloge)
+        assert _titres(tmp_path) == ["Postulat - Préaux ouverts", TEXTE_CORRIGE, TEXTE_CORRIGE]
+        assert constat_des_retraits(tmp_path, CLE.encode()).sans_effet == []
+    assert "sans effet" not in capsys.readouterr().err
+
+    lausanne.points[2].titre = f"{AUTRE_TITRE_NOMME} (rectifié)"
+    lausanne.updated_at = "2026-10-18"
+    horloge.heure = T0 + timedelta(days=3)
+    _passer(tmp_path, monde, horloge)
+
+    assert _titres(tmp_path)[1:] == [TEXTE_CORRIGE, f"{AUTRE_TITRE_NOMME} (rectifié)"]
+    erreurs = capsys.readouterr().err
+    assert "Retrait sans effet : 5586/2026-10-06, cible « point:3 » introuvable" in erreurs
+    assert "cible « point:2 »" not in erreurs
+    # Dans l'archive, rien ne dit plus lequel des deux a corrigé le point : l'issue nomme les deux.
+    constat = constat_des_retraits(tmp_path, CLE.encode())
+    assert [r.cible for r in constat.sans_effet] == ["point:2", "point:3"]
+
+
+def test_sans_la_cle_deux_retraits_au_meme_texte_corrigent_chacun_leur_rang(tmp_path, monkeypatch, capsys):
+    monkeypatch.setenv("RETRAITS_CLE", CLE)
+    horloge = HorlogeFactice(T0)
+    monde, _ = _deux_retraits_au_meme_texte(tmp_path, horloge, capsys)
+    monkeypatch.delenv("RETRAITS_CLE")
+    horloge.heure = T0 + timedelta(days=1)
+
+    _passer(tmp_path, monde, horloge)
+
+    assert _titres(tmp_path) == ["Postulat - Préaux ouverts", TEXTE_CORRIGE, TEXTE_CORRIGE]
+
+
 def test_on_ne_retrouve_pas_le_nom_retire_en_essayant_des_noms_sans_la_cle(tmp_path, monkeypatch, capsys):
     """Ce que voit le public : `retraits.json` (le texte corrigé, l'empreinte) et le site. Il remet chaque nom d'un
     dictionnaire à la place de « [particulier] » et compare l'empreinte : sans la clé, rien ne correspond."""
