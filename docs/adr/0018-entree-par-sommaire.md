@@ -51,6 +51,12 @@ La règle devient : **le dernier sujet choisi l'emporte, et l'écran n'en montre
   autre couche.
 - Le retour au sommaire ne choisit pas de sujet. Avec une fiche commune ouverte, la carte garde celui de son onglet,
   que le sommaire marque « Sur la carte » ; sans fiche, rien ne le tient, et la carte n'en dessine plus.
+- Le lien d'une rubrique mène où mène son clic : il porte l'onglet qui la suit, sans l'élément ni la fiche propre
+  qu'elle ferme (janvier 2027). Écrit avec l'onglet d'avant, il rouvrait l'ancien sujet.
+- Un élément encore cherché quand le visiteur choisit autre chose (une fiche, une rubrique, un onglet, une adresse, le
+  précédent) ne s'ouvre pas ; le retour au sommaire, qui ne choisit pas de sujet, le laisse s'ouvrir (janvier 2027).
+- Choisir la fiche déjà ouverte ferme l'élément ouvert, dans une entrée que le précédent défait, et cadre la fiche
+  (janvier 2027).
 - Une adresse qui met deux sujets à l'écran (écrite avant cet amendement, ou à la main) est accordée à la lecture : le
   panneau suit l'élément ouvert, sinon l'onglet, et le sommaire s'ouvre sous une fiche propre.
 - La carte nomme le marqueur du Grand Conseil dès le zoom 11 ; sur téléphone, l'aperçu d'une fiche commune nomme le
@@ -90,7 +96,13 @@ seulement signaler le conflit (le défaut resterait).
   Remplacée en décembre 2026 : voir « Amendement : le dernier sujet choisi » ci-dessous.
 - Sur téléphone, trois vues : le panneau (le sommaire ou la rubrique ouverte, la recherche en tête), la carte et la
   fiche. L'arrivée se fait sur le panneau, sauf quand l'adresse ouvre une fiche, un élément ou une vue de la carte ;
-  `affichage=fil` et `affichage=couches` sont lus comme le panneau.
+  `affichage=fil` et `affichage=couches` sont lus comme le panneau. Une adresse ou la position de l'appareil, choisie
+  depuis le panneau, mène à la carte, où elle est marquée ; le message d'un élément introuvable s'affiche aussi en
+  tête de la fiche, dont la vue cache la recherche (janvier 2027).
+- Sur tablette, une fiche ouverte ne laisse qu'une bande de carte à côté du panneau : la carte y centre ce qu'elle
+  montre, et une commune y garde le zoom qu'elle aurait sur toute la carte (janvier 2027).
+- Quand la carte ne peut pas s'afficher (fond injoignable, navigateur sans WebGL), la page le dit, et les rubriques
+  comptent et listent tout le canton (janvier 2027).
 - Une couche nouvelle (trains, presse, incidents) s'ajoute comme une ligne du sommaire en déclarant sa rubrique, sans
   changer le reste de l'entrée.
 - Le cron n'écrit plus `conseils/fil.json`. Son motif reste dans `MOTIFS_LECTURE` pour que le prochain import des

@@ -166,10 +166,11 @@ test.describe('sur bureau', { tag: '@bureau' }, () => {
 
 		reseau.depot.panne(null);
 		// La carte, montée quand son fond est prêt, peut relire le fichier d'elle-même avant le clic : le bouton
-		// n'est alors plus là. Le rétablissement par « Réessayer » seul est vérifié par donnees.test.ts.
+		// n'est alors plus là, ou disparaît entre les deux lignes ci-dessous : le clic ne l'attend donc qu'un instant. Le
+		// rétablissement par « Réessayer » seul est vérifié par donnees.test.ts.
 		const reessayer = volet.getByRole('button', { name: 'Réessayer' });
 		await expect(async () => {
-			if (await reessayer.isVisible()) await reessayer.click();
+			if (await reessayer.isVisible()) await reessayer.click({ timeout: 1000 });
 			await expect(volet.getByRole('link', { name: /Accident de la circulation à Payerne/ })).toBeVisible({ timeout: 1000 });
 		}).toPass();
 	});

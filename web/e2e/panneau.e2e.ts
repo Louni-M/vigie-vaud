@@ -44,10 +44,14 @@ async function releverLesImages(page: Page) {
 }
 const images = (page: Page) => page.evaluate(() => (window as unknown as { images: Image[][] }).images);
 
-/** Le premier clip relevé sur la feuille `id` : le cercle de départ de sa bulle. */
+/**
+ * Le premier clip relevé sur la feuille `id` : le cercle de départ de sa bulle. Le focus et l'adresse peuvent changer
+ * avant l'image qui montre la feuille : on attend ce premier relevé, sans en chercher un autre ensuite.
+ */
 async function premierClip(page: Page, id: string) {
-	const toutes = await images(page);
-	return toutes.flat().find((f) => f.feuille === id)?.clip;
+	const premier = async () => (await images(page)).flat().find((f) => f.feuille === id)?.clip;
+	await expect.poll(premier, `une image de la feuille ${id}`).toBeDefined();
+	return premier();
 }
 
 /** Le centre et le rayon d'un `circle(… px at … px … px)`. */

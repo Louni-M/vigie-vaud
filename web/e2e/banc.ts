@@ -6,7 +6,6 @@ import { fauxDeparts } from '../tests/faux-departs.js';
 import { fauxMeteo } from '../tests/faux-meteo.js';
 import { fichierIncidents } from '../tests/faux-incidents.js';
 import { fauxDgmr } from '../tests/faux-dgmr.js';
-import { margeDuPanneau } from '../src/lib/socle/marge.js';
 import { COUCHE_PERMIS } from '../src/lib/couches/permis/champs.js';
 
 /*
@@ -146,8 +145,8 @@ export async function arriver(page: Page, adresse: string) {
 
 /**
  * Le centre de ce qu'on voit de la carte, en pixels de la page : là que la carte place le centre de sa vue (`vue=` de
- * l'adresse) et l'élément vers lequel elle vole. Sur bureau, le panneau posé à gauche en est exclu, sauf quand il
- * reste trop peu de carte à côté de lui (`margeDuPanneau`) ; sur téléphone, il n'est pas sur la carte.
+ * l'adresse) et l'élément vers lequel elle vole. Sur bureau, le panneau posé à gauche en est exclu ; sur téléphone, il
+ * n'est pas sur la carte.
  */
 export async function centreDeLaCarte(page: Page): Promise<[number, number]> {
 	const { carte, bord } = await page.evaluate(() => {
@@ -158,7 +157,7 @@ export async function centreDeLaCarte(page: Page): Promise<[number, number]> {
 			bord: panneau?.width ? panneau.right - r.left : 0
 		};
 	});
-	const gauche = carte.left + margeDuPanneau(carte.width, bord);
+	const gauche = carte.left + bord;
 	return [(gauche + carte.left + carte.width) / 2, carte.top + carte.height / 2];
 }
 

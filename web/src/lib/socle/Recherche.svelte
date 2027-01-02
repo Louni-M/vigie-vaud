@@ -3,12 +3,23 @@
 	import { normaliser } from '#lib/labels.js';
 	import type { Commune, Resultat } from '#lib/types.js';
 	import { typographier } from '#lib/almanach/typographie.js';
-	import { ancienEtActuelle, avecAdresses, chercherAdresses, resultatsLocaux } from './recherche.js';
+	import {
+		adresseCherchable,
+		ancienEtActuelle,
+		avecAdresses,
+		chercherAdresses,
+		clesDesResultats,
+		resultatsLocaux
+	} from './recherche.js';
 	import { derniereSaisie } from './saisie.js';
 
 	/*
 	 * Recherche flottante du socle : communes, résultats des couches (fiches propres et `chercher`), adresses et
 	 * lieux swisstopo, dans cet ordre, et « Autour de moi ». La position du visiteur n'est envoyée à personne : elle n'est rendue qu'à `onchoix`.
+	 *
+	 * Une attente n'écrase pas un choix plus récent : la position demandée et l'Entrée qui attend les adresses sont
+	 * abandonnées dès que le visiteur choisit autre chose, ici ou ailleurs (`choix`), ou ferme la Recherche ; l'Entrée,
+	 * aussi dès qu'il reprend sa saisie ou ferme la liste.
 	 *
 	 * Sur téléphone, toucher le champ demande la Recherche plein écran (`onouvrir`), que la coquille ouvre en
 	 * passant `plein` : le champ en haut avec « Annuler », puis, avant toute saisie, « Autour de moi » et une ligne
@@ -19,6 +30,7 @@
 		onchoix,
 		chercherCouches = () => [],
 		texte = $bindable(''),
+		choix = 0,
 		plein = false,
 		onouvrir,
 		onannuler
@@ -28,6 +40,8 @@
 		/** Résultats des couches pour une saisie, synchrones : fiches propres, puis éléments (n° de dossier…). */
 		chercherCouches?: (texte: string) => Resultat[];
 		texte?: string;
+		/** Numéro du dernier choix du visiteur, où qu'il l'ait fait : il change à chacun d'eux. */
+		choix?: number;
 		/** Recherche plein écran (téléphone). */
 		plein?: boolean;
 		/** Le champ est touché, tapé ou reçoit le focus : la coquille ouvre la Recherche plein écran, sur téléphone. */
@@ -38,6 +52,19 @@
 
 	let localisation = $state(false);
 	let erreur = $state('');
+	/** Numéros de la dernière position demandée et de la dernière Entrée : une réponse à une autre est ignorée. */
+	let demandePosition = 0;
+	let validation = 0;
+
+	function abandonnerLesAttentes() {
+		demandePosition++;
+		validation++;
+		localisation = false;
+	}
+	$effect(() => {
+		void choix;
+		untrack(abandonnerLesAttentes);
+	});
 
 	function autourDeMoi() {
 		erreur = '';
@@ -46,12 +73,15 @@
 			return;
 		}
 		localisation = true;
+		const n = ++demandePosition;
 		navigator.geolocation.getCurrentPosition(
 			(p) => {
+				if (n !== demandePosition) return;
 				localisation = false;
 				onchoix({ type: 'adresse', categorie: 'Position', libelle: 'Votre position', lon: p.coords.longitude, lat: p.coords.latitude });
 			},
 			(e) => {
+				if (n !== demandePosition) return;
 				localisation = false;
 				erreur =
 					e.code === e.PERMISSION_DENIED
@@ -62,71 +92,84 @@
 		);
 	}
 
-	let resultats: Resultat[] = $state([]);
 	let ouvert = $state(false);
-	let vide = $state(false);
 	let liste: HTMLUListElement | undefined = $state();
 	let champ: HTMLInputElement | undefined = $state();
 	let timer: ReturnType<typeof setTimeout> | undefined;
 	let fermeture: ReturnType<typeof setTimeout> | undefined;
 	let requete = 0;
 	let garderFerme = false;
-	/** Texte pour lequel `resultats` a été calculé. */
-	let cherche = '';
+	/** Texte cherché : celui de `resultats`. */
+	let cherche = $state('');
+	/** Adresses et lieux trouvés pour `cherche`, une fois `repondu`. */
+	let adresses = $state.raw<Resultat[]>([]);
+	let repondu = $state(false);
+	/** La recherche d'adresses en cours ; ne rejette jamais. */
+	let enCours: Promise<void> = Promise.resolve();
 
 	/** Avant toute saisie, en plein écran : « Autour de moi » et la ligne d'aide. */
 	const accueil = $derived(plein && !texte);
 	/** En plein écran, les résultats remplissent l'écran tant qu'il y a une saisie. */
 	const deroule = $derived((ouvert || plein) && !accueil);
 
-	// Communes actuelles, anciennes communes et anciens noms (« Cully → Bourg-en-Lavaux »), puis les couches.
-	const locaux = (q: string): Resultat[] => resultatsLocaux(communes, q, chercherCouches);
+	/**
+	 * Communes actuelles, anciennes communes et anciens noms (« Cully → Bourg-en-Lavaux »), puis les couches, puis les
+	 * adresses. Dérivés : ce qu'une couche cherche dans des données chargées plus tard (les Gares) s'y ajoute quand
+	 * elles arrivent, quel que soit ce qui les a chargées.
+	 */
+	const resultats = $derived(avecAdresses(resultatsLocaux(communes, cherche, chercherCouches), adresses));
+	const cles = $derived(clesDesResultats(resultats));
+	const vide = $derived(repondu && !resultats.length);
 
 	/** Les adresses n'ont pas pu être cherchées pour la dernière saisie : dit sous le champ, à la place de « Aucun résultat ». */
 	let erreurAdresses = $state('');
 
-	async function chercher(q: string) {
+	function chercher(q: string) {
 		const n = ++requete;
-		const local = locaux(q);
-		resultats = local;
 		cherche = q;
-		vide = false;
+		adresses = [];
+		repondu = false;
 		erreurAdresses = '';
+		enCours = Promise.resolve();
 		if (normaliser(q).length < 3) return;
-		try {
-			const adresses = await chercherAdresses(fetch, q, communes);
-			if (n !== requete) return;
-			// Les résultats locaux sont refaits : une couche a pu charger entre-temps ce qu'elle cherche (les Gares, à la
-			// première frappe), et un nom collé d'un coup ne serait sinon trouvé qu'à la frappe suivante.
-			resultats = avecAdresses(locaux(q), adresses);
-			vide = resultats.length === 0;
-		} catch {
-			// Hors ligne, trop lent ou en erreur : les résultats locaux restent (refaits, comme ci-dessus), et le visiteur sait
-			// qu'il manque les adresses.
-			if (n === requete) {
-				resultats = locaux(q);
-				erreurAdresses = 'La recherche d’adresses est indisponible pour le moment. Réessayez dans un instant.';
+		if (!adresseCherchable(q)) return void (repondu = true);
+		enCours = chercherAdresses(fetch, q, communes).then(
+			(trouvees) => {
+				if (n !== requete) return;
+				adresses = trouvees;
+				repondu = true;
+			},
+			() => {
+				// Hors ligne, trop lent ou en erreur : les résultats locaux restent, et le visiteur sait qu'il manque les
+				// adresses.
+				if (n === requete)
+					erreurAdresses = 'La recherche d’adresses est indisponible pour le moment. Réessayez dans un instant.';
 			}
-		}
+		);
 	}
 
 	function saisie() {
 		onouvrir?.();
 		ouvert = true;
+		validation++;
 		clearTimeout(timer);
 		timer = setTimeout(() => chercher(texte), 200);
 	}
 
 	function choisir(r: Resultat) {
-		// Choix au clavier dans la liste : le focus revient au champ, sans rouvrir la liste.
-		if (liste?.contains(document.activeElement)) {
-			garderFerme = true;
-			champ?.focus();
-		}
+		// Choix au clavier dans la liste : le focus revient au champ.
+		if (liste?.contains(document.activeElement)) focusSansRouvrir();
 		// « Cully → Bourg-en-Lavaux » : le champ garde le nom de la commune actuelle, dont la fiche s'ouvre.
 		texte = r.type === 'commune' ? r.commune.nom : r.libelle;
 		ouvert = false;
+		validation++;
 		onchoix(r);
+	}
+
+	/** Le focus revient au champ sans rouvrir la liste (`entree`). */
+	function focusSansRouvrir() {
+		garderFerme = true;
+		champ?.focus();
 	}
 
 	function entree() {
@@ -181,16 +224,14 @@
 			champ?.blur();
 			return false;
 		}
-		if (document.activeElement !== champ) {
-			garderFerme = true;
-			champ?.focus();
-		}
+		if (document.activeElement !== champ) focusSansRouvrir();
 		return true;
 	}
 
-	/** À la fermeture du plein écran, le focus revient au champ de la carte (`rendreFocus`). */
+	/** À la fermeture du plein écran, le focus revient au champ de la carte (`rendreFocus`), et plus rien n'est attendu. */
 	function fermerPlein() {
 		ouvert = false;
+		abandonnerLesAttentes();
 		rendreFocus();
 	}
 
@@ -199,12 +240,15 @@
 	async function clavierChamp(e: KeyboardEvent) {
 		if (e.key === 'Enter') {
 			e.preventDefault();
+			const n = ++validation;
 			// Entrée avant la fin du délai de saisie : on lance la recherche tout de suite.
 			if (cherche !== texte) {
 				clearTimeout(timer);
-				await chercher(texte);
+				chercher(texte);
 			}
-			if (resultats[0]) choisir(resultats[0]);
+			// Le premier résultat local le reste quand les adresses arrivent : on ne les attend que s'il n'y en a pas.
+			if (!resultats.length) await enCours;
+			if (n === validation && resultats[0]) choisir(resultats[0]);
 		} else if (e.key === 'ArrowDown' && deroule && resultats.length) {
 			e.preventDefault();
 			boutons()[0]?.focus();
@@ -215,6 +259,7 @@
 			// Premier Échap : ferme la liste ; le suivant vide le champ (comportement natif).
 			e.preventDefault();
 			ouvert = false;
+			validation++;
 		}
 	}
 
@@ -232,7 +277,7 @@
 		} else if (e.key === 'Escape') {
 			if (plein) return onannuler?.();
 			ouvert = false;
-			champ?.focus();
+			focusSansRouvrir();
 		}
 	}
 
@@ -299,7 +344,7 @@
 	{:else if deroule && resultats.length}
 		<!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
 		<ul bind:this={liste} aria-label="Résultats de recherche" onkeydown={clavierListe}>
-			{#each resultats as r, i (i)}
+			{#each resultats as r, i (cles[i])}
 				{@const ancien = ancienEtActuelle(r)}
 				<li>
 					<button type="button" onclick={() => choisir(r)}>
