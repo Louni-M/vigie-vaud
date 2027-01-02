@@ -292,3 +292,39 @@ def test_un_nom_sans_civilite_est_masque_apres_un_declencheur(titre, attendu):
 )
 def test_une_particule_composee_fait_partie_du_nom(titre, attendu):
     assert masquer(titre, {"Anne de la Colline", "Paul Modèle"}) == (titre if attendu is None else attendu)
+
+
+@pytest.mark.parametrize(
+    ("titre", "attendu"),
+    [
+        ("Succession de Alice della Exemple", "Succession de [particulier]"),
+        ("Hoirie van den Exemple", "Hoirie [particulier]"),
+        ("Pétition de Alice del Exemple : un banc", "Pétition de [particulier] : un banc"),
+        ("Opposition de Alice Exemple de la Banque Cantonale", "Opposition de [particulier] de la Banque Cantonale"),
+        ("Acquéreur du Château de Vufflens", None),
+        ("Interpellation de M. Paul Modèle - Les vélos en ville", None),
+    ],
+)
+def test_les_memes_particules_valent_apres_un_declencheur_et_une_petition(titre, attendu):
+    assert masquer(titre, {"Paul Modèle"}) == (titre if attendu is None else attendu)
+
+
+@pytest.mark.parametrize(
+    ("titre", "attendu"),
+    [
+        ("Postulat de M. Paul Modèle de La Tour-de-Peilz", None),
+        ("Postulat de M. Modèle de Lausanne", None),
+        ("Courrier de M. Paul Modèle de La Tour-de-Peilz", "Courrier de [particulier]"),
+        (
+            "Opposition de Mme Alice Martin de la Rivière, Chemin du Parc 7",
+            "Opposition de [particulier], [coordonnées]",
+        ),
+        (
+            "Question sur une opposition de Mme Alice Martin de la Rivière",
+            "Question sur une opposition de [particulier]",
+        ),
+        ("Opposition de Mme Martin et consorts", "Opposition de [particulier] et consorts"),
+    ],
+)
+def test_un_nom_d_elu_suivi_d_une_particule_ne_reste_que_dans_un_contexte_d_elu(titre, attendu):
+    assert masquer(titre, {"Alice Martin", "Paul Modèle"}) == (titre if attendu is None else attendu)

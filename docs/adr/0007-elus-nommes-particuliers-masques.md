@@ -20,10 +20,14 @@ Les élu·e·s sont nommé·e·s, puisqu'ils exercent un mandat public. Les noms
   (« Pétition déposée le 27 août 2024 de [particulier] - [coordonnées] : »). Une adresse qui ne suit pas un particulier
   reste : c'est celle d'une entité, ou d'un immeuble ou d'un bien-fonds sujet de l'Objet (« Préavis N° 2023/44 -
   Chemin de la Colline 6-8 - Vente du bien-fonds »).
-  Une particule fait partie du nom, au début comme au milieu, d'un mot ou de deux (« M. de Montexemple », « Mme Alice
-  de la Rivière », « Jean de l'Exemple ») : au cron comme sur le site, le masque va jusqu'au bout du nom. Elle
-  n'emporte pas l'organe qui suit (« [particulier] de la Commission des finances »), et un·e élu·e connu·e suivi·e
-  d'une commune ou d'un groupe (« M. Paul Modèle de la Tour-de-Peilz ») reste nommé·e.
+  Une particule fait partie du nom, au début comme au milieu, d'un mot ou de deux, à majuscule ou non (« M. de
+  Montexemple », « Mme Alice De la Rivière », « Jean van den Exemple », « Alice de l'Exemple ») : au cron comme sur le
+  site, le masque va jusqu'au bout du nom. Une seule liste de particules vaut après une civilité, après un déclencheur
+  et après « pour le compte de » ; là, sans civilité, « d' » n'en est pas une (« Atelier d'Architecture »). Une
+  particule n'emporte ni l'entité ni l'organe qui suit (« [particulier] de la Banque Cantonale », « de la Commission
+  des finances »). Un·e élu·e connu·e suivi·e de sa commune (« Postulat de M. Paul Modèle de La Tour-de-Peilz ») ne
+  reste nommé·e que dans un contexte d'élu·e (ci-dessous), jamais juste après un déclencheur : l'opposante « Mme Alice
+  Martin de la Rivière » n'est pas l'élue Alice Martin.
   Un titre de document est souvent le nom du fichier (« 17_17_mai_reponse_interpellation_exemple.pdf v1.0 ») ou, au
   Grand Conseil, une URL : il passe par le même masquage, qui n'y voit un nom qu'après une civilité ou « Pétition
   de ».
@@ -53,7 +57,8 @@ Les élu·e·s sont nommé·e·s, puisqu'ils exercent un mandat public. Les noms
   - un nom partiel après une civilité (« (Rapp. M. Exemple) », « Interpellation C. Exemple ») reste quand un·e
     élu·e connu·e du conseil porte ce nom de famille, avec la même initiale s'il y en a une, et qu'un contexte
     d'élu·e le précède : « Rapp. », rapporteur·e, interpellation, postulat, motion, question, conseiller·ère,
-    consorts. Sans ce contexte, il est masqué : dans un village, un opposant porte souvent le nom d'un·e élu·e ;
+    consorts. Sans ce contexte, ou juste après un déclencheur (« opposition de M. Exemple et consorts »), il est
+    masqué : dans un village, un opposant porte souvent le nom d'un·e élu·e ;
   - un nom sans civilité est masqué comme après une civilité, sauf entité ou élu·e connu·e, quand il suit
     « succession de », « hoirie », « feu », « legs de », « opposition de » ou « acquéreur » : ce sont les préavis
     de succession, de legs, de vente et d'aménagement qui nomment des particuliers.
