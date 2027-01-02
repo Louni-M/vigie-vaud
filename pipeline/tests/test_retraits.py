@@ -287,6 +287,47 @@ def test_sans_la_cle_deux_retraits_au_meme_texte_corrigent_chacun_leur_rang(tmp_
     assert _titres(tmp_path) == ["Postulat - Préaux ouverts", TEXTE_CORRIGE, TEXTE_CORRIGE]
 
 
+def test_sans_la_cle_une_archive_deja_corrigee_aux_points_deplaces_ne_bouge_pas(tmp_path, monkeypatch, capsys):
+    """La source a inséré un point : au rang, chaque retrait écraserait le voisin du point qu'il a corrigé."""
+    monkeypatch.setenv("RETRAITS_CLE", CLE)
+    horloge = HorlogeFactice(T0)
+    monde, lausanne = _deux_retraits_au_meme_texte(tmp_path, horloge, capsys)
+    vendus = [Point(3, lausanne.points[1].titre), Point(4, lausanne.points[2].titre)]
+    lausanne.points[1:] = [Point(2, "Budget 2027"), *vendus]
+    lausanne.updated_at = "2026-10-17"
+    horloge.heure = T0 + timedelta(days=1)
+    _passer(tmp_path, monde, horloge)
+    corrige = ["Postulat - Préaux ouverts", "Budget 2027", TEXTE_CORRIGE, TEXTE_CORRIGE]
+    assert _titres(tmp_path) == corrige
+
+    monkeypatch.delenv("RETRAITS_CLE")
+    lausanne.updated_at = "2026-10-01"  # la Séance n'est pas relue
+    horloge.heure = T0 + timedelta(days=5)
+    _passer(tmp_path, monde, horloge)
+
+    assert _titres(tmp_path) == corrige
+    constat = constat_des_retraits(tmp_path, None)
+    assert _cibles(constat.non_verifies) == _cibles(constat.a_distinguer) == ["point:2", "point:3"]
+
+
+def test_sans_la_cle_un_second_retrait_au_meme_texte_pas_encore_applique_l_est_a_son_rang(tmp_path, monkeypatch, capsys):
+    monkeypatch.setenv("RETRAITS_CLE", CLE)
+    horloge = HorlogeFactice(T0)
+    monde, _ = _deux_retraits_au_meme_texte(tmp_path, horloge, capsys)
+    entrees = json.loads((tmp_path / "retraits.json").read_text(encoding="utf-8"))
+    _retirer(tmp_path, entrees[0])
+    horloge.heure = T0 + timedelta(days=5)
+    _passer(tmp_path, monde, horloge)
+    assert _titres(tmp_path)[1:] == [TEXTE_CORRIGE, AUTRE_TITRE_NOMME]
+
+    _retirer(tmp_path, *entrees)
+    monkeypatch.delenv("RETRAITS_CLE")
+    horloge.heure = T0 + timedelta(days=6)
+    _passer(tmp_path, monde, horloge)
+
+    assert _titres(tmp_path)[1:] == [TEXTE_CORRIGE, TEXTE_CORRIGE]
+
+
 def test_on_ne_retrouve_pas_le_nom_retire_en_essayant_des_noms_sans_la_cle(tmp_path, monkeypatch, capsys):
     """Ce que voit le public : `retraits.json` (le texte corrigé, l'empreinte) et le site. Il remet chaque nom d'un
     dictionnaire à la place de « [particulier] » et compare l'empreinte : sans la clé, rien ne correspond."""

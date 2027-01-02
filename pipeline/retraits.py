@@ -96,21 +96,29 @@ def _a_distinguer(retrait: Retrait, retraits: list[Retrait]) -> bool:
     )
 
 
-def _rangs(origine: Seance, retrait: Retrait, cle: bytes | None, a_distinguer: bool) -> list[int] | None:
+def _points_au_meme_texte(retrait: Retrait, retraits: list[Retrait]) -> int:
+    """Combien de points distincts les `retraits` de la Séance corrigent avec le texte de `retrait`."""
+    freres = [r for r in retraits if r.cible.startswith("point:") and r.texte == retrait.texte]
+    a_empreinte = {r.empreinte: r.cible for r in freres if r.empreinte is not None}
+    return len(a_empreinte) + len({r.cible for r in freres if r.empreinte is None} - set(a_empreinte.values()))
+
+
+def _rangs(origine: Seance, retrait: Retrait, cle: bytes | None, retraits: list[Retrait]) -> list[int] | None:
     """Les rangs (à partir de 0) des points que `retrait` corrige dans `origine`, la Séance avant tout retrait de ce
     passage ; `[]` si son texte corrigé y est déjà, `None` s'il est sans effet. Avec une empreinte et la clé, chaque
     point qui a cette empreinte, quel que soit son rang : le même titre deux fois porte deux fois le nom. Sans empreinte,
     ou sans la clé pour la vérifier, le point du rang ; mais un retrait à empreinte dont le texte corrigé est déjà en
-    place ne touche à rien, même sans la clé, sauf si ce texte est `a_distinguer` : il peut être celui d'un autre."""
+    place ne touche à rien, même sans la clé. Quand plusieurs des `retraits` donnent ce texte, il faut sans la clé qu'il
+    soit en place autant de fois : sinon l'un d'eux n'a pas encore été appliqué, et le nom resterait lisible."""
     points = origine.ordre_du_jour
     if retrait.empreinte is not None:
         vises = _a_l_empreinte(origine, retrait.empreinte, cle) if cle is not None else []
         if vises:
             return vises
-        en_place = any(p.titre == retrait.texte for p in points)
+        en_place = sum(p.titre == retrait.texte for p in points)
         if cle is not None:
             return [] if en_place else None
-        if en_place and not a_distinguer:
+        if en_place >= _points_au_meme_texte(retrait, retraits):
             # Le point corrigé, peut-être déplacé, reste où il est : le rang écraserait un autre point.
             return []
     rang = int(retrait.cible.removeprefix("point:")) - 1
@@ -133,7 +141,7 @@ def _corriger(
     if cible == "nom" and isinstance(element, Seance):
         return element.model_copy(update={"nom": retrait.texte})
     if cible.startswith("point:") and isinstance(element, Seance) and isinstance(origine, Seance):
-        rangs = _rangs(origine, retrait, cle, _a_distinguer(retrait, retraits))
+        rangs = _rangs(origine, retrait, cle, retraits)
         if rangs is None:
             return None
         points = [

@@ -92,7 +92,8 @@ Séance relue porte un retrait à empreinte.
 - `titre` : le titre d'un Objet ; `nom` : le nom d'une Séance ;
 - `point:<n>` : le titre du n-ième point de l'ordre du jour d'une Séance, à partir de 1, dans l'ordre du fichier,
   avec l'`empreinte` de l'étape 2 : le cron corrige le point qui a cette empreinte, même si la source l'a déplacé.
-  Une entrée sans empreinte (les plus anciennes) reste valide et vise le seul rang ;
+  Une entrée sans empreinte (les plus anciennes) reste valide et vise le seul rang : celui du fichier de l'archive, où
+  les points que la source laisse sans titre ne sont pas importés, et non celui de la page de la source ;
 - `document:<lien>` : le titre du document qui a exactement ce lien ;
 - `texte` : **un texte différent pour chaque point corrigé d'une même Séance** (« Demande de naturalisation, dossier A »,
   « Demande de naturalisation, dossier B »). Au même texte, l'archive ne dit plus quel retrait a corrigé quel point, et un

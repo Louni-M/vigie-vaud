@@ -101,8 +101,8 @@ Les élu·e·s sont nommé·e·s, puisqu'ils exercent un mandat public. Les noms
   corrige, et le nouveau titre, avec le nom, entre dans l'archive jusqu'à ce que l'issue soit traitée (nouvelle
   empreinte, puis réécriture de l'historique) ; le rang seul l'aurait recouvert, mais il recouvre aussi le mauvais
   point dès qu'un point est inséré, en silence. Sans `RETRAITS_CLE` (secret absent ou vide), un retrait à empreinte
-  vaut pour le point de son rang, comme avant, sauf si le texte corrigé est déjà en place (rien ne bouge) et n'est celui d'aucun autre
-  retrait de la Séance : le cron le signale dans son journal et dans la même issue.
+  vaut pour le point de son rang, comme avant, sauf si le texte corrigé est déjà en place (rien ne bouge), autant de fois que des retraits
+  de la Séance le donnent : le cron le signale dans son journal et dans la même issue.
 - La liste des élu·e·s connu·e·s de chaque conseil est publique, en clair, dans le dépôt de données, et sans limite
   de durée (ADR-0008) : elle vient de pages publiques et d'un mandat public, et un·e ancien·ne élu·e doit rester
   lisible dans les titres de son mandat. Les mentions faites dans l'exercice du mandat restent après sa fin ; une
