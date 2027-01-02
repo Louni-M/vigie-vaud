@@ -18,8 +18,8 @@
 	 * lieux swisstopo, dans cet ordre, et « Autour de moi ». La position du visiteur n'est envoyée à personne : elle n'est rendue qu'à `onchoix`.
 	 *
 	 * Une attente n'écrase pas un choix plus récent : la position demandée et l'Entrée qui attend les adresses sont
-	 * abandonnées dès que le visiteur choisit autre chose, ici ou ailleurs (`choix`), ou ferme la Recherche ; l'Entrée,
-	 * aussi dès qu'il reprend sa saisie ou ferme la liste.
+	 * abandonnées dès que le visiteur choisit autre chose, ici ou ailleurs (`choix`), reprend sa saisie, presse Échap ou
+	 * ferme la Recherche plein écran ; l'Entrée, aussi dès que la liste se ferme parce que le focus est parti.
 	 *
 	 * Sur téléphone, toucher le champ demande la Recherche plein écran (`onouvrir`), que la coquille ouvre en
 	 * passant `plein` : le champ en haut avec « Annuler », puis, avant toute saisie, « Autour de moi » et une ligne
@@ -151,7 +151,7 @@
 	function saisie() {
 		onouvrir?.();
 		ouvert = true;
-		validation++;
+		abandonnerLesAttentes();
 		clearTimeout(timer);
 		timer = setTimeout(() => chercher(texte), 200);
 	}
@@ -161,9 +161,14 @@
 		if (liste?.contains(document.activeElement)) focusSansRouvrir();
 		// « Cully → Bourg-en-Lavaux » : le champ garde le nom de la commune actuelle, dont la fiche s'ouvre.
 		texte = r.type === 'commune' ? r.commune.nom : r.libelle;
+		fermerListe();
+		onchoix(r);
+	}
+
+	/** La liste fermée, une Entrée qui attend encore les adresses ne choisit plus rien. */
+	function fermerListe() {
 		ouvert = false;
 		validation++;
-		onchoix(r);
 	}
 
 	/** Le focus revient au champ sans rouvrir la liste (`entree`). */
@@ -255,11 +260,11 @@
 		} else if (e.key === 'Escape' && plein) {
 			e.preventDefault();
 			onannuler?.();
-		} else if (e.key === 'Escape' && ouvert) {
+		} else if (e.key === 'Escape') {
 			// Premier Échap : ferme la liste ; le suivant vide le champ (comportement natif).
-			e.preventDefault();
+			if (ouvert) e.preventDefault();
 			ouvert = false;
-			validation++;
+			abandonnerLesAttentes();
 		}
 	}
 
@@ -277,6 +282,7 @@
 		} else if (e.key === 'Escape') {
 			if (plein) return onannuler?.();
 			ouvert = false;
+			abandonnerLesAttentes();
 			focusSansRouvrir();
 		}
 	}
@@ -288,7 +294,7 @@
 		const cible = e.relatedTarget as Node | null;
 		if (cible && (e.currentTarget as HTMLElement).contains(cible)) return;
 		clearTimeout(fermeture);
-		fermeture = setTimeout(() => (ouvert = false), 150);
+		fermeture = setTimeout(fermerListe, 150);
 	}
 </script>
 

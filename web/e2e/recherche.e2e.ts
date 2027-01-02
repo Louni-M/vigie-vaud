@@ -158,6 +158,12 @@ test.describe('sur bureau', { tag: '@bureau' }, () => {
 			const reprises: ((p: Page) => Promise<unknown>)[] = [
 				(p) => p.getByRole('searchbox').fill('Avenue de la'),
 				(p) => p.getByRole('searchbox').press('Escape'),
+				// Le focus passe au bouton « Autour de moi », puis sort de la Recherche : la liste se ferme.
+				async (p) => {
+					await p.keyboard.press('Tab');
+					await p.keyboard.press('Tab');
+					await p.waitForTimeout(300);
+				},
 				(p) => p.locator('.sommaire [data-rubrique="routes"]').click()
 			];
 			for (const reprendre of reprises) {
