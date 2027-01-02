@@ -72,6 +72,51 @@ test.describe('une visite qui dure', { tag: '@bureau' }, () => {
 		await expect(volet).toContainText('Aucun communiqué');
 	});
 
+	test('un Incident ouvert reste lisible quand il sort de la fenêtre, jusqu’à sa fermeture', async ({ page, reseau }) => {
+		const date = new Date(Date.parse('2027-01-02T12:00:00Z') - 90 * 86_400_000).toISOString();
+		const ouvert = INCIDENTS.find((i) => i.communes.length)!;
+		reseau.depot.poser('incidents.json', fichierIncidents([{ ...ouvert, date }]));
+		await ilEst(page, '2027-01-02T11:00:00Z');
+		await arriver(page, `/?volet=incidents&i=${ouvert.id}`);
+		const lien = page.getByRole('link', { name: /Lire le communiqué sur vd\.ch/ });
+		await expect(lien).toBeVisible();
+
+		await ilEst(page, '2027-01-02T13:00:00Z');
+		await revenir(page);
+		// Une nouvelle arrivée, elle, ne le trouve plus : la fenêtre est bien passée.
+		await expect(lien).toBeVisible();
+	});
+
+	test('les Incidents sont relus après un nouveau passage du cron, et le badge suit la liste', async ({ page, reseau }) => {
+		const passage = (d: string) =>
+			reseau.depot.poser('etat-sources.json', {
+				version: 1,
+				genere: d,
+				sources: {
+					'polcant-incidents': { etat: 'disponible', depuis: d, derniere_sonde: d, dernier_succes: d, echecs_consecutifs: 0, motif: null }
+				}
+			});
+		const [a, b] = ['Premier communiqué', 'Second communiqué'].map((titre, n) => ({
+			...INCIDENTS[n],
+			titre,
+			date: '2027-01-01T10:00:00Z'
+		}));
+		passage('2027-01-02T11:00:00Z');
+		reseau.depot.poser('incidents.json', fichierIncidents([a]));
+		await ilEst(page, '2027-01-02T11:10:00Z');
+		await arriver(page, '/?volet=incidents');
+		const volet = page.locator('#volet-incidents');
+		await expect(volet).toContainText('Premier communiqué');
+		await expect(page.getByText('mis à jour il y a 10 min · Police cantonale').first()).toBeVisible();
+
+		passage('2027-01-02T11:40:00Z');
+		reseau.depot.poser('incidents.json', fichierIncidents([b, a]));
+		await ilEst(page, '2027-01-02T11:45:00Z');
+		await revenir(page);
+		await expect(volet).toContainText('Second communiqué');
+		await expect(page.getByText('mis à jour il y a 5 min · Police cantonale').first()).toBeVisible();
+	});
+
 	test('la surveillance devient interrompue 8 h après le dernier passage, puis se rétablit dès qu’il y en a un nouveau', async ({
 		page,
 		reseau

@@ -15,11 +15,14 @@
 	let { source }: { source: Source } = $props();
 
 	// Une source `import` date du dernier import réussi du cron : lu dans `conseils/import.json` pour un conseil, dans
-	// `etat-sources.json` pour une autre (les Incidents).
+	// `etat-sources.json` pour une autre (les Incidents), dont le code d'accès donne le succès que sa liste contient.
 	const etat = $derived(
-		source.fraicheur === 'import'
-			? { derniere: source.conseil ? dernierImport(importsCourants(), source) : dernierSucces(source.id), erreur: null }
-			: (etatExecution(source.id) ?? { derniere: null, erreur: null })
+		source.conseil
+			? { derniere: dernierImport(importsCourants(), source), erreur: null }
+			: (etatExecution(source.id) ?? {
+					derniere: source.fraicheur === 'import' ? dernierSucces(source.id) : null,
+					erreur: null
+				})
 	);
 
 	/** Une source que le cron lit sans conseil et qu'il n'arrive plus à lire : le badge le dit, teinté. */
