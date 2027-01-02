@@ -400,7 +400,7 @@ Crawl-delay: 30</code></pre>
 				<p>
 					Chaque source est citée avec son attribution, sa licence et sa voie d’accès. La page
 					<a href={resolve('/couverture')}>Couverture</a> dit quelles communes couvrent les permis, les routes, les
-					trains et les conseils, et si leurs sources répondent. Les autres sources n’y sont pas&nbsp;: la météo et les
+					trains et les conseils, et si leurs sources surveillées répondent. Les autres sources n’y sont pas&nbsp;: la météo et les
 					incidents valent pour tout le canton, et le fond de carte comme les fichiers préparés ne sont pas
 					surveillés.
 				</p>

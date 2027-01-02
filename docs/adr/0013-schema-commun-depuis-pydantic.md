@@ -10,7 +10,7 @@ schéma écrit en TypeScript (le cron dépendrait de Node).
 
 - Le JSON Schema et les types générés sont versionnés ; la CI vérifie qu'une nouvelle génération ne change rien. Le
   site se construit sans Python.
-- Chaque fichier que le cron ou la machine de lecture écrit dans le dépôt de données porte une enveloppe `version`
+- Chaque fichier de données que le cron ou la machine de lecture écrit (les JSON Schema de `schema/` n'en sont pas) porte une enveloppe `version`
   (majeure) et `genere` (heure du passage, UTC). `retraits.json` et `corrections.json`, tenus à la main, sont de simples
   listes, sans enveloppe. Seul un changement incompatible augmente `version` ; le site refuse une version qu'il ne
   connaît pas, sans valider le reste contre le schéma. Une couche peut vérifier en plus ce qu'elle affiche : les

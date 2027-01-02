@@ -77,7 +77,7 @@ nom : rien ne dit encore s'ils gardent leur numéro.
 ## 3. Liste des communes
 
 ```bash
-cd pipeline && uv run --group geo python communes.py
+(cd pipeline && uv run --group geo python communes.py)
 ```
 
 Attendus : 294 communes écrites ; un avertissement « n'est plus une commune, ligne ignorée » pour chaque commune
@@ -93,7 +93,7 @@ de 2027. Une commune qui garde son nom (Lucens, Gimel) n'apparaît pas dans ses 
 ## 4. Hôtels de ville
 
 ```bash
-cd pipeline && uv run --group geo python hotels_de_ville.py
+(cd pipeline && uv run --group geo python hotels_de_ville.py)
 ```
 
 L'outil réécrit `hotels-de-ville.csv` et `hotels-de-ville-a-revoir.csv` pour les communes actuelles ; les lignes
@@ -143,9 +143,10 @@ répertoire des adresses ; noter alors dans l'issue de la fusion de relancer l'o
 Le Rattachement par le nom se recalcule en relançant le rattrapage (`pipeline/rattachement.py`) : un Objet du Grand
 Conseil qui nomme Curtilles ou Saubraz mène alors à Lucens ou à Gimel. Une fois la PR fusionnée, depuis le dépôt de
 données, lancer le workflow « Cron » avec la case `rattrapage` cochée, puis, pour chaque nouvelle commune déclarée
-scrapée, avec `rattrapage_cible` rempli de son n° OFS (sur la machine de lecture dès qu'elle lit les sites,
-`docs/machine-de-lecture.md`). On peut les lancer à toute heure : passages et rattrapages attendent leur tour dans la
-même file (README, « Cron et dépôt de données »).
+scrapée, avec `rattrapage_cible` rempli de son n° OFS. Ces lancements se font à toute heure : ils attendent leur tour
+dans la file des passages (README, « Cron et dépôt de données »). Dès que la machine de lecture lit les sites, le workflow
+refuse `rattrapage_cible` : le rattrapage ciblé se lance sur elle, où il attend la fin d'une lecture en cours
+(`docs/machine-de-lecture.md`, « Rattrapage ciblé »).
 
 ## 7. Vérifications sur le site
 

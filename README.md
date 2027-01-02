@@ -15,8 +15,8 @@ une seule carte du canton. On tape le nom de sa commune ou son adresse, et on vo
 - **Permis de construire** : chaque enquête publique en cours avec sa date de fin, les dossiers en attente de
   décision, et l'historique depuis 1999.
 - **Routes** : fermetures, déviations et feux, en cours et à venir.
-- **Conseils communaux** : les textes déposés et les séances d'une cinquantaine de communes à ce jour, dont Lausanne
-  et Yverdon-les-Bains.
+- **Conseils communaux** : les séances d'une cinquantaine de communes à ce jour, dont Lausanne et Yverdon-les-Bains, et
+  leurs préavis ou leurs textes déposés quand la source les donne.
 - **Trains** : les gares de toutes les compagnies et, au clic, leurs prochains départs avec les retards en direct.
 - **Météo** : dans la fiche d'une commune, le temps qu'il fait et la prévision des 24 prochaines heures à son hôtel
   de ville, tirés du modèle de MétéoSuisse.
@@ -163,10 +163,10 @@ visiteur qui interroge le WMS public du canton, `www.ogc.vd.ch` (`wmsVD/MapServe
 `vd.demande_permis_construire` pour les Permis, `vd.circulation_restriction_actuelle` et
 `vd.circulation_restriction_future` pour les restrictions en cours et à venir. Le canton a fermé l'API REST de ce
 MapServer le 30 novembre 2026 ; le WMS la remplace (ADR 0019). Aucun fichier de ces données n'est produit, versionné ou
-publié ; en garde-fou, la CI et la publication échouent si le site construit a un dossier `data/`, ou un fichier où un
-champ propre à la CAMAC ou à la DGMR sert de clé
+publié ; en garde-fou, la CI et la publication échouent si le site construit a un dossier `data/`, ou un fichier où l'un
+des champs caractéristiques que cherche le script sert de clé
 ([`.github/scripts/verifier-sans-rediffusion.sh`](.github/scripts/verifier-sans-rediffusion.sh)). Ce contrôle ne voit
-ni un export CSV ni des données déjà converties au format du site.
+ni un export CSV, ni les alias du WMS (« N° CAMAC »), ni des données déjà converties au format du site.
 
 - Client WMS partagé : [`web/src/lib/api.ts`](web/src/lib/api.ts). `GetFeatureInfo` d'un seul pixel, filtré par
   `layerDefs`, lu au format `application/vnd.esri.wms_raw_xml` (le seul qui porte la géométrie) ; une réponse pleine
@@ -379,8 +379,8 @@ cd pipeline && uv run python machine_lecture.py --depot ../../vigie-vaud-donnees
 ```
 
 Le passage committe et pousse après chaque phase : les sondes, puis les Incidents, puis l'import d'OpenParlData, puis
-celui des sites des communes (lus ensemble, un fil par réseau ; tant que la machine de lecture ne les lit pas), enfin,
-s'il y en a de nouveaux, les réseaux bloqués. Une phase qui n'a rien changé ne committe rien. Le job a 51 minutes
+celui des sites des communes (lus ensemble, un fil par réseau) ou, dès que la machine de lecture les lit, la publication
+de ce qu'elle a écrit, enfin, s'il y en a de nouveaux, les réseaux bloqués. Une phase qui n'a rien changé ne committe rien. Le job a 51 minutes
 (6 h pour un rattrapage), dont jusqu'à 16 pour la publication sur Pages ; l'étape du passage a duré jusqu'à
 35 minutes du 15 octobre au 13 novembre 2026, avant ce découpage, soit 15 minutes de marge quand Pages publie en
 quelques secondes et presque rien quand ses deux essais vont jusqu'à leur délai. Un passage qui dépasse son délai ne

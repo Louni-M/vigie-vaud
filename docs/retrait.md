@@ -112,9 +112,12 @@ Cette commande n'importe que les conseils. Pour un Incident, lancer son propre i
 son fichier :
 
 ```bash
-uv run python incidents.py --depot ../../vigie-vaud-donnees   # « polcant/news-26822 : retrait » parmi les écartés
+uv run python incidents.py --depot ../../vigie-vaud-donnees
 grep -i -e "Nom signalé" -e "nom-signale" ../../vigie-vaud-donnees/incidents.json   # ne doit plus rien trouver
 ```
+
+L'import doit réussir, et l'Incident ne plus être dans le fichier. La commande liste les communiqués écartés avec leur
+motif : `retrait`, ou un autre (`nom`, `avis`) quand une règle l'écartait déjà ; rien s'il n'est plus dans le flux.
 
 Le cron applique `retraits.json` à chaque import et à chaque rattrapage : le nom ne revient pas, même quand la
 source rapporte le titre d'origine ou insère un point avant celui qui est corrigé. Un fichier invalide fait échouer
@@ -139,7 +142,8 @@ git -C ../../vigie-vaud-donnees commit -m "Retrait" -- retraits.json
 git -C ../../vigie-vaud-donnees push
 ```
 
-Si le fichier est nouveau, l'ajouter d'abord (`git add retraits.json`). Un passage en cours à ce moment refuse de pousser
+Si le fichier est nouveau, l'ajouter d'abord
+(`git -C ../../vigie-vaud-donnees add -- retraits.json`). Un passage en cours à ce moment refuse de pousser
 la suite de son travail : c'est voulu, le suivant applique le retrait.
 
 Si le cas révèle une règle (un mot déclencheur, une forme de nom), corriger aussi `pipeline/masquage.py` et
@@ -152,26 +156,39 @@ de données, cron mis en pause (`gh workflow disable cron.yml -R Louni-M/vigie-v
 de lecture toujours arrêté (étape 3) :
 
 ```bash
+cp retraits.json /tmp/retraits-avant.json
 # Une ligne par graphie relevée à l'étape 1, la plus longue d'abord
 printf '%s\n' 'Nom signalé==>[particulier]' 'nom-signale==>particulier' > /tmp/remplacements.txt
 git filter-repo --replace-text /tmp/remplacements.txt --replace-message /tmp/remplacements.txt --force
-# 0 et 0 : les graphies dans les fichiers, puis le nom de famille seul dans tout l'historique
-git grep -i -c -e "Nom signalé" -e "nom-signale" | wc -l
-git log -p --all | grep -i -c -e "Nom signalé" -e "nom-signale" -e "signalé" -e "signale" -e "signal%C3%A9"
+```
+
+**Un lien visé par un retrait ne se remplace pas.** La purge réécrit aussi `retraits.json`. Si un retrait
+`document:<lien>` a le nom dans son lien, remplacer cette graphie change sa cible : le retrait ne trouve plus le document
+au prochain import, et le titre d'origine revient. Ne pas mettre cette graphie dans les remplacements. Elle reste alors
+dans le lien, qui est l'adresse de la source : un retrait corrige un titre, pas une adresse. Demander à la source de
+renommer le fichier, et le dire dans la réponse (étape 5). Dans le lien d'un Incident, qui sort du fichier entier, la
+graphie se remplace.
+
+Vérifier **avant** de pousser :
+
+```bash
+cmp /tmp/retraits-avant.json retraits.json && echo "retraits intacts"
+git grep -i -n -e "Nom signalé" -e "nom-signale"                                # rien, sauf un lien gardé exprès
+git log -p --all | grep -i -e "signalé" -e "signale" -e "signal%C3%A9" | sort -u   # lire chaque ligne
+```
+
+Si `retraits.json` a changé, ou s'il reste une graphie de la personne, ne rien pousser : corriger la liste et recommencer
+dans un nouveau clone frais. Un homonyme ou un mot courant peut rester. Puis publier :
+
+```bash
 git remote add origin https://github.com/Louni-M/vigie-vaud-donnees.git
 git push --force origin main
-rm /tmp/remplacements.txt
+rm /tmp/remplacements.txt /tmp/retraits-avant.json
 gh workflow enable cron.yml -R Louni-M/vigie-vaud-donnees
 ```
 
 Relancer ensuite le minuteur de la machine de lecture (`systemctl start vigie-lecture.timer`). Un passage ou une lecture
 parti d'un clone d'avant la réécriture refuse de pousser : c'est voulu, le suivant repart du nouvel historique.
-
-Le dernier compte peut trouver un homonyme ou un mot courant : lire ces lignes avant de conclure, et recommencer avec la
-graphie manquante si c'est bien la personne. Dans un lien, le remplacement casse l'adresse des anciennes versions, ce
-qui est voulu. Le lien d'un document encore publié par un conseil, lui, revient au prochain import tel que la source
-l'écrit : un retrait corrige un titre, pas une adresse. Il faut alors demander à la source de renommer le fichier, et le
-dire dans la réponse (étape 5).
 
 `/tmp/remplacements.txt` contient le nom : il ne doit jamais être commité, ni collé dans une issue. Les Pages du dépôt
 de données sont republiées au passage suivant du cron.

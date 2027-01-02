@@ -7,7 +7,7 @@ disparition ne se reprend jamais.
 
 ## 1. Trouver le communiqué retenu
 
-Chaque passage du cron écrit dans le journal de son action (onglet *Actions* du dépôt de **données**,
+Chaque passage du cron qui importe les Incidents (tous, sauf un rattrapage ciblé) écrit dans le journal de son action (onglet *Actions* du dépôt de **données**,
 `vigie-vaud-donnees`, workflow « Cron », étape « Passage du cron ») une ligne par communiqué écarté, avec son motif et
 jamais son titre :
 
