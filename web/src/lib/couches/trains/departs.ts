@@ -62,7 +62,7 @@ export interface Depart {
 	/** Heure prévue (ms). */
 	prevu: number;
 	/**
-	 * Retard annoncé en minutes (0 : à l'heure), ou `null` quand l'exploitant ne publie pas de temps réel pour ce
+	 * Retard annoncé en minutes (0 : à l'heure ; négatif : en avance), ou `null` quand l'exploitant ne publie pas de temps réel pour ce
 	 * train : `null` n'est jamais « à l'heure ».
 	 */
 	retard: number | null;
@@ -122,10 +122,11 @@ export function lireDate(v: string | null | undefined): number {
 	return Date.parse(v.trim().replace(/([+-]\d{2})(\d{2})$/, '$1:$2'));
 }
 
-function versDepart(b: DepartBrut): Depart | null {
-	const s = b.stop;
+/** Le départ, ou `null` si la ligne ne se lit pas (`null`, sans heure) : les autres restent au tableau. */
+function versDepart(b: DepartBrut | null): Depart | null {
+	const s = b?.stop;
 	const prevu = lireDate(s?.departure);
-	if (!s || Number.isNaN(prevu)) return null;
+	if (!b || !s || Number.isNaN(prevu)) return null;
 	const retard = typeof s.delay === 'number' && Number.isFinite(s.delay) ? s.delay : null;
 	const annonce = lireDate(s.prognosis?.departure);
 	const attendu = !Number.isNaN(annonce) ? annonce : prevu + (retard ?? 0) * 60_000;
@@ -153,7 +154,7 @@ function versDepart(b: DepartBrut): Depart | null {
 export function lireDeparts(json: unknown): Depart[] {
 	const liste = (json as { stationboard?: unknown } | null)?.stationboard;
 	if (!Array.isArray(liste)) throw new ReponseIllisible();
-	const departs = liste.flatMap((b) => versDepart(b as DepartBrut) ?? []);
+	const departs = liste.flatMap((b) => versDepart(b as DepartBrut | null) ?? []);
 	if (liste.length > 0 && departs.length === 0) throw new ReponseIllisible();
 	return departs;
 }
@@ -182,11 +183,11 @@ export function prochains(departs: readonly Depart[], maintenant: number): Depar
 	return tous.filter((d, i) => i < NOMBRE_AFFICHE || d.prevu <= limite);
 }
 
-/** « +3 min », « à l'heure », « sans temps réel » : jamais « à l'heure » pour un retard inconnu. */
+/** « +3 min », « −2 min » (en avance), « à l'heure », « sans temps réel » : jamais « à l'heure » pour un retard inconnu. */
 export function libelleRetard(retard: number | null): string {
 	if (retard === null) return 'sans temps réel';
-	if (retard <= 0) return 'à l’heure';
-	return `+${retard} min`;
+	if (retard === 0) return 'à l’heure';
+	return `${retard > 0 ? '+' : '−'}${Math.abs(retard)} min`;
 }
 
 const HEURE = new Intl.DateTimeFormat('fr-CH', { timeZone: 'Europe/Zurich', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
