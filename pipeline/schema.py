@@ -459,7 +459,6 @@ class EtatReseau(Modele):
     motif: str = Field(description="Ce qui a bloqué le réseau (« HTTP 429 », « délai dépassé »…).")
 
 
-# Les réseaux bloqués, que gardent l'état des sources et celui des sites.
 ReseauxBloques = Annotated[
     dict[Reseau, EtatReseau],
     Field(

@@ -94,10 +94,10 @@ USER_AGENT = f"VigieVaud-import (+{_CONFIG['depot']}; {_CONFIG['courriel']})"
 INTERVALLE = 1.0  # secondes, au moins, entre deux requêtes
 TAILLE_PAGE = 200
 # Les échecs prévus d'un conseil, que le journal du passage dit en une ligne : une erreur HTTP d'OpenParlData, une
-# page du site non lue, une valeur invalide levée exprès par un lecteur (`ValueError` de ce type exact : réponse sans
-# `data`, relation tronquée, liste illisible). Toute autre exception est un bogue, et le journal en montre la trace
-# d'appel, y compris les sous-classes de `ValueError` (`pydantic.ValidationError`, `json.JSONDecodeError`,
-# `UnicodeDecodeError`) qu'aucun lecteur ne lève exprès.
+# page du site non lue, un retrait que la machine de lecture ne peut pas appliquer, une valeur invalide levée exprès
+# par un lecteur (`ValueError` de ce type exact : réponse sans `data`, relation tronquée, liste illisible). Toute
+# autre exception est un bogue, et le journal en montre la trace d'appel, y compris les sous-classes de `ValueError`
+# (`pydantic.ValidationError`, `json.JSONDecodeError`, `UnicodeDecodeError`) qu'aucun lecteur ne lève exprès.
 ECHECS_PREVUS = (httpx.HTTPError, PageNonLue, RetraitNonApplique)
 # Plafond de chaque relation développée (`expand`) : au-delà, l'import du conseil échoue plutôt que de tronquer.
 TAILLE_RELATION = 1000
@@ -636,11 +636,6 @@ def lire_premiers_imports(depot: Path) -> dict[str, datetime]:
     lu = lire_dates_import(depot)
     return dict(lu.premiers) if lu else {}
 
-
-def lire_rattrapages(depot: Path) -> dict[str, datetime]:
-    """Le dernier rattrapage réussi de chaque conseil, par clé, lu dans `conseils/import.json` (vide s'il manque)."""
-    lu = lire_dates_import(depot)
-    return dict(lu.rattrapages) if lu else {}
 
 
 def _echec_prevu(e: Exception) -> bool:

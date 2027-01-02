@@ -24,8 +24,9 @@ sans aucune nouvelle Séance, tenue ou annoncée, depuis 9 mois.
 
 Dès que `etat-sites.json` existe dans le dépôt de données, le passage ne lit plus aucun site de commune : la machine de
 lecture s'en charge (`machine_lecture.py`, ADR 0023). Le passage publie ce qu'elle a écrit, accorde les mêmes issues, et
-ouvre « Lecture des sites arrêtée » (`lecture-sites`) quand aucune lecture n'a abouti depuis plus de 24 h. Tant que ce
-fichier manque, tout ce qui précède vaut.
+ouvre « Lecture des sites arrêtée » (`lecture-sites`) quand aucune lecture n'a abouti depuis plus de 24 h. Le
+`--rattrapage-cible` décrit plus bas est alors refusé : il se lance sur la machine (docs/machine-de-lecture.md). Tant
+que ce fichier manque, tout ce qui précède vaut.
 
 En local, contre un clone du dépôt de données (depuis `pipeline/`) :
 
@@ -681,7 +682,7 @@ def passage(
         # L'état des Incidents est celui de leur propre phase, qui suit : celui du passage précédent jusque-là.
         etats[incidents.id] = precedent[incidents.id]
     etat = EtatSources(version=1, genere=genere, sources=etats, reseaux=bloques)
-    (depot / FICHIER_ETAT).write_text(etat.model_dump_json(indent=2) + "\n", encoding="utf-8")
+    ecrire_etat(depot / FICHIER_ETAT, etat)
     shutil.rmtree(depot / "schema", ignore_errors=True)
     shutil.copytree(DOSSIER_SCHEMA, depot / "schema")
 
@@ -695,7 +696,7 @@ def passage(
         bilan = _lire_les_incidents(depot, client, heure)
         etats[incidents.id] = _suivant(precedent.get(incidents.id), heure, bilan.motif)
         etat = etat.model_copy(update={"sources": dict(etats)})
-        (depot / FICHIER_ETAT).write_text(etat.model_dump_json(indent=2) + "\n", encoding="utf-8")
+        ecrire_etat(depot / FICHIER_ETAT, etat)
         fin_de_phase(message("incidents"))
 
     try:
@@ -721,7 +722,7 @@ def passage(
     if robot is not None and robot.reseaux_bloques() != etat.reseaux:
         # Un réseau bloqué pendant l'import : le passage suivant doit le savoir pour le tester d'abord.
         etat = etat.model_copy(update={"reseaux": robot.reseaux_bloques()})
-        (depot / FICHIER_ETAT).write_text(etat.model_dump_json(indent=2) + "\n", encoding="utf-8")
+        ecrire_etat(depot / FICHIER_ETAT, etat)
         fin_de_phase(message("réseaux bloqués"))
     return etat
 
@@ -838,6 +839,10 @@ def _accorder_issues_plateformes(
 
 def a_la_seconde(heure: datetime) -> datetime:
     return heure.astimezone(UTC).replace(microsecond=0)
+
+
+def ecrire_etat(chemin: Path, etat: EtatSources | EtatSites) -> None:
+    chemin.write_text(etat.model_dump_json(indent=2) + "\n", encoding="utf-8")
 
 
 def lire_etat(chemin: Path) -> EtatSources | None:
@@ -1300,10 +1305,15 @@ NOUVEAUX_ESSAIS_PUSH = 2
 DELAI_GIT = 120
 
 
-def _git(depot: Path, *args: str, verifier: bool = True) -> subprocess.CompletedProcess:
+def _git(depot: Path, *args: str, verifier: bool = True, capturer: bool = False) -> subprocess.CompletedProcess:
     try:
         return subprocess.run(
-            ["git", "-C", str(depot), *args], check=verifier, text=True, encoding="utf-8", timeout=DELAI_GIT
+            ["git", "-C", str(depot), *args],
+            check=verifier,
+            capture_output=capturer,
+            text=True,
+            encoding="utf-8",
+            timeout=DELAI_GIT,
         )
     except subprocess.TimeoutExpired:
         raise SystemExit(
@@ -1318,7 +1328,10 @@ CHEMINS_DU_PASSAGE = (FICHIER_ETAT, "schema", "conseils")
 def committer(depot: Path, message: str, chemins: Collection[str] = CHEMINS_DU_PASSAGE) -> bool:
     """Committe `chemins` (par défaut, l'état, le schéma et les conseils) sous `message`, sauf ceux qui n'existent
     pas ; rien, et rend `False`, si rien n'a changé."""
-    _git(depot, "add", "--all", "--", *(c for c in chemins if (depot / c).exists()))
+    presents = [c for c in chemins if (depot / c).exists()]
+    if not presents:
+        return False  # sans chemin, `git add --all` prendrait tout le dépôt
+    _git(depot, "add", "--all", "--", *presents)
     if _git(depot, "diff", "--cached", "--quiet", verifier=False).returncode == 0:
         return False
     _git(depot, "commit", "--quiet", "-m", message)
@@ -1326,7 +1339,7 @@ def committer(depot: Path, message: str, chemins: Collection[str] = CHEMINS_DU_P
 
 
 def pousser(depot: Path) -> None:
-    """Pousse ; si le push est refusé, `fetch` et `rebase` (ce que fait `pull --rebase`) puis nouvel essai, deux fois
+    """Pousse ; si le push est refusé, `fetch` et `rebase` puis nouvel essai, deux fois
     au plus. Au-delà, le passage échoue et le suivant repart de l'état relu. Entre les deux, un historique distant
     réécrit arrête tout : rejoués dessus, les commits d'ici pourraient y remettre un nom qu'un retrait vient de purger
     (docs/retrait.md)."""
@@ -1352,14 +1365,7 @@ def pousser(depot: Path) -> None:
 
 def _pointe_distante(depot: Path) -> str:
     """Le commit du dépôt distant d'où part le clone, d'après son dernier échange avec lui."""
-    return subprocess.run(
-        ["git", "-C", str(depot), "rev-parse", "@{upstream}"],
-        check=True,
-        capture_output=True,
-        text=True,
-        encoding="utf-8",
-        timeout=DELAI_GIT,
-    ).stdout.strip()
+    return _git(depot, "rev-parse", "@{upstream}", capturer=True).stdout.strip()
 
 
 def publier(
@@ -1369,6 +1375,22 @@ def publier(
     sous `message` et pousse (sauf si `pousse` est faux) ; si rien n'a changé, ne committe ni ne pousse rien."""
     if committer(depot, message, chemins) and pousse:
         pousser(depot)
+
+
+def clone_du_depot(chemin: Path) -> Path:
+    """Le clone du dépôt de données à `chemin`, ou une sortie en erreur si ce n'en est pas un."""
+    depot = chemin.resolve()
+    if not (depot / ".git").exists():
+        raise SystemExit(f"{depot} n'est pas un clone git du dépôt de données")
+    return depot
+
+
+def afficher_bilan(etats: Mapping[str, EtatSource], sans_push: bool) -> None:
+    """La fin du journal d'un passage ou d'une lecture des sites : l'état de chaque source."""
+    for id_source, e in etats.items():
+        print(f"{id_source} : {e.etat}" + (f" ({e.motif}, {e.echecs_consecutifs} échec(s))" if e.motif else ""))
+    if sans_push:
+        print("Commit fait, sans push (--sans-push).")
 
 
 def main(argv: list[str] | None = None) -> None:
@@ -1389,9 +1411,7 @@ def main(argv: list[str] | None = None) -> None:
     )
     args = parser.parse_args(argv)
 
-    depot = args.depot.resolve()
-    if not (depot / ".git").exists():
-        raise SystemExit(f"{depot} n'est pas un clone git du dépôt de données")
+    depot = clone_du_depot(args.depot)
     with httpx.Client() as client, httpx.Client(timeout=30) as client_github:
         issues = client_issues(args.sans_push, os.environ, client_github)
         horloge = lambda: datetime.now(UTC)  # noqa: E731
@@ -1405,10 +1425,7 @@ def main(argv: list[str] | None = None) -> None:
             rattrapage_cible=args.rattrapage_cible or None,
             fin_de_phase=lambda message: publier(depot, message, pousse=not args.sans_push),
         )
-    for id_source, e in etat.sources.items():
-        print(f"{id_source} : {e.etat}" + (f" ({e.motif}, {e.echecs_consecutifs} échec(s))" if e.motif else ""))
-    if args.sans_push:
-        print("Commit fait, sans push (--sans-push).")
+    afficher_bilan(etat.sources, args.sans_push)
 
 
 if __name__ == "__main__":

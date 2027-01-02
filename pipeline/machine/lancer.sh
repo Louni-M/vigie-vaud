@@ -24,7 +24,8 @@ export GIT_COMMITTER_NAME="$GIT_AUTHOR_NAME" GIT_COMMITTER_EMAIL="$GIT_AUTHOR_EM
 git clone --quiet --depth 1 git@github.com:Louni-M/vigie-vaud-donnees.git "$donnees"
 uv sync --quiet --locked --no-dev --project "$code/pipeline"
 
-# Après l'installation, qui n'en a pas besoin. Sans elle, un retrait à empreinte met sa commune en échec (ADR 0023).
+# Après l'installation, qui n'en a pas besoin. Sans elle, relire un élément qui porte un retrait à empreinte met sa
+# commune en échec (ADR 0023).
 if [ -r "$CREDENTIALS_DIRECTORY/cle-retraits" ]; then
     RETRAITS_CLE=$(cat "$CREDENTIALS_DIRECTORY/cle-retraits")
     export RETRAITS_CLE

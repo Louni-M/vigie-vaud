@@ -2,8 +2,9 @@
 
 Les sites de certaines communes ne répondent pas aux machines de GitHub. Un ordinateur du projet, en Suisse, lit donc
 tous les sites communaux à la place du cron, avec le même robot, les mêmes règles (ADR 0006) et le même import
-(ADR 0015). La lecture part d'un clone frais du dépôt de données et n'y écrit que trois sortes de fichiers, que le
-cron n'écrit pas : `etat-sites.json`, les éléments d'archive des conseils scrapés et leurs `membres.json`. Le cron
+(ADR 0015). La lecture part d'un clone frais du dépôt de données et n'y écrit que trois sortes de fichiers :
+`etat-sites.json`, les éléments d'archive des conseils scrapés et leurs `membres.json`. Une fois la bascule faite, le
+cron n'y touche plus, sauf pour corriger l'archive quand il applique les retraits. Le cron
 fusionne ensuite `etat-sites.json` dans `etat-sources.json` et `conseils/import.json`, refait les fichiers de lecture
 et tient toutes les issues (`cron.py`).
 
@@ -40,8 +41,11 @@ from cron import (
     FICHIER_ETAT,
     FICHIER_ETAT_SITES,
     a_la_seconde,
+    afficher_bilan,
+    clone_du_depot,
     conseils_a_importer,
     conseils_rattrapes,
+    ecrire_etat,
     lire_etat,
     lire_etat_sites,
     publier,
@@ -140,7 +144,7 @@ def lecture_des_sites(
         reseaux=robot.reseaux_bloques(),
     )
     ecrire(depot, documents, heure)
-    (depot / FICHIER_ETAT_SITES).write_text(etat.model_dump_json(indent=2) + "\n", encoding="utf-8")
+    ecrire_etat(depot / FICHIER_ETAT_SITES, etat)
     return etat
 
 
@@ -187,9 +191,7 @@ def main(argv: list[str] | None = None) -> None:
     )
     args = parser.parse_args(argv)
 
-    depot = args.depot.resolve()
-    if not (depot / ".git").exists():
-        raise SystemExit(f"{depot} n'est pas un clone git du dépôt de données")
+    depot = clone_du_depot(args.depot)
     cible = args.rattrapage_cible or None
     with httpx.Client() as client:
         try:
@@ -199,10 +201,7 @@ def main(argv: list[str] | None = None) -> None:
         except LectureAbandonnee as e:
             raise SystemExit(str(e)) from None
     publier_la_lecture(depot, etat, cible, pousse=not args.sans_push)
-    for id_source, e in etat.sources.items():
-        print(f"{id_source} : {e.etat}" + (f" ({e.motif}, {e.echecs_consecutifs} échec(s))" if e.motif else ""))
-    if args.sans_push:
-        print("Commit fait, sans push (--sans-push).")
+    afficher_bilan(etat.sources, args.sans_push)
 
 
 if __name__ == "__main__":

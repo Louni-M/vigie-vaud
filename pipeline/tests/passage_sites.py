@@ -166,7 +166,7 @@ def _lire(depot, chemin):
 def _lire_les_sites(depot, horloge, reseau, sources=SOURCES, *, heure=None, **options):
     """Une lecture de la machine de lecture, le pendant de `_passer` : `machine_lecture.lecture_des_sites` sur le dépôt
     de données `depot`, avec un transport qui ne sert que les sites de `reseau` (toute requête vers un autre hôte, une
-    API par exemple, fait échouer la lecture) et le même `Ordonnanceur`. Rend l'état écrit."""
+    API par exemple, lève `AssertionError`) et le même `Ordonnanceur`. Rend l'état écrit."""
 
     def ailleurs(requete):
         raise AssertionError(f"la machine de lecture ne lit que les sites des communes : {requete.url}")
