@@ -456,6 +456,177 @@ describe('de la carte à une fiche commune, et retour', () => {
 	});
 });
 
+describe('le lien d’une rubrique mène où mène son clic', () => {
+	it.each([
+		['/commune/pully?onglet=conseils', 'routes'],
+		['/commune/pully?d=1&volet=sommaire', 'routes'],
+		['/commune/pully?d=1', SOMMAIRE],
+		['/commune/pully?volet=routes&onglet=routes', SOMMAIRE],
+		['/grand-conseil', 'routes'],
+		['/', 'conseils']
+	])('depuis %s vers %s', async (depart, id) => {
+		const { nav, registre } = await arriver(depart);
+		const lien = registre.adressePanneau(id);
+		registre.panneau = id;
+		await calme();
+		expect(nav.adresse).toBe(lien);
+		// Ouvert dans un nouvel onglet, le lien montre la même rubrique, et son adresse n'est pas réécrite.
+		const copie = await arriver(lien);
+		expect(copie.registre.panneau).toBe(id);
+		expect(copie.nav.adresse).toBe(lien);
+	});
+
+	it('sans le zoom de l’élément que la rubrique ferme', async () => {
+		const { registre } = await arriver('/commune/pully?d=1&volet=sommaire');
+		registre.deplacement([6.6, 46.45, 6.7, 46.55], { lat: 46.5, lon: 6.67, zoom: 16 }, false);
+		expect(registre.adressePanneau('routes')).toBe('/commune/pully?volet=routes&onglet=routes');
+	});
+});
+
+describe('le dernier choix l’emporte sur un élément encore cherché', () => {
+	const localiser = COUCHES[0].localiser;
+	afterEach(() => void (COUCHES[0].localiser = localiser));
+
+	/** Un dossier de Pully, dont la réponse se fait attendre. */
+	async function enAttente(adresse: string) {
+		let repondre!: (l: Lieu) => void;
+		COUCHES[0].localiser = () => new Promise((r) => (repondre = r));
+		const site = await arriver(adresse);
+		site.registre.ouvrir(DOSSIER, { rubrique: true });
+		await calme();
+		return { ...site, repondre: () => repondre(LIEUX['1']) };
+	}
+
+	it('une commune choisie ensuite reste ouverte', async () => {
+		const { nav, registre, repondre } = await enAttente('/');
+		registre.ouvrir({ commune: 'lutry' });
+		await calme();
+		repondre();
+		await calme();
+		expect(nav.historique).toEqual(['/', '/commune/lutry']);
+		expect(registre.ouvert).toBeNull();
+	});
+
+	it('une rubrique, un onglet, une fiche fermée ou un retour aussi', async () => {
+		const choix: [string, (s: Site) => unknown][] = [
+			['/', (s) => (s.registre.panneau = 'routes')],
+			['/commune/lutry', (s) => s.registre.choisirOnglet('conseils', false)],
+			['/commune/lutry', (s) => s.registre.fermerFiche()],
+			['/', (s) => s.registre.nouveauChoix()]
+		];
+		for (const [adresse, choisir] of choix) {
+			const site = await enAttente(adresse);
+			choisir(site);
+			await calme();
+			const avant = site.nav.adresse;
+			site.repondre();
+			await calme();
+			expect(site.registre.ouvert).toBeNull();
+			expect(site.nav.adresse).toBe(avant);
+		}
+	});
+
+	it('mais revenir au sommaire ne choisit pas de sujet : le dossier s’ouvre', async () => {
+		const { registre, repondre } = await enAttente('/?volet=routes');
+		registre.panneau = SOMMAIRE;
+		await calme();
+		repondre();
+		await calme();
+		expect(registre.ouvert).toEqual(DOSSIER);
+	});
+});
+
+describe('choisir la fiche déjà ouverte', () => {
+	it('ferme le dossier, dans une entrée que le précédent défait, et cadre la commune', async () => {
+		const { nav, registre, mouvements } = await arriver('/commune/pully?d=1');
+		mouvements.length = 0;
+		registre.ouvrir({ commune: 'pully' });
+		await calme();
+		expect(registre.ouvert).toBeNull();
+		expect(nav.historique).toEqual(['/commune/pully?d=1', '/commune/pully?volet=permis']);
+		expect(mouvements).toEqual([{ cadrer: cadreAutourDe(PULLY.cadre, PULLY.hotel), anime: true }]);
+
+		await nav.precedent();
+		await calme();
+		expect(registre.ouvert).toEqual(DOSSIER);
+	});
+
+	it('sans élément ouvert, la cadre seulement', async () => {
+		const { nav, registre, mouvements } = await arriver('/commune/pully');
+		mouvements.length = 0;
+		registre.ouvrir({ commune: 'pully' });
+		await calme();
+		expect(nav.historique).toEqual(['/commune/pully']);
+		expect(mouvements).toHaveLength(1);
+	});
+
+	it('sur téléphone, depuis le panneau, montre la vue Fiche', async () => {
+		const { registre } = await arriver('/commune/pully?affichage=panneau', { telephone: true });
+		registre.ouvrir({ commune: 'pully' });
+		await calme();
+		expect(registre.affichage).toBe('fiche');
+	});
+});
+
+describe('la position de l’appareil n’entre pas dans l’adresse', () => {
+	const ZONE: [number, number, number, number] = [6.6, 46.45, 6.7, 46.55];
+	const POSITION_APPAREIL = { lon: 6.66432, lat: 46.51234 };
+
+	it('ni à l’arrivée sur elle, ni après un zoom du visiteur, qui garde le même centre', async () => {
+		const { nav, registre } = await arriver('/');
+		registre.positionPrivee(POSITION_APPAREIL);
+		registre.deplacement(ZONE, { ...POSITION_APPAREIL, zoom: 15 }, true);
+		await calme();
+		expect(nav.adresse).toBe('/');
+		registre.deplacement(ZONE, { ...POSITION_APPAREIL, zoom: 16 }, false);
+		await calme();
+		expect(nav.adresse).toBe('/');
+		// À une centaine de mètres, la vue dirait encore où il est.
+		registre.deplacement(ZONE, { lon: 6.6656, lat: 46.5125, zoom: 16 }, false);
+		await calme();
+		expect(nav.adresse).toBe('/');
+	});
+
+	it('la carte déplacée plus loin, la vue est de nouveau un choix du visiteur', async () => {
+		const { nav, registre } = await arriver('/');
+		registre.positionPrivee(POSITION_APPAREIL);
+		registre.deplacement(ZONE, { lon: 6.67, lat: 46.515, zoom: 15 }, false);
+		await calme();
+		expect(nav.adresse).toBe('/?vue=46.51500,6.67000,15.00');
+	});
+
+	it('fermer la fiche ne l’écrit pas non plus, et ne bouge pas la carte', async () => {
+		const { nav, registre, mouvements } = await arriver('/commune/pully');
+		registre.positionPrivee(POSITION_APPAREIL);
+		registre.deplacement(ZONE, { ...POSITION_APPAREIL, zoom: 15 }, true);
+		await calme();
+		mouvements.length = 0;
+		registre.fermerFiche();
+		await calme();
+		expect(nav.historique).toEqual(['/commune/pully', '/']);
+		expect(mouvements).toEqual([]);
+	});
+
+	it('une adresse choisie ensuite au même endroit s’y écrit : le visiteur l’a nommée', async () => {
+		const { nav, registre } = await arriver('/');
+		registre.positionPrivee(POSITION_APPAREIL);
+		registre.positionPrivee(null);
+		registre.deplacement(ZONE, { ...POSITION_APPAREIL, zoom: 16 }, false);
+		await calme();
+		expect(nav.adresse).toBe('/?vue=46.51234,6.66432,16.00');
+	});
+});
+
+describe('sans carte', () => {
+	it('les comptes portent sur la zone donnée, et la vue de l’adresse reste', async () => {
+		const { nav, registre } = await arriver('/?vue=46.50000,6.65000,12.00');
+		registre.sansCarte([5.9, 46.18, 7.25, 46.99]);
+		await calme();
+		expect(registre.zone).toEqual([5.9, 46.18, 7.25, 46.99]);
+		expect(nav.adresse).toBe('/?vue=46.50000,6.65000,12.00');
+	});
+});
+
 describe('panneau : le sommaire ou une rubrique', () => {
 	it('ouvre la rubrique que nomme une ancienne adresse de volet, et le sommaire pour les autres', async () => {
 		expect((await arriver('/?volet=routes')).registre.panneau).toBe('routes');

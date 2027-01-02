@@ -39,9 +39,15 @@ export interface EtatUrl {
  */
 export const CLES_REGISTRE = ['couches', 'vue', 'volet', 'affichage', 'onglet'] as const;
 
+/**
+ * La vue `lat,lon,zoom`. Une vue mal formée, ou dont la latitude ou la longitude n'existe pas (`91,6,12`), n'en est pas
+ * une : MapLibre lèverait en la recevant, et la carte ne serait jamais créée.
+ */
 function lireVue(texte: string | null): Centre | null {
 	const v = texte?.split(',').map((s) => (s.trim() === '' ? NaN : Number(s)));
-	return v?.length === 3 && v.every(Number.isFinite) ? { lat: v[0], lon: v[1], zoom: v[2] } : null;
+	if (v?.length !== 3 || !v.every(Number.isFinite)) return null;
+	const [lat, lon, zoom] = v;
+	return Math.abs(lat) <= 90 && Math.abs(lon) <= 180 ? { lat, lon, zoom } : null;
 }
 
 /**
