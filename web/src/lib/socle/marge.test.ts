@@ -1,14 +1,18 @@
 import { describe, expect, it } from 'vitest';
-import { LARGEUR_UTILE, margeDuPanneau } from './marge.js';
+import { bandeEtroite, LARGEUR_UTILE } from './marge.js';
 
-describe('marge du panneau', () => {
-	it('est le bord du panneau quand il reste assez de carte à côté de lui', () => {
-		expect(margeDuPanneau(1280, 370)).toBe(370);
-		expect(margeDuPanneau(370 + LARGEUR_UTILE, 370)).toBe(370);
+describe('bande de carte à côté du panneau', () => {
+	it('suffit pour cadrer une emprise sur un écran large', () => {
+		expect(bandeEtroite(1280, 370)).toBe(false);
+		expect(bandeEtroite(370 + LARGEUR_UTILE, 370)).toBe(false);
 	});
 
-	it('est nulle quand il en reste trop peu (tablette, fiche ouverte)', () => {
-		expect(margeDuPanneau(480, 370)).toBe(0);
-		expect(margeDuPanneau(370 + LARGEUR_UTILE - 1, 370)).toBe(0);
+	it('est trop étroite sur tablette, une fiche ouverte', () => {
+		expect(bandeEtroite(480, 370)).toBe(true);
+		expect(bandeEtroite(370 + LARGEUR_UTILE - 1, 370)).toBe(true);
+	});
+
+	it('est toute la carte sans panneau (téléphone)', () => {
+		expect(bandeEtroite(280, 0)).toBe(true);
 	});
 });

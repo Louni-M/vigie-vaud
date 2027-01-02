@@ -1,10 +1,9 @@
-/** Largeur de carte (px) qu'il faut voir à côté du panneau pour que la carte centre ses vues dans ce reste. */
+/** Largeur de carte (px) qu'il faut voir à côté du panneau pour qu'une emprise s'y cadre entière. */
 export const LARGEUR_UTILE = 300;
 
 /**
- * Marge gauche de la carte, en px : le bord droit du panneau posé dessus (`bordPanneau`, depuis le bord gauche de la
- * carte), ou 0 quand il resterait moins de `LARGEUR_UTILE` px de carte à côté de lui (tablette, fiche ouverte) : une
- * commune cadrée dans une bande étroite dézoomerait jusqu'au canton.
+ * À côté du panneau posé sur la carte, dont le bord droit est à `bordPanneau` px du bord gauche de la carte, il reste
+ * trop peu de carte pour y cadrer une emprise (tablette, fiche ouverte) : une commune tenue dans cette bande étroite
+ * dézoomerait jusqu'au canton. La carte garde alors le zoom qu'elle aurait sans panneau, et centre dans la bande.
  */
-export const margeDuPanneau = (largeurCarte: number, bordPanneau: number) =>
-	largeurCarte - bordPanneau < LARGEUR_UTILE ? 0 : bordPanneau;
+export const bandeEtroite = (largeurCarte: number, bordPanneau: number) => largeurCarte - bordPanneau < LARGEUR_UTILE;

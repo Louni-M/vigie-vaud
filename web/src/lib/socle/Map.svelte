@@ -20,11 +20,12 @@
 		LngLatBoundsLike,
 		Map as MlMap
 	} from 'maplibre-gl';
-	import type { Centre, Zone } from '#lib/types.js';
+	import type { Centre, Emprise, Zone } from '#lib/types.js';
 	import { contraindre, LIMITES } from './limites.js';
+	import { bandeEtroite } from './marge.js';
 
 	/** Emprise du canton : vue de départ, et retour par le logo. */
-	const CANTON: LngLatBoundsLike = [5.9, 46.18, 7.25, 46.99];
+	const CANTON: Emprise = [5.9, 46.18, 7.25, 46.99];
 	/** Durée (ms) d'un vol vers un point hors de la vue, et vers un point déjà visible. */
 	const DUREE_VOL = 1500;
 	const DUREE_VOL_PROCHE = 900;
@@ -44,6 +45,12 @@
 		 */
 		onvue?: (zone: Zone, centre: Centre, parDefaut: boolean) => void;
 		/**
+		 * La carte ne peut pas s'afficher : le navigateur n'a pas WebGL, ou son code ou le style du fond n'a pas pu être
+		 * chargé. `zone` : le canton, qu'aucune vue ne remplacera. `reessayer` redemande le style ; absent quand seul un
+		 * rechargement de la page y peut quelque chose. Appelé à chaque échec ; `onpret` suit un essai qui réussit.
+		 */
+		onechec?: (zone: Zone, reessayer?: () => void) => void;
+		/**
 		 * Largeur (px) couverte à gauche de la carte par le panneau posé dessus. Le centre de la carte est celui de la
 		 * partie qu'on voit : un point vers lequel elle vole, une emprise qu'elle cadre et le centre écrit dans l'adresse
 		 * s'y rapportent.
@@ -58,6 +65,7 @@
 		interactive = true,
 		onpret,
 		onvue,
+		onechec,
 		marge = 0
 	}: Props = $props();
 
@@ -194,7 +202,19 @@
 			return;
 		}
 		const m = map;
-		deplacer(m, parDefaut, () => m.fitBounds(b, { padding: 40, duration: anime ? 600 : 0 }));
+		deplacer(m, parDefaut, () => cadrerEmprise(m, b, { padding: 40, duration: anime ? 600 : 0 }));
+	}
+
+	/**
+	 * Cadre une emprise dans ce qu'on voit de la carte. Quand le panneau n'en laisse qu'une bande étroite (tablette,
+	 * fiche ouverte), l'emprise s'y centre, au zoom qu'elle aurait sur toute la carte : son milieu reste en vue, et elle
+	 * ne dézoome pas.
+	 */
+	function cadrerEmprise(m: MlMap, b: LngLatBoundsLike, { padding: bord, duration }: { padding: number; duration: number }) {
+		if (!marge || !bandeEtroite(m.getContainer().clientWidth, marge)) return void m.fitBounds(b, { padding: bord, duration });
+		const entiere = m.cameraForBounds(b, { padding: { top: bord, right: bord, bottom: bord, left: bord - marge } });
+		const centre = m.cameraForBounds(b, { padding: 0 })?.center;
+		if (entiere && centre) m.flyTo({ center: centre, zoom: entiere.zoom, duration });
 	}
 
 	/** Revient à la vue d'ensemble du canton, en un vol souple. */
@@ -220,7 +240,7 @@
 
 	onMount(() => {
 		let disposed = false;
-		(async () => {
+		const demarrer = async () => {
 			const maplibregl = await import('maplibre-gl');
 			if (disposed) return;
 			maplibregl.setWorkerUrl(workerUrl);
@@ -265,9 +285,17 @@
 			if (marge) {
 				m.setPadding(marges(marge));
 				if (enAttente) m.jumpTo({ center: [enAttente.lon, enAttente.lat], zoom: enAttente.zoom });
-				else m.fitBounds(cadreEnAttente ?? bounds, { padding: 20, duration: 0 });
+				else cadrerEmprise(m, cadreEnAttente ?? bounds, { padding: 20, duration: 0 });
 			}
 			if (interactive) m.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right');
+
+			// Sans le style du fond, `load` ne vient jamais. Une fois le style lu, une tuile ou une icône qui manque
+			// n'empêche pas la carte de s'afficher.
+			let styleLu = false;
+			m.on('style.load', () => (styleLu = true));
+			m.on('error', () => {
+				if (!styleLu) onechec?.(CANTON, () => m.setStyle(STYLE));
+			});
 
 			m.on('load', () => {
 				// Fond aérien (SWISSIMAGE) toujours affiché, sous les étiquettes du fond swisstopo.
@@ -306,14 +334,19 @@
 				// Une vue demandée (lien partagé) est un choix du visiteur : elle reste dans l'adresse.
 				actuelleParDefaut = enAttente ? vueParDefaut : !cadreEnAttente || cadreParDefaut;
 				if (enAttente) m.jumpTo({ center: [enAttente.lon, enAttente.lat], zoom: enAttente.zoom });
-				else if (cadreEnAttente) m.fitBounds(cadreEnAttente, { padding: 40, duration: 0 });
+				else if (cadreEnAttente) cadrerEmprise(m, cadreEnAttente, { padding: 40, duration: 0 });
 				enAttente = cadreEnAttente = null;
 				if (import.meta.env.DEV) (window as unknown as { __carte: MlMap }).__carte = m;
 				pret = true;
 				onpret?.(m);
 				emitView();
 			});
-		})();
+		};
+		demarrer().catch((e: unknown) => {
+			if (disposed) return;
+			console.error(e);
+			onechec?.(CANTON);
+		});
 		return () => {
 			disposed = true;
 			map?.remove();

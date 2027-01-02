@@ -51,9 +51,8 @@
 		type FinRecherche
 	} from '#lib/socle/telephone.js';
 	import { suivreSaisie } from '#lib/socle/saisie.js';
-	import { margeDuPanneau } from '#lib/socle/marge.js';
 	import { attributionHtml, source } from '#lib/sources.js';
-	import type { Resultat } from '#lib/types.js';
+	import type { Resultat, Zone } from '#lib/types.js';
 	import type { LayoutProps } from './$types';
 
 	let { data, children }: LayoutProps = $props();
@@ -83,22 +82,17 @@
 
 	/**
 	 * Sur bureau, le panneau couvre la gauche de la carte : elle centre ses vues dans le reste, jusqu'au bord de la
-	 * fiche ouverte. Sur téléphone, il n'est pas sur la carte. Quand il reste trop peu de carte à côté de lui (tablette,
-	 * fiche ouverte), la marge est nulle : une commune cadrée dans une bande étroite dézoomerait jusqu'au canton.
+	 * fiche ouverte, même quand il n'en reste qu'une bande (tablette, fiche ouverte). Sur téléphone, il n'est pas sur la
+	 * carte.
 	 */
 	let margeCarte = $state(0);
 	$effect(() => {
 		const v = volet;
 		if (!v) return void (margeCarte = 0);
-		const mesurer = () => {
-			const marge = v.offsetLeft + v.offsetWidth;
-			margeCarte = zoneCarte ? margeDuPanneau(zoneCarte.clientWidth, marge) : marge;
-		};
+		const mesurer = () => void (margeCarte = v.offsetLeft + v.offsetWidth);
 		mesurer();
 		const observateur = new ResizeObserver(mesurer);
 		observateur.observe(v);
-		// La colonne de la fiche, ouverte ou fermée, change la largeur de la carte sans toucher au panneau.
-		if (zoneCarte) observateur.observe(zoneCarte);
 		return () => observateur.disconnect();
 	});
 	/** Place prise en bas de la carte par l'aperçu d'un dossier, tant qu'il n'est pas affiché. */
@@ -131,6 +125,18 @@
 	$effect(() => {
 		if (affichage === 'carte') untrack(() => registre.map)?.triggerRepaint();
 	});
+
+	/** La carte n'a pas pu s'afficher ; `reessayer` : ce qui peut la rétablir sans recharger la page. */
+	let echecCarte: { reessayer?: () => void } | null = $state(null);
+	function carteEnEchec(zone: Zone, reessayer?: () => void) {
+		echecCarte = { reessayer };
+		registre.sansCarte(zone);
+	}
+	function reessayerCarte() {
+		const essai = echecCarte?.reessayer;
+		echecCarte = null;
+		essai?.();
+	}
 
 	/** « Voir la fiche › » de l'aperçu : la vue Fiche, le focus sur le nom de la fiche. */
 	async function voirFiche() {
@@ -422,7 +428,18 @@
 				marge={margeCarte}
 				onpret={(m) => registre.carte(m, CALQUE_REPERE)}
 				onvue={registre.deplacement}
+				onechec={carteEnEchec}
 			/>
+			<div class="echec-carte" role="status">
+				{#if echecCarte}
+					<p>
+						La carte n’a pas pu s’afficher. Les listes restent consultables, pour tout le canton.
+						{#if echecCarte.reessayer}
+							<button type="button" onclick={reessayerCarte}>Réessayer</button>
+						{/if}
+					</p>
+				{/if}
+			</div>
 
 			<!-- Calques de chaque couche, dans l'ordre du registre ; importés la première fois qu'elle est dessinée. -->
 			{#if registre.map}
@@ -599,6 +616,38 @@
 	.recherche:focus-within {
 		z-index: 5;
 	}
+	/* À la place de la carte, à droite du panneau sur bureau. */
+	.echec-carte {
+		position: absolute;
+		z-index: 2;
+		inset: 0;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		padding: 64px 16px 40px 386px;
+		pointer-events: none;
+	}
+	.echec-carte p {
+		margin: 0;
+		max-width: 320px;
+		padding: 12px 16px;
+		border-top: var(--rule-bar) solid var(--color-rule-2);
+		background: var(--color-sheet);
+		font-size: 14px;
+		pointer-events: auto;
+	}
+	.echec-carte button {
+		display: block;
+		min-height: 44px;
+		padding: 0;
+		border: 0;
+		background: none;
+		font: inherit;
+		font-weight: 600;
+		text-decoration: underline;
+		color: var(--color-rule-2);
+		cursor: pointer;
+	}
 	/* Couches qui n'ont pas pu s'afficher : en bas de la carte, l'une sous l'autre, sans gêner les clics sur la carte. */
 	.echecs-couches {
 		position: absolute;
@@ -739,6 +788,9 @@
 		}
 		.contenu {
 			grid-area: 1 / 1;
+		}
+		.echec-carte {
+			padding-left: 16px;
 		}
 		/* Le panneau du bureau, rendu à la pré-génération, ne s'affiche pas avant que la requête ne le retire. */
 		.zone-carte .volet {
