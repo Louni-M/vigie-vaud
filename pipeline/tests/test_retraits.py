@@ -212,30 +212,67 @@ def _deux_retraits_au_meme_texte(depot, horloge, capsys):
     return monde, lausanne
 
 
-def test_deux_retraits_au_meme_texte_ne_se_cachent_pas_l_un_l_autre(tmp_path, monkeypatch, capsys):
-    """Le point corrigé de l'un ne vaut pas pour l'autre, dont la source a changé le titre."""
+def _cibles(retraits):
+    return [r.cible for r in retraits]
+
+
+def test_deux_retraits_au_meme_texte_sont_appliques_et_signales_jusqu_a_ce_que_leurs_textes_soient_distincts(
+    tmp_path, monkeypatch, capsys
+):
     monkeypatch.setenv("RETRAITS_CLE", CLE)
     horloge = HorlogeFactice(T0)
-    monde, lausanne = _deux_retraits_au_meme_texte(tmp_path, horloge, capsys)
-    for jours in (1, 2):  # corrigés, puis déjà corrigés : rien à signaler
+    monde, _ = _deux_retraits_au_meme_texte(tmp_path, horloge, capsys)
+    for jours in (1, 2):  # corrigés, puis déjà corrigés
         horloge.heure = T0 + timedelta(days=jours)
         _passer(tmp_path, monde, horloge)
         assert _titres(tmp_path) == ["Postulat - Préaux ouverts", TEXTE_CORRIGE, TEXTE_CORRIGE]
-        assert constat_des_retraits(tmp_path, CLE.encode()).sans_effet == []
-    assert "sans effet" not in capsys.readouterr().err
+        constat = constat_des_retraits(tmp_path, CLE.encode())
+        assert (_cibles(constat.sans_effet), _cibles(constat.a_distinguer)) == ([], ["point:2", "point:3"])
+        erreurs = capsys.readouterr().err
+        assert "Texte corrigé à rendre distinct : 5586/2026-10-06, cible « point:3 »" in erreurs
+        assert TEXTE_CORRIGE not in erreurs and "sans effet" not in erreurs
 
-    lausanne.points[2].titre = f"{AUTRE_TITRE_NOMME} (rectifié)"
-    lausanne.updated_at = "2026-10-18"
-    horloge.heure = T0 + timedelta(days=3)
+    entrees = json.loads((tmp_path / "retraits.json").read_text(encoding="utf-8"))
+    entrees[1]["texte"] = f"{TEXTE_CORRIGE} (lot B)"
+    _retirer(tmp_path, *entrees)
+    assert constat_des_retraits(tmp_path, CLE.encode()).a_distinguer == []
+
+
+def test_un_titre_en_double_ne_fait_pas_passer_l_autre_retrait_pour_effectif(tmp_path, monkeypatch, capsys):
+    """Le premier retrait corrige deux points : autant de textes corrigés que de retraits, mais le second n'a rien fait."""
+    monkeypatch.setenv("RETRAITS_CLE", CLE)
+    horloge = HorlogeFactice(T0)
+    monde, lausanne = _deux_retraits_au_meme_texte(tmp_path, horloge, capsys)
+    lausanne.points[2].titre = lausanne.points[1].titre
+    lausanne.points.append(Point(4, f"{AUTRE_TITRE_NOMME} (rectifié)"))
+    lausanne.updated_at = "2026-10-17"
+    horloge.heure = T0 + timedelta(days=1)
+
     _passer(tmp_path, monde, horloge)
 
-    assert _titres(tmp_path)[1:] == [TEXTE_CORRIGE, f"{AUTRE_TITRE_NOMME} (rectifié)"]
-    erreurs = capsys.readouterr().err
-    assert "Retrait sans effet : 5586/2026-10-06, cible « point:3 » introuvable" in erreurs
-    assert "cible « point:2 »" not in erreurs
-    # Dans l'archive, rien ne dit plus lequel des deux a corrigé le point : l'issue nomme les deux.
+    assert _titres(tmp_path)[1:] == [TEXTE_CORRIGE, TEXTE_CORRIGE, f"{AUTRE_TITRE_NOMME} (rectifié)"]
+    assert "Retrait sans effet : 5586/2026-10-06, cible « point:3 » introuvable" in capsys.readouterr().err
+    assert _cibles(constat_des_retraits(tmp_path, CLE.encode()).a_distinguer) == ["point:2", "point:3"]
+
+
+def test_un_meme_retrait_ecrit_deux_fois_n_est_ni_a_distinguer_ni_sans_effet(tmp_path, monkeypatch, capsys):
+    monkeypatch.setenv("RETRAITS_CLE", CLE)
+    horloge = HorlogeFactice(T0)
+    monde, lausanne = _monde_avec_vente(horloge)
+    lausanne.points.append(Point(3, TITRE_NOMME))
+    _passer(tmp_path, monde, horloge)
+    commun = {"element": "5586/2026-10-06", "texte": TEXTE_CORRIGE, "date": "2026-10-16"}
+    commun["empreinte"] = _empreinte(tmp_path, "5586/2026-10-06", "point:2", capsys)
+    _retirer(tmp_path, {**commun, "cible": "point:2"}, {**commun, "cible": "point:3"})
+
+    horloge.heure = T0 + timedelta(days=1)
+    _passer(tmp_path, monde, horloge)
+
+    assert _titres(tmp_path)[1:] == [TEXTE_CORRIGE, TEXTE_CORRIGE]
     constat = constat_des_retraits(tmp_path, CLE.encode())
-    assert [r.cible for r in constat.sans_effet] == ["point:2", "point:3"]
+    assert constat.sans_effet == constat.a_distinguer == []
+    erreurs = capsys.readouterr().err
+    assert "sans effet" not in erreurs and "distinct" not in erreurs
 
 
 def test_sans_la_cle_deux_retraits_au_meme_texte_corrigent_chacun_leur_rang(tmp_path, monkeypatch, capsys):

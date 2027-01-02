@@ -93,7 +93,11 @@ Séance relue porte un retrait à empreinte.
 - `point:<n>` : le titre du n-ième point de l'ordre du jour d'une Séance, à partir de 1, dans l'ordre du fichier,
   avec l'`empreinte` de l'étape 2 : le cron corrige le point qui a cette empreinte, même si la source l'a déplacé.
   Une entrée sans empreinte (les plus anciennes) reste valide et vise le seul rang ;
-- `document:<lien>` : le titre du document qui a exactement ce lien.
+- `document:<lien>` : le titre du document qui a exactement ce lien ;
+- `texte` : **un texte différent pour chaque point corrigé d'une même Séance** (« Demande de naturalisation, dossier A »,
+  « Demande de naturalisation, dossier B »). Au même texte, l'archive ne dit plus quel retrait a corrigé quel point, et un
+  nom revenu passerait inaperçu : le cron les applique, mais les signale jusqu'à ce qu'ils soient distincts. Un titre
+  répété à l'identique dans la Séance ne demande qu'une entrée, son empreinte corrige chaque point qui le porte.
 
 Arrêter d'abord le minuteur de la machine de lecture et attendre la fin d'une lecture en cours
 (`docs/machine-de-lecture.md`, « Arrêter et reprendre ») : la vérification ci-dessous lit elle-même les sites des
@@ -125,10 +129,12 @@ l'import (rien n'est écrit). Une cible introuvable, ou une empreinte qu'aucun p
 titre), est signalée par « Retrait sans effet » dans le journal du cron et dans l'issue `retrait-sans-effet` du
 dépôt de données, qui ne donne que la clé de l'élément et la cible : vérifier l'élément, recalculer l'empreinte
 (étape 2) ou corriger le rang. Quand la source a changé le titre, le nouveau titre, avec le nom, est déjà dans
-l'archive et dans son historique : après la correction, refaire l'étape 4. Quand plusieurs retraits d'une Séance ont le même texte corrigé
-et que l'un n'a plus d'effet, l'issue les nomme tous : vérifier chacun. Le cron ferme l'issue quand chaque retrait a de
-nouveau effet. La même issue signale
-une `RETRAITS_CLE` absente du workflow : les retraits à empreinte y sont corrigés à leur rang, sans vérification.
+l'archive et dans son historique : après la correction, refaire l'étape 4. La même issue liste les « textes corrigés à
+rendre distincts » : vérifier chaque point nommé, donner à chaque retrait son propre texte, et écrire aussi ce texte à la
+place de l'ancien, à la main, dans le fichier de la Séance (sinon le retrait reste signalé sans effet tant que la Séance
+n'est pas relue) ; committer alors les deux fichiers ensemble. Le cron ferme l'issue quand il n'y a plus rien à signaler.
+Elle signale aussi une `RETRAITS_CLE` absente du workflow : les retraits à empreinte y sont corrigés à leur rang, sans
+vérification.
 
 La machine de lecture est plus stricte (ADR 0023) : quand une Séance qu'elle relit porte une empreinte qu'aucun point n'a
 plus, ou que sa clé manque, elle n'importe pas la commune. Le nom n'entre pas dans l'archive, le journal de la machine

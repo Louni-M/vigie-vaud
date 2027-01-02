@@ -79,47 +79,40 @@ def _a_l_empreinte(seance: Seance, attendue: str, cle: bytes) -> list[int]:
     return [i for i, p in points if hmac.compare_digest(empreinte(p.titre, cle), attendue)]
 
 
-def _en_attente(seance: Seance, retraits: list[Retrait], texte: str, cle: bytes | None) -> int:
-    """Combien de retraits de points, au texte corrigé `texte`, ne trouvent pas leur point dans `seance` : ils l'ont
-    déjà corrigé, ou la source a changé son titre. Un retrait écrit deux fois (même empreinte, ou même rang) ne compte
-    qu'une fois."""
-    points = seance.ordre_du_jour
-    freres = [r for r in retraits if r.cible.startswith("point:") and r.texte == texte]
-    a_empreinte = {r.empreinte: r.cible for r in freres if r.empreinte is not None}
-    attente = sum(1 for e in a_empreinte if cle is None or not _a_l_empreinte(seance, e, cle))
-    au_rang = {r.cible for r in freres if r.empreinte is None} - set(a_empreinte.values())
-    rangs = [int(cible.removeprefix("point:")) - 1 for cible in au_rang]
-    return attente + sum(1 for rang in rangs if rang < len(points) and points[rang].titre == texte)
+def _meme_point(a: Retrait, b: Retrait) -> bool:
+    """Deux retraits de points visent-ils le même titre d'origine : par l'empreinte si les deux en ont une, sinon par le
+    rang ?"""
+    if a.empreinte is not None and b.empreinte is not None:
+        return a.empreinte == b.empreinte
+    return a.cible == b.cible
 
 
-def _deja_corriges(seance: Seance, retraits: list[Retrait], texte: str, cle: bytes | None) -> bool:
-    """Chaque retrait de `retraits` au texte corrigé `texte` a-t-il déjà son point corrigé dans `seance` ? Il en faut
-    autant que de retraits en attente : deux retraits remplacent souvent deux titres par le même texte (« Demande
-    concernant [particulier] »), et le point corrigé de l'un ne dit rien de l'autre. S'il en manque un, rien ne dit
-    lequel : aucun n'est tenu pour corrigé."""
-    corriges = sum(1 for p in seance.ordre_du_jour if p.titre == texte)
-    return 0 < corriges >= _en_attente(seance, retraits, texte, cle)
+def _a_distinguer(retrait: Retrait, retraits: list[Retrait]) -> bool:
+    """Un autre des `retraits` de la même Séance donne-t-il le même texte corrigé à un autre point ? Un point qui porte
+    ce texte ne dit alors pas lequel l'a corrigé, ni donc si l'autre a encore effet : les textes sont à rendre distincts
+    (docs/retrait.md, étape 3)."""
+    return retrait.cible.startswith("point:") and any(
+        r.cible.startswith("point:") and r.texte == retrait.texte and not _meme_point(r, retrait) for r in retraits
+    )
 
 
-def _rangs(
-    seance: Seance, retrait: Retrait, cle: bytes | None, origine: Seance, retraits: list[Retrait]
-) -> list[int] | None:
-    """Les rangs (à partir de 0) des points que `retrait` corrige, `[]` s'il a déjà corrigé le sien, `None` s'il est
-    sans effet. Avec une empreinte et la clé, chaque point qui a cette empreinte, quel que soit son rang : le même
-    titre deux fois porte deux fois le nom. Sans empreinte, ou sans la clé pour la vérifier, le point du rang ; mais
-    un retrait à empreinte dont le point porte déjà le texte corrigé ne touche à rien, même sans la clé. Ce « déjà
-    corrigé » se juge sur `origine`, la Séance avant tout retrait de ce passage, et avec tous les `retraits` de
-    l'élément (`_deja_corriges`) : un point qu'un autre retrait vient de corriger n'est pas le sien."""
-    points = seance.ordre_du_jour
+def _rangs(origine: Seance, retrait: Retrait, cle: bytes | None, a_distinguer: bool) -> list[int] | None:
+    """Les rangs (à partir de 0) des points que `retrait` corrige dans `origine`, la Séance avant tout retrait de ce
+    passage ; `[]` si son texte corrigé y est déjà, `None` s'il est sans effet. Avec une empreinte et la clé, chaque
+    point qui a cette empreinte, quel que soit son rang : le même titre deux fois porte deux fois le nom. Sans empreinte,
+    ou sans la clé pour la vérifier, le point du rang ; mais un retrait à empreinte dont le texte corrigé est déjà en
+    place ne touche à rien, même sans la clé, sauf si ce texte est `a_distinguer` : il peut être celui d'un autre."""
+    points = origine.ordre_du_jour
     if retrait.empreinte is not None:
-        vises = _a_l_empreinte(seance, retrait.empreinte, cle) if cle is not None else []
+        vises = _a_l_empreinte(origine, retrait.empreinte, cle) if cle is not None else []
         if vises:
             return vises
-        if _deja_corriges(origine, retraits, retrait.texte, cle):
-            # Sans la clé, le point corrigé, peut-être déplacé, reste où il est : le rang écraserait un autre point.
-            return []
+        en_place = any(p.titre == retrait.texte for p in points)
         if cle is not None:
-            return None
+            return [] if en_place else None
+        if en_place and not a_distinguer:
+            # Le point corrigé, peut-être déplacé, reste où il est : le rang écraserait un autre point.
+            return []
     rang = int(retrait.cible.removeprefix("point:")) - 1
     return [rang] if rang < len(points) else None
 
@@ -133,14 +126,14 @@ def _corriger(
     element: Objet | Seance, retrait: Retrait, cle: bytes | None, origine: Objet | Seance, retraits: list[Retrait]
 ) -> Objet | Seance | None:
     """`element` avec le champ que vise `retrait` remplacé, ou `None` si la cible n'existe pas dans cet élément.
-    `origine` : l'élément avant tout retrait de ce passage ; `retraits` : tous ceux de l'élément (`_rangs`)."""
+    `origine` : l'élément avant tout retrait de ce passage ; `retraits` : tous ceux de l'élément."""
     cible = retrait.cible
     if cible == "titre" and isinstance(element, Objet):
         return element.model_copy(update={"titre": retrait.texte})
     if cible == "nom" and isinstance(element, Seance):
         return element.model_copy(update={"nom": retrait.texte})
     if cible.startswith("point:") and isinstance(element, Seance) and isinstance(origine, Seance):
-        rangs = _rangs(element, retrait, cle, origine, retraits)
+        rangs = _rangs(origine, retrait, cle, _a_distinguer(retrait, retraits))
         if rangs is None:
             return None
         points = [
@@ -170,7 +163,8 @@ def appliquer_retraits(
     """Les éléments de `archive` que `retraits` change, corrigés. Un retrait dont l'élément n'est pas (encore) dans
     l'archive attend son import ; un retrait dont la cible n'existe pas dans l'élément est signalé, sans faire
     échouer l'import (le cron en ouvre l'issue, `constat_des_retraits`). Sans `cle`, un retrait à empreinte vaut
-    pour le point de son rang, comme un retrait sans empreinte, et il est signalé comme non vérifié."""
+    pour le point de son rang, comme un retrait sans empreinte, et il est signalé comme non vérifié. Des retraits d'une
+    même Séance au même texte corrigé s'appliquent, et sont signalés comme à distinguer."""
     corriges: dict[str, object] = {}
     for cle_element, liste in retraits.items():
         element = archive.get(cle_element)
@@ -184,6 +178,8 @@ def appliquer_retraits(
                     f"Retrait non vérifié : {cle_element}, « {cible} » corrigé au rang, {VARIABLE_CLE} absente",
                     file=sys.stderr,
                 )
+            if _a_distinguer(retrait, liste):
+                print(f"Texte corrigé à rendre distinct : {cle_element}, cible « {cible} »", file=sys.stderr)
             corrige = _corriger(nouveau, retrait, cle, element, liste)
             if corrige is None:
                 print(f"Retrait sans effet : {cle_element}, cible « {cible} » introuvable", file=sys.stderr)
@@ -224,11 +220,13 @@ def appliquer_retraits_aux_lus(
 @dataclass(frozen=True)
 class ConstatRetraits:
     """Ce que le cron signale des retraits, sans jamais leur texte : ceux qui sont sans effet sur l'élément de
-    l'archive (cible introuvable, empreinte qu'aucun point n'a), et ceux à empreinte qu'il n'a pas pu vérifier, faute
-    de clé."""
+    l'archive (cible introuvable, empreinte qu'aucun point n'a), ceux à empreinte qu'il n'a pas pu vérifier, faute
+    de clé, et ceux dont le texte corrigé est aussi celui d'un autre point de la Séance : l'archive ne dit pas s'ils ont
+    encore effet."""
 
     sans_effet: list[Retrait]
     non_verifies: list[Retrait]
+    a_distinguer: list[Retrait]
 
 
 def _lire_element(depot: Path, cle_element: str) -> Objet | Seance | None:
@@ -241,11 +239,12 @@ def _lire_element(depot: Path, cle_element: str) -> Objet | Seance | None:
 
 
 def constat_des_retraits(depot: Path, cle: bytes | None) -> ConstatRetraits:
-    """Les retraits de `retraits.json` sans effet sur l'élément tel qu'il est dans `depot`, et ceux qui ne peuvent
-    être vérifiés sans `cle`. Un élément pas encore importé attend son import : il n'est pas sans effet. Lève
+    """Les retraits de `retraits.json` sans effet sur l'élément tel qu'il est dans `depot`, ceux qui ne peuvent
+    être vérifiés sans `cle`, et ceux au texte à rendre distinct. Un élément pas encore importé attend son import : il n'est pas sans effet. Lève
     `pydantic.ValidationError` pour un `retraits.json` invalide."""
     sans_effet: list[Retrait] = []
     non_verifies: list[Retrait] = []
+    a_distinguer: list[Retrait] = []
     for cle_element, liste in lire_retraits(depot).items():
         if cle_element.startswith(f"{PREFIXE_INCIDENTS}/"):
             continue  # un retrait d'Incident a toujours effet : il le retire
@@ -253,9 +252,11 @@ def constat_des_retraits(depot: Path, cle: bytes | None) -> ConstatRetraits:
         for retrait in liste:
             if _non_verifie(retrait, cle):
                 non_verifies.append(retrait)
+            if _a_distinguer(retrait, liste):
+                a_distinguer.append(retrait)
             if element is not None and _corriger(element, retrait, cle, element, liste) is None:
                 sans_effet.append(retrait)
-    return ConstatRetraits(sans_effet=sans_effet, non_verifies=non_verifies)
+    return ConstatRetraits(sans_effet=sans_effet, non_verifies=non_verifies, a_distinguer=a_distinguer)
 
 
 def masquer_comme_l_import(titre: str, depot: Path, conseil: str) -> str:
