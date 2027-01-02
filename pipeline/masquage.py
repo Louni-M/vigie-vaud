@@ -69,12 +69,12 @@ NOM = r"[A-ZÀ-Ý](?:\.(?:-[A-ZÀ-Ý]\.)?|[\w’'´-]*)"  # « Dupont », « J. 
 PARTICULES = ("de", "du", "des", "la", "le", "les", "da", "dos", "di", "del", "della", "von", "van", "der", "den", "dem")
 _MOT_DE_PARTICULE = rf"(?:{'|'.join(f'[{p[0].upper()}{p[0]}]{p[1:]}' for p in PARTICULES)})\s+"
 # Ce qui suit une particule sans être un nom de famille : une entité (« M. Exemple de la Banque Cantonale »), ou l'organe
-# de la personne (« de la Commission des finances »). Avec un article et dans sa casse ordinaire seulement : « Mme Alice
-# de Ville » porte ce nom. Après « du » et « des », le masque emporte la suite : s'arrêter là laisserait lisible la
+# de la personne (« de la Commission des finances »). Avec un article et dans leur casse ordinaire seulement : « Mme Alice
+# de Ville » et « Mme Alice de La Poste » portent ce nom. Après « du » et « des », le masque emporte la suite : s'arrêter là laisserait lisible la
 # personne suivante (« Alice Exemple du Centre et Paul Modèle »).
 PAS_UN_NOM = rf"(?:{MOTS_D_ENTITE}|{INSTITUTIONS}|(?:Commissions?|Conseil|Parti|Entente)(?!\w))"
 PARTICULE = (
-    rf"(?!(?:[Dd]e\s+)?(?:[Ll](?:a|es?)\s+|[Ll][’'´]\s*){PAS_UN_NOM})"
+    rf"(?!(?:[Dd]e\s+)?(?:l(?:a|es?)\s+|l[’'´]\s*){PAS_UN_NOM})"
     rf"(?:{_MOT_DE_PARTICULE}(?:{_MOT_DE_PARTICULE})?(?:[Ll][’'´]\s*)?|[Dd][’'´])(?!{CIVILITE}\s)"
 )
 # Juste après une civilité, un article seul n'est pas le début d'un nom : « Madame la Conseillère », « Monsieur le

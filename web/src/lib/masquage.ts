@@ -63,7 +63,7 @@ const MOT_DE_PARTICULE = String.raw`(?:${PARTICULES.map((p) => `[${p[0].toUpperC
 const PAS_UN_NOM = String.raw`(?:${MOTS_D_ENTITE}|${INSTITUTIONS}|(?:Commissions?|Conseil|Parti|Entente)(?!${W}))`;
 /** Une particule au début ou au milieu d'un nom (« M. de Montexemple », « Mme Anne De la Rivière »), comme au cron. */
 const PARTICULE =
-	String.raw`(?!(?:[Dd]e\s+)?(?:[Ll](?:a|es?)\s+|[Ll][’'´]\s*)${PAS_UN_NOM})` +
+	String.raw`(?!(?:[Dd]e\s+)?(?:l(?:a|es?)\s+|l[’'´]\s*)${PAS_UN_NOM})` +
 	String.raw`(?:${MOT_DE_PARTICULE}(?:${MOT_DE_PARTICULE})?(?:[Ll][’'´]\s*)?|[Dd][’'´])(?!${CIVILITE}\s)`;
 /** Une fin de nom qui a l'air d'une entité : « de SA », « van den Poste ». */
 const FIN_DE_NOM_RE = new RegExp(

@@ -26,8 +26,8 @@ Les élu·e·s sont nommé·e·s, puisqu'ils exercent un mandat public. Les noms
   et après « pour le compte de » ; là, sans civilité, « d' » n'en est pas une (« Atelier d'Architecture »), sauf
   pour une personne nommée avec une autre (« Jean d'Exemple et Marie Modèle »), que le masquage juge une à une. Une
   particule n'emporte ni l'entité ni l'organe qui suit (« [particulier] de la Banque Cantonale », « de la Commission
-  des finances »), sauf après « du » et « des », où le masque emporte aussi la suite ; sans article, le même mot est un nom (« Mme Alice de
-  Ville », « Mme Maria de SA »), comme le mot d'une institution qui n'ouvre pas une dénomination (« Jeanne Maison »,
+  des finances »), sauf après « du » et « des », où le masque emporte aussi la suite ; sans article, ou avec un article à majuscule,
+  le même mot est un nom (« Mme Alice de Ville », « Mme Alice de La Poste », « Mme Maria de SA »), comme le mot d'une institution qui n'ouvre pas une dénomination (« Jeanne Maison »,
   mais « Musée de l'Elysée »). Un·e élu·e connu·e suivi·e de sa commune (« Postulat de M. Paul Modèle de La Tour-de-Peilz ») ne
   reste nommé·e que dans un contexte d'élu·e (ci-dessous), jamais juste après un déclencheur : l'opposante « Mme Alice
   Martin de la Rivière » n'est pas l'élue Alice Martin.
