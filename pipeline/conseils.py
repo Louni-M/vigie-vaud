@@ -145,7 +145,8 @@ class OpenParlData:
         """Tous les enregistrements de `/v1/<entite>/` pour ces paramètres, page après page. Chaque paramètre n'y
         figure qu'une fois (un dictionnaire ne peut pas en répéter). Seul `has_more` faux dit la fin : une page qui ne
         le donne pas, une page vide qui annonce une suite, ou une fin avant le total annoncé (`meta.total_records`, celui
-        de la requête filtrée) lève `ValueError` plutôt que de passer pour la dernière."""
+        de la requête filtrée, en identifiants distincts : une page décalée répète un enregistrement et en cache un autre)
+        lève `ValueError` plutôt que de passer pour la dernière."""
         enregistrements: list[dict] = []
         total = 0
         while True:
@@ -160,8 +161,8 @@ class OpenParlData:
             suite = _a_une_suite(page, entite)
             total = _total_annonce(page, total)
             if not suite:
-                if len(enregistrements) < total:
-                    raise ValueError(f"{entite} : {len(enregistrements)} enregistrement(s) sur {total} annoncés")
+                if (distincts := _distincts(enregistrements)) < total:
+                    raise ValueError(f"{entite} : {distincts} enregistrement(s) distinct(s) sur {total} annoncés")
                 return enregistrements
             if not donnees:
                 raise ValueError(f"{entite} : page vide qui annonce une suite, liste tronquée")
@@ -185,6 +186,12 @@ def _a_une_suite(page: Mapping[str, object], quoi: str) -> bool:
     if not isinstance(suite, bool):
         raise ValueError(f"{quoi} : réponse sans `meta.has_more`")
     return suite
+
+
+def _distincts(enregistrements: list[dict]) -> int:
+    """Combien d'enregistrements différents, d'après leur identifiant ; ceux qui n'en ont pas comptent chacun."""
+    ids = [e.get("id") if isinstance(e, dict) else None for e in enregistrements]
+    return len({i for i in ids if i is not None}) + ids.count(None)
 
 
 def _total_annonce(page: Mapping[str, object], defaut: int = 0) -> int:

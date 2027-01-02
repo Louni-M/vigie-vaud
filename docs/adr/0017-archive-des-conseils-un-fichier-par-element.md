@@ -25,7 +25,7 @@ de l'archive) ; l'`id` d'OpenParlData comme nom de fichier (rien ne garantit qu'
   réécriture à la main (ADR-0007) retire quelque chose.
 - Un élément relu chez OpenParlData remplace le sien en entier : la réponse doit donc être complète. Une page qui ne
   dit pas si une suite existe, une page vide qui en annonce une, moins d'éléments que le total annoncé
-  (`total_records`, pour la liste comme pour une relation), ou une relation demandée (documents, étapes, points)
+  (`total_records`, pour la liste, en identifiants distincts, comme pour une relation), ou une relation demandée (documents, étapes, points)
   absente de l'enregistrement met l'import du conseil en échec, sans rien écrire ni avancer sa date. Une relation
   `null` est une relation vide, et l'élément perd alors ce que la source n'a plus.
 - Les fichiers de lecture se recalculent sans import : un changement de leur forme, de la règle de rattachement ou de
