@@ -190,6 +190,22 @@ def test_un_etat_illisible_repart_de_ce_que_le_cron_a_fusionne(tmp_path, horloge
     assert etat["reseaux"] == bloque
 
 
+def test_une_erreur_imprevue_a_l_import_garde_les_dates_et_publie_l_etat_des_sondes(tmp_path, horloge, capsys):
+    reseau = _preverenges(horloge)
+    _lire_les_sites(tmp_path, horloge, reseau)
+    avant = _lire(tmp_path, "etat-sites.json")
+    (tmp_path / FICHIER_SEANCE).write_text("{", encoding="utf-8")
+
+    _lire_les_sites(tmp_path, horloge, reseau, heure=J1)
+
+    apres = _lire(tmp_path, "etat-sites.json")
+    assert apres["conseils"] == avant["conseils"]
+    assert apres["derniere_lecture"] == "2026-10-24T05:17:00Z"
+    assert apres["sources"]["site-5643"]["derniere_sonde"] > "2026-10-24"
+    sortie = capsys.readouterr().err
+    assert "Import des sites en échec" in sortie and "Traceback" in sortie
+
+
 # --- Retraits (ADR 0007 et 0023) ---------------------------------------------------------------------------------
 
 
@@ -252,6 +268,20 @@ def test_sans_la_bonne_cle_la_commune_du_retrait_echoue_sans_rien_ecrire_et_les_
     assert f"retrait non appliqué à {SEANCE}, « point:2 »" in sortie.err
     assert "Traceback" not in sortie.err
     assert "Rochat" not in sortie.out + sortie.err and CORRIGE not in sortie.out + sortie.err
+
+
+@pytest.mark.parametrize("cause", ["clé fausse", "titre changé par la source"])
+def test_un_autre_point_deja_au_texte_corrige_ne_cache_pas_un_retrait_sans_effet(tmp_path, horloge, monkeypatch, cause):
+    """Le masquage produit lui-même des titres identiques (« Demande de naturalisation de [particulier] »)."""
+    monkeypatch.setenv("RETRAITS_CLE", CLE if cause == "titre changé par la source" else f"autre-{CLE}")
+    reseau, sources = _deux_communes(horloge)
+    _avec_points(reseau, CORRIGE, NOMME if cause == "clé fausse" else f"{NOMME} (suite)")
+    _retirer(tmp_path, _retrait())
+
+    _lire_les_sites(tmp_path, horloge, reseau, sources)
+
+    assert set(_lire(tmp_path, "etat-sites.json")["conseils"]) == {"5892"}
+    assert not (tmp_path / "conseils/5643").exists()
 
 
 def test_un_retrait_sur_un_element_non_relu_est_laisse_au_cron(tmp_path, horloge, monkeypatch):

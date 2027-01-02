@@ -117,6 +117,19 @@ def test_une_lecture_commencee_avant_une_purge_ne_repousse_rien(depot_nu, horlog
     assert depot_nu.journal() == ["Historique purgé"]
 
 
+def test_un_retrait_ajoute_pendant_la_lecture_arrete_le_push(depot_nu, horloge, reseau):
+    reseau.pages[ANLASS] = _seance_fabriquee("7100001", "Un titre à retirer")
+    clone = depot_nu.cloner("machine", profondeur=1)
+    etat = _lire_les_sites(clone, horloge, reseau, heure=J1)
+    depot_nu.pousser_depuis(depot_nu.cloner("personne"), "retraits.json", "[]\n", "Un retrait")
+
+    with pytest.raises(SystemExit, match="retraits.json a changé"):
+        publier_la_lecture(clone, etat, None)
+
+    assert depot_nu.journal()[0] == "Un retrait"
+    assert "Un titre à retirer" not in depot_nu.fichier(FICHIER_SEANCE)
+
+
 # --- Point d'entrée, avec un `sources.json` sans source : aucune requête -------------------------------------------
 
 

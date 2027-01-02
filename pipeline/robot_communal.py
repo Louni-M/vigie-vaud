@@ -352,7 +352,7 @@ class Robot:
         if reseau in self._fermes:
             raise ReseauBloque(f"{url} : réseau {reseau} bloqué ({self._bloques[reseau].motif})")
         if reseau in self._bloques and role != "sonde":
-            raise ReseauBloque(f"{url} : réseau {reseau} bloqué au passage précédent, pas encore testé par une sonde")
+            raise ReseauBloque(f"{url} : réseau {reseau} déjà bloqué, pas encore testé par une sonde")
         if hote in self._sites_lents:
             raise SiteBloque(f"{url} : site bloqué jusqu'à la fin du passage (délai dépassé)")
 

@@ -91,6 +91,40 @@ def test_le_passage_publie_ce_que_la_machine_a_lu_sans_requete_aux_sites(tmp_pat
     assert dates["conseils"]["5586"] > "2026-10-24"  # OpenParlData s'importe comme avant
 
 
+def _relue_le_meme_jour(depot, horloge, reseau):
+    """Une Séance changée, relue à la machine le jour même : plus aucun conseil d'OpenParlData n'est dû, et seule la
+    phase des sites peut refaire les fichiers de lecture."""
+    _lire_les_sites(depot, horloge, reseau)
+    _passer(depot, horloge, reseau, heure=T0 + M30)
+    reseau.pages[ANLASS] = _seance_fabriquee("7100001", "Procès-verbal", [("1", "Appel"), ("2", "Budget 2027")])
+    _lire_les_sites(depot, horloge, reseau, heure=T0 + H3, rattrapage_cible="5643")
+
+
+def test_une_lecture_du_meme_jour_refait_les_fichiers_de_lecture_et_passe_sa_date_de_rattrapage(tmp_path, horloge):
+    reseau = _preverenges(horloge)
+    _relue_le_meme_jour(tmp_path, horloge, reseau)
+
+    _passer(tmp_path, horloge, reseau, heure=T0 + H3 + M30)
+
+    seances = {s["cle"]: s for s in _lire(tmp_path, "conseils/5643/seances.json")["seances"]}
+    assert seances["5643/2026-06-18"]["points"] == 2
+    dates, machine = _lire(tmp_path, "conseils/import.json"), _lire(tmp_path, "etat-sites.json")
+    assert dates["conseils"]["5643"] == machine["conseils"]["5643"]
+    assert dates["rattrapages"] == machine["rattrapages"]
+
+
+def test_des_fichiers_de_lecture_qui_ne_se_refont_pas_gardent_les_anciennes_dates(tmp_path, horloge, capsys):
+    reseau = _preverenges(horloge)
+    _relue_le_meme_jour(tmp_path, horloge, reseau)
+    avant = (tmp_path / "conseils/import.json").read_bytes()
+    (tmp_path / FICHIER_SEANCE).write_text("{", encoding="utf-8")
+
+    _passer(tmp_path, horloge, reseau, heure=T0 + H3 + M30)
+
+    assert "Import des conseils en échec (sites des communes)" in capsys.readouterr().err
+    assert (tmp_path / "conseils/import.json").read_bytes() == avant
+
+
 def test_sans_la_machine_le_passage_lit_les_sites_comme_avant(tmp_path, horloge):
     reseau = _preverenges(horloge)
 

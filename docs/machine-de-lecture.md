@@ -80,8 +80,10 @@ git clone --quiet --depth 1 --branch cron https://github.com/Louni-M/vigie-vaud 
   && echo "bien : Internet et le résolveur répondent" || echo "ÉCHEC : pas d'accès à GitHub"
 export GIT_SSH_COMMAND="ssh -F /dev/null -i '$CREDENTIALS_DIRECTORY/cle-deploiement' -o IdentitiesOnly=yes \
   -o IdentityAgent=none -o BatchMode=yes -o UserKnownHostsFile=/tmp/code/pipeline/machine/known_hosts"
-git ls-remote --quiet git@github.com:Louni-M/vigie-vaud-donnees.git main > /dev/null \
-  && echo "bien : la clé de déploiement ouvre le dépôt de données" || echo "ÉCHEC : clé de déploiement refusée"
+# Push à blanc : rien n'est envoyé, mais GitHub le refuse à une clé qui n'a que le droit de lecture.
+git -C /tmp/code push --dry-run --quiet git@github.com:Louni-M/vigie-vaud-donnees.git HEAD:refs/heads/essai-acces \
+  && echo "bien : la clé de déploiement peut écrire dans le dépôt de données" \
+  || echo "ÉCHEC : clé de déploiement refusée, ou sans le droit d'écriture"
 FIN
 chmod 644 /etc/vigie-lecture/essai.sh
 sed -e 's|^ExecStart=.*|ExecStart=/bin/sh /etc/vigie-lecture/essai.sh|' -e "s|^Type=oneshot|&\nEnvironment=LOCALE=$locale|" \
@@ -176,7 +178,8 @@ Aucune lecture n'a abouti depuis plus de 24 h. Rien n'est effacé, et aucune com
 2. `systemctl status vigie-lecture.timer vigie-lecture.service` : minuteur actif, dernière lecture en échec ou non ?
 3. `journalctl -u vigie-lecture.service -n 100` :
    - « Clé de déploiement absente » ou `Permission denied (publickey)` : refaire la clé (section 1) ;
-   - « l'historique du dépôt de données a été réécrit » : normal pendant un retrait, la lecture suivante repart bien ;
+   - « l'historique du dépôt de données a été réécrit » ou « retraits.json a changé » : normal pendant un retrait, la
+     lecture suivante repart bien ;
    - arrêt au bout de 150 minutes : un site très lent, ou trop de communes à lire.
 4. Si l'issue dit que `etat-sites.json` ne se lit pas, la lecture suivante le réécrit. Pour ne pas attendre :
    `systemctl start --no-block vigie-lecture.service`.

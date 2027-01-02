@@ -114,6 +114,17 @@ plus, ou que sa clé manque, elle n'importe pas la commune. Le nom n'entre pas d
 nomme l'élément et la cible, et l'issue « Import en échec » de la plateforme s'ouvre après 24 h. Recalculer l'empreinte
 (étape 2) ou remettre la clé.
 
+Une fois la vérification passée, committer et pousser **le seul** `retraits.json` : le cron et la machine de lecture ne
+connaissent un retrait que par ce fichier poussé, et l'étape 4 part d'un clone frais, qui doit le contenir.
+
+```bash
+git -C ../../vigie-vaud-donnees commit -m "Retrait" -- retraits.json
+git -C ../../vigie-vaud-donnees push
+```
+
+Si le fichier est nouveau, l'ajouter d'abord (`git add retraits.json`). Un passage en cours à ce moment refuse de pousser
+la suite de son travail : c'est voulu, le suivant applique le retrait.
+
 Si le cas révèle une règle (un mot déclencheur, une forme de nom), corriger aussi `pipeline/masquage.py` et
 `web/src/lib/masquage.ts`, avec un test, dans le dépôt principal.
 

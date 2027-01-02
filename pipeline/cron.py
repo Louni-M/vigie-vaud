@@ -1082,8 +1082,10 @@ def publier_les_sites(
             premiers=etat_sites.premiers | connues.premiers,
             rattrapages=_plus_recentes(connues.rattrapages, etat_sites.rattrapages),
         )
-        ecrire(depot, {FICHIER_IMPORT: dates}, heure)
     reconstruire(depot, sources, horloge)
+    if etat_sites is not None:
+        # En dernier : si les fichiers de lecture ne se refont pas, le badge de fraîcheur ne doit pas avancer.
+        ecrire(depot, {FICHIER_IMPORT: dates}, heure)
     return dict(dates.conseils) if dates else {}
 
 
@@ -1317,8 +1319,8 @@ def _git(depot: Path, *args: str, verifier: bool = True, capturer: bool = False)
         )
     except subprocess.TimeoutExpired:
         raise SystemExit(
-            f"git {args[0]} : sans réponse après {DELAI_GIT} s, le passage échoue ; "
-            "le suivant repartira de l'état relu."
+            f"git {args[0]} : sans réponse après {DELAI_GIT} s, abandon ; "
+            "la prochaine exécution repartira de l'état relu."
         ) from None
 
 
@@ -1339,28 +1341,33 @@ def committer(depot: Path, message: str, chemins: Collection[str] = CHEMINS_DU_P
 
 
 def pousser(depot: Path) -> None:
-    """Pousse ; si le push est refusé, `fetch` et `rebase` puis nouvel essai, deux fois
-    au plus. Au-delà, le passage échoue et le suivant repart de l'état relu. Entre les deux, un historique distant
-    réécrit arrête tout : rejoués dessus, les commits d'ici pourraient y remettre un nom qu'un retrait vient de purger
-    (docs/retrait.md)."""
+    """Pousse ; si le push est refusé, `fetch` et `rebase` puis nouvel essai, deux fois au plus. Au-delà, le passage ou
+    la lecture échoue, et l'exécution suivante repart de l'état relu. Deux changements distants arrêtent tout sans rien
+    rejouer, parce que les commits d'ici pourraient remettre en ligne un nom retiré (docs/retrait.md) : un historique
+    réécrit, et un `retraits.json` changé, dont les retraits n'ont pas été appliqués à ces commits."""
     for essai in range(NOUVEAUX_ESSAIS_PUSH + 1):
         if _git(depot, "push", "--quiet", verifier=False).returncode == 0:
             return
         if essai == NOUVEAUX_ESSAIS_PUSH:
             break
-        print(f"Push refusé : pull --rebase puis nouvel essai ({essai + 1}/{NOUVEAUX_ESSAIS_PUSH})", file=sys.stderr)
+        print(f"Push refusé : rebase puis nouvel essai ({essai + 1}/{NOUVEAUX_ESSAIS_PUSH})", file=sys.stderr)
         avant = _pointe_distante(depot)
         if _git(depot, "fetch", "--quiet", verifier=False).returncode != 0:
             break
         if _git(depot, "merge-base", "--is-ancestor", avant, "@{upstream}", verifier=False).returncode != 0:
             raise SystemExit(
-                "Push refusé : l'historique du dépôt de données a été réécrit pendant le passage ; rien n'est rejoué "
-                "ni poussé, le suivant repartira de l'état relu."
+                "Push refusé : l'historique du dépôt de données a été réécrit depuis le clone ; rien n'est rejoué "
+                "ni poussé, la prochaine exécution repartira de l'état relu."
+            )
+        if _git(depot, "diff", "--quiet", avant, "@{upstream}", "--", FICHIER_RETRAITS, verifier=False).returncode != 0:
+            raise SystemExit(
+                f"Push refusé : {FICHIER_RETRAITS} a changé depuis le clone ; rien n'est rejoué ni poussé, "
+                "la prochaine exécution repartira de l'état relu."
             )
         if _git(depot, "rebase", "--quiet", "@{upstream}", verifier=False).returncode != 0:
             _git(depot, "rebase", "--abort", verifier=False)
             break
-    raise SystemExit("Push refusé : le passage échoue, le suivant repartira de l'état relu.")
+    raise SystemExit("Push refusé : abandon, la prochaine exécution repartira de l'état relu.")
 
 
 def _pointe_distante(depot: Path) -> str:

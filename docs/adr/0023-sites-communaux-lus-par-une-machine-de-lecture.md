@@ -57,12 +57,15 @@ repli automatique.
 La machine reçoit une copie de `RETRAITS_CLE`. Si cette copie manque ou est fausse, corriger au rang ou laisser passer
 la Séance publierait le nom sans que rien ne le signale : le cron, qui a la bonne clé, ne verrait qu'un retrait encore à
 faire. **Un élément que la machine vient de lire et dont un retrait à empreinte ne s'applique pas met donc l'import de sa
-commune en échec**, et rien de cette commune n'est écrit. C'est aussi le cas quand la source a changé le titre. La
+commune en échec**, et rien de cette commune n'est écrit. C'est aussi le cas quand la source a changé le titre. Seule
+l'empreinte compte : un autre point qui porte déjà le texte corrigé ne prouve rien, le masquage en rend souvent
+d'identiques. Si la source publie elle-même le texte corrigé, l'entrée de `retraits.json` est à revoir. La
 machine n'applique les retraits qu'à ce qu'elle lit ; le cron les repasse sur toute l'archive à chaque import
 d'OpenParlData.
 
 Entre un push refusé et son rebase, la machine et le cron vérifient que l'historique distant prolonge celui de leur
-clone. Un historique réécrit arrête le push : rejoué dessus, un commit commencé avant la purge remettrait le nom.
+clone et que `retraits.json` n'a pas changé. Sinon, le push s'arrête, et l'exécution suivante repart d'un clone frais :
+rejoué, un commit préparé avant la purge ou avant le retrait publierait le nom.
 
 ## Isolation et secrets
 
