@@ -14,7 +14,17 @@ from passage_sites import SOURCES as SOURCES_SITES
 from passage_sites import T0 as T0_SITES
 from passage_sites import _passer as _passer_avec_les_sites
 from passage_sites import _preverenges
-from test_cron import CONSEILS, JOUR, IssuesFactices, _monde_conseils
+from test_cron import (
+    CONSEILS,
+    JOUR,
+    MAINTENANT_POLICE,
+    POLICE,
+    IssuesFactices,
+    _monde_conseils,
+    _sans_attente,
+    _sources,
+)
+from test_incidents import element, flux
 
 import cron
 from cron import committer, main, passage, pousser, publier
@@ -246,3 +256,29 @@ def test_l_import_des_sites_des_communes_est_publie_apres_celui_d_openparldata(d
     ]
     assert git(clone, "status", "--porcelain") == ""
     assert "5643" in json.loads(depot_nu.fichier("conseils/import.json"))["conseils"]
+
+
+def test_les_incidents_sortis_du_flux_survivent_dans_le_clone_neuf_du_passage_suivant(depot_nu):
+    """Chaque passage part d'un clone neuf : ce que le précédent n'a pas committé est perdu (#269)."""
+
+    def passer(nom, heures):
+        clone = depot_nu.cloner(nom)
+        numero, jour = 1000 + heures, f"Tue, 08 Dec 2026 {10 + heures}:00:00 +0100"
+        contenu = flux(element(f"news-{numero}", "Accident à Pully", jour))
+        with httpx.Client(transport=httpx.MockTransport(lambda _: httpx.Response(200, content=contenu))) as client:
+            passage(
+                clone,
+                _sources(POLICE),
+                client,
+                horloge=lambda: MAINTENANT_POLICE + timedelta(hours=heures),
+                issues=IssuesFactices(),
+                attendre=_sans_attente,
+                fin_de_phase=partial(publier, clone),
+            )
+        assert git(clone, "status", "--porcelain") == ""
+
+    passer("premier", 1)
+    passer("second", 2)  # le premier communiqué est sorti du flux, pas de la fenêtre de 90 jours
+
+    publies = json.loads(depot_nu.fichier("incidents.json"))["incidents"]
+    assert [i["id"] for i in publies] == ["news-1002", "news-1001"]

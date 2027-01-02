@@ -18,6 +18,15 @@
 		{"titre": "Garage pour le compte de Rossi Marco, architecte", "attendu": "Garage pour le compte de [particulier], architecte"},
 		{"titre": "Couvert pour le compte de Dupont Jean avec garage", "attendu": "Couvert pour le compte de [particulier] avec garage"},
 		{"titre": "Recours pour le compte des Époux Rochat", "attendu": "Recours pour le compte des [particulier]"},
+		{"titre": "Pour le compte de Mme Alice de la Rivière.", "attendu": "Pour le compte de [particulier]."},
+		{"titre": "Villa de M. Jean de l’Exemple, chemin des Lilas", "attendu": "Villa de [particulier], chemin des Lilas"},
+		{"titre": "Villa pour Mme Anne de Montexemple", "attendu": "Villa pour [particulier]"},
+		{"titre": "Garage de M. de la Rivière, voisin de Mme d’Exemple", "attendu": "Garage de [particulier], voisin de [particulier]"},
+		{"titre": "Garage de Mme et M. Anna et Karl von der Exemple", "attendu": "Garage de [particulier]"},
+		{"titre": "Courrier de M. Paul Exemple de la Commission des finances", "attendu": "Courrier de [particulier] de la Commission des finances"},
+		{"titre": "Réponse aux postulats de M. Jean Dupont et de Mme Anne Exemple", "attendu": "Réponse aux postulats de [particulier] et de [particulier]"},
+		{"titre": "Transformation pour le compte de la Fondation de la Rivière", "attendu": null},
+		{"titre": "Réfection du chemin de la Rivière, à La Tour-de-Peilz", "attendu": null},
 		{"titre": "Simple question Laurence Cretegny et consorts - Galère La Liberté", "attendu": null},
 		{"titre": "Covid 2020 six ans pour revenir en arrière", "attendu": null}
 	]

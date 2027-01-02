@@ -56,6 +56,20 @@ class CommunesInconnues(Exception):
         )
 
 
+# Une préparation qui donne moins de Gares est une lecture ratée de Didok, pas l'état du canton : il en a 258 en
+# décembre 2026, et n'en perd que quelques-unes d'un horaire à l'autre.
+GARES_AU_MOINS = 200
+
+
+class TropPeuDeGares(Exception):
+    """Didok a répondu sans les Gares attendues (réponse vide, tronquée ou d'une autre forme)."""
+
+    def __init__(self, lues: int):
+        super().__init__(
+            f"{lues} Gare(s) lue(s) dans Didok, {GARES_AU_MOINS} au moins attendues : gares.json reste tel quel"
+        )
+
+
 def est_gare(p: dict, jour: date) -> bool:
     """Un point d'arrêt vaudois, en service ce jour-là, desservi par le train ou la crémaillère."""
     moyens = set((p.get("meansoftransport") or "").split("|"))
@@ -119,8 +133,11 @@ def ecrire(liste: list[dict], jour: date, gares_json: Path = GARES, millesimes_j
 
 def preparer(client: httpx.Client, jour: date, communes_json: Path = COMMUNES, gares_json: Path = GARES,
              millesimes_json: Path = MILLESIMES) -> list[dict]:
+    """Lit Didok et écrit les Gares, ou lève `CommunesInconnues` ou `TropPeuDeGares` sans rien écrire."""
     communes = {c["bfs"] for c in json.loads(communes_json.read_text(encoding="utf-8"))}
     liste = gares(lire_didok(client), communes, jour)
+    if len(liste) < GARES_AU_MOINS:
+        raise TropPeuDeGares(len(liste))
     ecrire(liste, jour, gares_json, millesimes_json)
     print(f"{len(liste)} Gares écrites dans {gares_json}", file=sys.stderr)
     return liste
@@ -130,7 +147,7 @@ def main() -> None:
     with httpx.Client(headers={"User-Agent": USER_AGENT}, follow_redirects=True) as client:
         try:
             preparer(client, date.today())
-        except CommunesInconnues as e:
+        except (CommunesInconnues, TropPeuDeGares) as e:
             sys.exit(str(e))
 
 

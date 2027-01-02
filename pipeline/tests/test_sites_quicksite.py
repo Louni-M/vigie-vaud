@@ -16,7 +16,7 @@ import pytest
 
 from faux_openparldata import HorlogeFactice
 from faux_sites import Page, Reseau, echantillon
-from lecture_quicksite import PAGES_MAX
+from lecture_quicksite import PAGES_MAX, _liste_du_module
 from passage_sites import T0, _lire, _opendata, _passer
 from schema import FichierSources
 
@@ -1297,3 +1297,118 @@ def test_le_lien_de_l_ordre_du_jour_mene_au_module_sous_chacune_de_ses_formes(tm
 
     assert SEANCE_VEVEY.format(157) in [r.url for r in reseau.journal]
     assert (tmp_path / "conseils/5890/seances/2026-10-01.json").exists()
+
+
+# --- Une liste n'est vide que si la page le dit --------------------------------------------------------------------
+
+
+def _sans_total(page):
+    """La page de résultats sans sa position dans le total."""
+    corps, n = re.subn(r"\d+ à \d+ sur \d+ éléments trouvés", "", page.corps)
+    assert n == 1
+    return Page(corps, entetes=page.entetes)
+
+
+def test_une_recherche_sans_total_se_lit_jusqu_a_une_page_sans_rien_de_nouveau(tmp_path, horloge):
+    reseau = _reseau(horloge)
+    url = _recherche(reseau, ROPRAZ)
+    preavis = [_document_par_type(n, f"Préavis {n}-2026", "Préavis", "", "4 septembre 2026") for n in (901, 902)]
+    reseau.pages[url] = _sans_total(_resultats(1, 1, 2, preavis[0]))
+    reseau.pages[_page_suivante(url, 2)] = _sans_total(_resultats(2, 2, 2, preavis[1]))
+    reseau.pages[_page_suivante(url, 3)] = _sans_total(_resultats(0, 0, 0))
+
+    _passer(tmp_path, horloge, reseau, _sources(_ropraz()))
+
+    assert sorted(f.stem for f in (tmp_path / "conseils/5798/objets").iterdir()) == ["901-2026", "902-2026"]
+    assert _lire(tmp_path, "conseils/import.json")["conseils"]["5798"] == "2026-10-23T05:17:05Z"
+
+
+@pytest.mark.parametrize(
+    "page",
+    [
+        _sans_total(_resultats(0, 0, 0)),
+        _resultats(0, 0, 12),
+        _resultats(1, 12, 12, '<article class="nouveau-theme"><a href="/n901">Préavis 901-2026</a></article>'),
+    ],
+    ids=["ni total ni document", "total sans position", "documents d'une autre forme"],
+)
+def test_une_recherche_sans_document_qui_ne_dit_pas_zero_met_l_import_en_echec(tmp_path, horloge, capsys, page):
+    reseau = _reseau(horloge)
+    reseau.pages[_recherche(reseau, ROPRAZ)] = page
+
+    _passer(tmp_path, horloge, reseau, _sources(_ropraz()))
+
+    journal = capsys.readouterr().err
+    assert "Import en échec : Conseil général de Ropraz (site de la commune) (ValueError" in journal
+    assert "Traceback" not in journal
+    assert "5798" not in _lire(tmp_path, "conseils/import.json")["conseils"]
+
+
+def test_les_documents_annonces_mais_pas_reconnus_sont_comptes_dans_le_journal(tmp_path, horloge, capsys):
+    reseau = _reseau(horloge)
+    reseau.pages[_recherche(reseau, ROPRAZ)] = _resultats(
+        1, 3, 3, _document_par_type(901, "Préavis 901-2026", "Préavis", "", "4 septembre 2026")
+    )
+
+    _passer(tmp_path, horloge, reseau, _sources(_ropraz()))
+
+    assert "élément sauté, 2 document(s) non reconnu(s) sur les 3 de la page 1–3" in capsys.readouterr().err
+    assert (tmp_path / "conseils/5798/objets/901-2026.json").exists()
+
+
+def test_un_lien_relatif_garde_le_document_du_preavis_et_de_la_seance(tmp_path, horloge):
+    reseau = _reseau(horloge)
+    documents = (
+        _document_par_type(901, "Préavis 901-2026", "Préavis", "", "4 septembre 2026"),
+        _document_par_type(902, "Procès-verbal", "Procès-verbal", "", "4 septembre 2026", "Séance du 18 juin 2026"),
+    )
+    reseau.pages[_recherche(reseau, ROPRAZ)] = _resultats(
+        1, 2, 2, *(d.replace(f'href="{ROPRAZ}/', 'href="/') for d in documents)
+    )
+
+    _passer(tmp_path, horloge, reseau, _sources(_ropraz()))
+
+    objet = _lire(tmp_path, "conseils/5798/objets/901-2026.json")
+    seance = _lire(tmp_path, "conseils/5798/seances/2026-06-18.json")
+    assert [d["lien"] for d in objet["documents"]] == [f"{ROPRAZ}/n901"]
+    assert [d["lien"] for d in seance["documents"]] == [f"{ROPRAZ}/n902"]
+
+
+def _renommer_les_classes(reseau, *classes):
+    url = f"{MONTREUX}/ordredujour/"
+    page = reseau.pages[url]
+    corps = page.corps
+    for classe in classes:
+        assert classe in corps
+        corps = corps.replace(classe, "nouvelle-forme")
+    reseau.pages[url] = Page(corps, entetes=page.entetes)
+
+
+def test_une_seance_du_module_conseil_dans_une_presentation_inconnue_est_notee_dans_le_journal(
+    tmp_path, horloge, capsys
+):
+    reseau = _reseau(horloge)
+    _montreux_complet(reseau)
+    _renommer_les_classes(reseau, "date-nextmeeting")
+
+    _passer(tmp_path, horloge, reseau, _sources(_montreux()))
+
+    assert f"(présentation inconnue : {MONTREUX}/ordredujour/?ID=" in capsys.readouterr().err
+    assert _lire(tmp_path, "conseils/import.json")["conseils"]["5886"] == "2026-10-23T05:17:05Z"
+
+
+def test_un_module_conseil_dont_aucune_seance_ne_se_reconnait_met_l_import_en_echec(tmp_path, horloge, capsys):
+    reseau = _reseau(horloge)
+    _montreux_complet(reseau)
+    _renommer_les_classes(reseau, "date-past", "date-nextmeeting", "date-future", "table-row-body")
+
+    _passer(tmp_path, horloge, reseau, _sources(_montreux()))
+
+    journal = capsys.readouterr().err
+    assert "Import en échec : Conseil communal de Montreux (site de la commune) (ValueError" in journal
+    assert "Traceback" not in journal
+    assert "5886" not in _lire(tmp_path, "conseils/import.json")["conseils"]
+
+
+def test_un_module_conseil_sans_aucun_lien_de_seance_est_une_liste_vide():
+    assert _liste_du_module('<div class="tplCCIBPublicOrdreJour"><h1>Séances 2027</h1></div>', MONTREUX) == []

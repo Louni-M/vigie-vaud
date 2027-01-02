@@ -81,7 +81,7 @@ from conseils import (
 )
 from incidents import ID_SOURCE as ID_INCIDENTS
 from incidents import Bilan as BilanIncidents
-from incidents import importer_les_incidents
+from incidents import FICHIER_INCIDENTS, importer_les_incidents
 from retraits import FICHIER_RETRAITS, ConstatRetraits, cible_affichee, cle_des_retraits, constat_des_retraits
 from robot_communal import Alternance, CrawlDelayTropLong, Robot, alterner, erreur_tls, robot_des_sources
 from schema import (
@@ -627,8 +627,8 @@ def passage(
     Un `rattrapage` relit tout l'historique des conseils d'OpenParlData, à toute heure, sans toucher aux sites des
     communes. Un `rattrapage_cible` (une plateforme ou le n° OFS d'une commune scrapée, lancé à la main) relit tout
     le site des seules communes visées, à toute heure, chacune sondée d'abord comme au passage ordinaire, sans
-    plafond de requêtes mais au même débit, sans toucher à OpenParlData, aux sondes des sources ni aux autres
-    communes ; une cible qui ne désigne aucune commune scrapée lève `ValueError` avant toute écriture.
+    plafond de requêtes mais au même débit, sans toucher à OpenParlData, aux sondes des sources, à l'heure de
+    `etat-sources.json` (`genere`, celle du dernier tour des sondes) ni aux autres communes ; une cible qui ne désigne aucune commune scrapée lève `ValueError` avant toute écriture.
 
     Dès que `etat-sites.json` existe, la machine de lecture lit les sites (ADR 0023) et le passage ne leur envoie plus
     aucune requête, même si ce fichier est illisible. Il en copie les états et les réseaux bloqués dans
@@ -681,7 +681,10 @@ def passage(
     if incidents is not None and incidents.id in precedent:
         # L'état des Incidents est celui de leur propre phase, qui suit : celui du passage précédent jusque-là.
         etats[incidents.id] = precedent[incidents.id]
-    etat = EtatSources(version=1, genere=genere, sources=etats, reseaux=bloques)
+    # Le site tient la surveillance pour interrompue d'après l'heure de cet état : un rattrapage ciblé, qui ne sonde que
+    # les sites visés, garde donc celle du dernier tour des sondes.
+    heure_de_l_etat = lu.genere if rattrapage_cible is not None and lu else genere
+    etat = EtatSources(version=1, genere=heure_de_l_etat, sources=etats, reseaux=bloques)
     ecrire_etat(depot / FICHIER_ETAT, etat)
     shutil.rmtree(depot / "schema", ignore_errors=True)
     shutil.copytree(DOSSIER_SCHEMA, depot / "schema")
@@ -1324,11 +1327,13 @@ def _git(depot: Path, *args: str, verifier: bool = True, capturer: bool = False)
         ) from None
 
 
-CHEMINS_DU_PASSAGE = (FICHIER_ETAT, "schema", "conseils")
+# Chaque fichier que le passage écrit, à la racine du dépôt de données : un fichier oublié ici ne serait jamais committé,
+# et le clone neuf du passage suivant ne l'aurait pas.
+CHEMINS_DU_PASSAGE = (FICHIER_ETAT, FICHIER_INCIDENTS, "schema", "conseils")
 
 
 def committer(depot: Path, message: str, chemins: Collection[str] = CHEMINS_DU_PASSAGE) -> bool:
-    """Committe `chemins` (par défaut, l'état, le schéma et les conseils) sous `message`, sauf ceux qui n'existent
+    """Committe `chemins` (par défaut, l'état, les Incidents, le schéma et les conseils) sous `message`, sauf ceux qui n'existent
     pas ; rien, et rend `False`, si rien n'a changé."""
     presents = [c for c in chemins if (depot / c).exists()]
     if not presents:

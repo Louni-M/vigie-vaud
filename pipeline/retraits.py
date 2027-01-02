@@ -79,23 +79,47 @@ def _a_l_empreinte(seance: Seance, attendue: str, cle: bytes) -> list[int]:
     return [i for i, p in points if hmac.compare_digest(empreinte(p.titre, cle), attendue)]
 
 
-def _rangs(seance: Seance, retrait: Retrait, cle: bytes | None) -> list[int] | None:
+def _en_attente(seance: Seance, retraits: list[Retrait], texte: str, cle: bytes | None) -> int:
+    """Combien de retraits de points, au texte corrigé `texte`, ne trouvent pas leur point dans `seance` : ils l'ont
+    déjà corrigé, ou la source a changé son titre. Un retrait écrit deux fois (même empreinte, ou même rang) ne compte
+    qu'une fois."""
+    points = seance.ordre_du_jour
+    freres = [r for r in retraits if r.cible.startswith("point:") and r.texte == texte]
+    a_empreinte = {r.empreinte: r.cible for r in freres if r.empreinte is not None}
+    attente = sum(1 for e in a_empreinte if cle is None or not _a_l_empreinte(seance, e, cle))
+    au_rang = {r.cible for r in freres if r.empreinte is None} - set(a_empreinte.values())
+    rangs = [int(cible.removeprefix("point:")) - 1 for cible in au_rang]
+    return attente + sum(1 for rang in rangs if rang < len(points) and points[rang].titre == texte)
+
+
+def _deja_corriges(seance: Seance, retraits: list[Retrait], texte: str, cle: bytes | None) -> bool:
+    """Chaque retrait de `retraits` au texte corrigé `texte` a-t-il déjà son point corrigé dans `seance` ? Il en faut
+    autant que de retraits en attente : deux retraits remplacent souvent deux titres par le même texte (« Demande
+    concernant [particulier] »), et le point corrigé de l'un ne dit rien de l'autre. S'il en manque un, rien ne dit
+    lequel : aucun n'est tenu pour corrigé."""
+    corriges = sum(1 for p in seance.ordre_du_jour if p.titre == texte)
+    return 0 < corriges >= _en_attente(seance, retraits, texte, cle)
+
+
+def _rangs(
+    seance: Seance, retrait: Retrait, cle: bytes | None, origine: Seance, retraits: list[Retrait]
+) -> list[int] | None:
     """Les rangs (à partir de 0) des points que `retrait` corrige, `[]` s'il a déjà corrigé le sien, `None` s'il est
     sans effet. Avec une empreinte et la clé, chaque point qui a cette empreinte, quel que soit son rang : le même
     titre deux fois porte deux fois le nom. Sans empreinte, ou sans la clé pour la vérifier, le point du rang ; mais
-    un retrait à empreinte dont un point porte déjà le texte corrigé ne touche à rien, même sans la clé."""
+    un retrait à empreinte dont le point porte déjà le texte corrigé ne touche à rien, même sans la clé. Ce « déjà
+    corrigé » se juge sur `origine`, la Séance avant tout retrait de ce passage, et avec tous les `retraits` de
+    l'élément (`_deja_corriges`) : un point qu'un autre retrait vient de corriger n'est pas le sien."""
     points = seance.ordre_du_jour
-    # Un point qui porte déjà le texte corrigé : un passage précédent l'a corrigé, la Séance n'a pas été relue.
-    deja_corrige = any(p.titre == retrait.texte for p in points)
     if retrait.empreinte is not None:
-        if cle is not None:
-            vises = _a_l_empreinte(seance, retrait.empreinte, cle)
-            if vises:
-                return vises
-            return [] if deja_corrige else None
-        if deja_corrige:
+        vises = _a_l_empreinte(seance, retrait.empreinte, cle) if cle is not None else []
+        if vises:
+            return vises
+        if _deja_corriges(origine, retraits, retrait.texte, cle):
             # Sans la clé, le point corrigé, peut-être déplacé, reste où il est : le rang écraserait un autre point.
             return []
+        if cle is not None:
+            return None
     rang = int(retrait.cible.removeprefix("point:")) - 1
     return [rang] if rang < len(points) else None
 
@@ -105,15 +129,18 @@ def _non_verifie(retrait: Retrait, cle: bytes | None) -> bool:
     return retrait.empreinte is not None and cle is None
 
 
-def _corriger(element: Objet | Seance, retrait: Retrait, cle: bytes | None) -> Objet | Seance | None:
-    """`element` avec le champ que vise `retrait` remplacé, ou `None` si la cible n'existe pas dans cet élément."""
+def _corriger(
+    element: Objet | Seance, retrait: Retrait, cle: bytes | None, origine: Objet | Seance, retraits: list[Retrait]
+) -> Objet | Seance | None:
+    """`element` avec le champ que vise `retrait` remplacé, ou `None` si la cible n'existe pas dans cet élément.
+    `origine` : l'élément avant tout retrait de ce passage ; `retraits` : tous ceux de l'élément (`_rangs`)."""
     cible = retrait.cible
     if cible == "titre" and isinstance(element, Objet):
         return element.model_copy(update={"titre": retrait.texte})
     if cible == "nom" and isinstance(element, Seance):
         return element.model_copy(update={"nom": retrait.texte})
-    if cible.startswith("point:") and isinstance(element, Seance):
-        rangs = _rangs(element, retrait, cle)
+    if cible.startswith("point:") and isinstance(element, Seance) and isinstance(origine, Seance):
+        rangs = _rangs(element, retrait, cle, origine, retraits)
         if rangs is None:
             return None
         points = [
@@ -157,7 +184,7 @@ def appliquer_retraits(
                     f"Retrait non vérifié : {cle_element}, « {cible} » corrigé au rang, {VARIABLE_CLE} absente",
                     file=sys.stderr,
                 )
-            corrige = _corriger(nouveau, retrait, cle)
+            corrige = _corriger(nouveau, retrait, cle, element, liste)
             if corrige is None:
                 print(f"Retrait sans effet : {cle_element}, cible « {cible} » introuvable", file=sys.stderr)
                 continue
@@ -226,7 +253,7 @@ def constat_des_retraits(depot: Path, cle: bytes | None) -> ConstatRetraits:
         for retrait in liste:
             if _non_verifie(retrait, cle):
                 non_verifies.append(retrait)
-            if element is not None and _corriger(element, retrait, cle) is None:
+            if element is not None and _corriger(element, retrait, cle, element, liste) is None:
                 sans_effet.append(retrait)
     return ConstatRetraits(sans_effet=sans_effet, non_verifies=non_verifies)
 

@@ -98,6 +98,18 @@ def test_le_rattrapage_d_une_commune_rouvre_tout_son_site_et_ne_touche_ni_openpa
     assert apres["conseils"] == avant["conseils"] | {"5643": "2026-10-23T08:17:00Z"}
 
 
+def test_un_rattrapage_cible_ne_rajeunit_pas_l_etat_des_sources_qu_il_ne_sonde_pas(tmp_path, horloge):
+    """Le site dit la surveillance interrompue d'après l'heure de l'état : celle du dernier tour des sondes."""
+    reseau = _reseau(horloge)
+    _rattraper(tmp_path, horloge, reseau, T0)
+    avant = _lire(tmp_path, "etat-sources.json")
+
+    _rattraper(tmp_path, horloge, reseau, T0 + timedelta(hours=9), rattrapage_cible="5643")
+
+    apres = _lire(tmp_path, "etat-sources.json")
+    assert apres["genere"] == avant["genere"]
+
+
 def test_le_rattrapage_d_une_plateforme_lit_toutes_ses_communes_et_seulement_elles(tmp_path, horloge):
     reseau = _reseau(horloge)
 

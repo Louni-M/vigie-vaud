@@ -93,3 +93,12 @@ def test_aucun_workflow_ne_tourne_sur_une_machine_du_projet():
     }
     assert machines
     assert [m for m in machines if not m.startswith("ubuntu-")] == []
+
+
+def test_un_passage_mis_en_file_clone_la_tete_du_depot_de_donnees():
+    """Sans `ref`, `actions/checkout` prend le commit de l'événement : un passage qui a attendu la fin d'un autre
+    partirait d'avant lui, et son push finirait en conflit."""
+    texte = (RACINE / ".github/workflows/cron.yml").read_text(encoding="utf-8")
+    etape = re.search(r"- name: Cloner le dépôt de données\n(.*?)\n\n", texte, re.DOTALL)
+    assert etape is not None
+    assert "ref: ${{ github.ref }}" in etape[1]

@@ -276,3 +276,19 @@ def test_un_nom_partiel_ne_reste_qu_avec_un_contexte_d_elu_et_un_homonyme_connu(
 )
 def test_un_nom_sans_civilite_est_masque_apres_un_declencheur(titre, attendu):
     assert masquer(titre, ELUS) == (titre if attendu is None else attendu)
+
+
+@pytest.mark.parametrize(
+    ("titre", "attendu"),
+    [
+        # Une particule de deux mots, sans civilité : la fin du nom ne reste pas lisible.
+        ("Succession de Alice de la Rivière", "Succession de [particulier]"),
+        ("Pétition de Alice de la Rivière et crts : « Un banc »", "Pétition de [particulier] et crts : « Un banc »"),
+        # Un·e élu·e connu·e reste, son nom composé comme sa commune ou son groupe.
+        ("Postulat de Mme Anne de la Colline : « Des bancs »", None),
+        ("Postulat de M. Paul Modèle de la Tour-de-Peilz", None),
+        ("Interpellation de M. Paul Modèle de l’Entente communale", None),
+    ],
+)
+def test_une_particule_composee_fait_partie_du_nom(titre, attendu):
+    assert masquer(titre, {"Anne de la Colline", "Paul Modèle"}) == (titre if attendu is None else attendu)

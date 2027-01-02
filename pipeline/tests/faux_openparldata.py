@@ -187,8 +187,11 @@ def _doc(d: Document) -> dict:
     }
 
 
-def _relation(elements) -> dict:
+def _relation(elements) -> dict | None:
+    """Une relation développée ; vide, elle est `null`, comme chez OpenParlData."""
     data = list(elements)
+    if not data:
+        return None
     return {"data": data, "meta": {"total_records": len(data), "has_more": False}}
 
 
