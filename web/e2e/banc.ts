@@ -90,10 +90,9 @@ async function servir(route: Route, faux: typeof fetch, adresse = route.request(
 	});
 }
 
-async function installerServices(
-	context: BrowserContext
-): Promise<{ departs: ReturnType<typeof fauxDeparts>; meteo: ReturnType<typeof fauxMeteo>; depot: FauxDepotConseils }> {
-	const canton = fauxCanton(DOSSIERS);
+async function installerServices(context: BrowserContext): Promise<Omit<Reseau, 'inattendues'>> {
+	const dossiers = [...DOSSIERS];
+	const canton = fauxCanton(dossiers);
 	const dgmr = fauxDgmr({});
 	const depot = fauxDepotConseils({
 		'conseils/index.json': indexConseils(),
@@ -129,7 +128,7 @@ async function installerServices(
 	// Prévision de l'onglet Météo et heure du calcul du modèle (Open-Meteo) ; toute autre adresse y répond 404.
 	const meteo = fauxMeteo();
 	await context.route('https://api.open-meteo.com/**', (r) => servir(r, meteo.fetch));
-	return { departs, meteo, depot };
+	return { departs, meteo, depot, dossiers };
 }
 
 /**
@@ -162,6 +161,8 @@ export async function centreDeLaCarte(page: Page): Promise<[number, number]> {
 }
 
 export interface Reseau {
+	/** Dossiers du faux canton, propres à ce scénario. */
+	dossiers: typeof DOSSIERS;
 	/** Requêtes vers une autre machine qu'aucun service factice n'a prises : refusées, elles font échouer le scénario. */
 	inattendues: string[];
 	/** Le faux tableau des départs : ses requêtes, et sa panne. */

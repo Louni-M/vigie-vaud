@@ -28,4 +28,5 @@ Mont), qu'aucune règle ne peut départager.
 - Un fichier de corrections du dépôt de données retire ou ajoute une commune à un élément ; le cron l'applique à
   chaque import. Une correction récurrente devient un contexte exclu.
 - Le dépôt garde la commune actuelle. Une fusion, comme un changement de règle, se recalcule en relançant le
-  rattrapage.
+  rattrapage. Avant de remplacer `communes.json`, la préparation vérifie que chaque nom de l'index précédent,
+  actuel ou ancien, mène encore à une commune. Une perte demande une confirmation explicite (`--accepter-pertes`).

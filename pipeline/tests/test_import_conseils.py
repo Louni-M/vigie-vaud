@@ -494,10 +494,11 @@ def test_une_reponse_incomplete_met_le_conseil_en_echec_sans_rien_retirer_de_l_a
 
 
 @pytest.mark.parametrize("derniere", [[], [{"id": 2}]], ids=["vide", "qui répète un enregistrement"])
-def test_une_derniere_page_ne_finit_pas_une_liste_dont_le_total_n_est_pas_atteint(derniere):
+@pytest.mark.parametrize("meta", [{}, {"total_records": 0}], ids=["sans total", "total revu à la baisse"])
+def test_une_derniere_page_ne_finit_pas_une_liste_dont_le_total_n_est_pas_atteint(derniere, meta):
     pages = [
         {"data": [{"id": 1}, {"id": 2}], "meta": {"total_records": 3, "has_more": True}},
-        {"data": derniere, "meta": {"has_more": False}},  # le total de la première page vaut encore
+        {"data": derniere, "meta": {"has_more": False, **meta}},  # le total de la première page vaut encore
     ]
     horloge = HorlogeFactice(T0)
     http = httpx.Client(transport=httpx.MockTransport(lambda _: httpx.Response(200, json=pages.pop(0))))

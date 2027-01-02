@@ -96,7 +96,8 @@ gardent leur numéro. Ne pas modifier `ANNEE` ni publier les fichiers d'aperçu 
 ```
 
 La préparation s'arrête sans rien écrire si la réponse de l'OFS, vide ou partielle, ne donne aucun ancien nom vaudois, ou
-si une ancienne commune ou un ancien nom du `communes.json` en place y manque : elle les nomme. Un historique ne fait que
+si un nom du `communes.json` en place disparaît du nouvel index. Le contrôle inclut les communes qui viennent de
+fusionner, dont le nom doit désormais figurer parmi les anciennes communes si aucune ne le garde. Un historique ne fait que
 s'allonger, et une fusion déplace les anciens noms sans les perdre : relancer plus tard. Si l'OFS a vraiment corrigé son
 répertoire, vérifier chaque nom cité, puis relancer avec `--accepter-pertes`.
 

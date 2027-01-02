@@ -159,7 +159,7 @@ class OpenParlData:
                 raise ValueError(f"{entite} : réponse sans `data`")
             enregistrements.extend(donnees)
             suite = _a_une_suite(page, entite)
-            total = _total_annonce(page, total)
+            total = max(total, _total_annonce(page))
             if not suite:
                 if (distincts := _distincts(enregistrements)) < total:
                     raise ValueError(f"{entite} : {distincts} enregistrement(s) distinct(s) sur {total} annoncés")
@@ -194,13 +194,13 @@ def _distincts(enregistrements: list[dict]) -> int:
     return len({i for i in ids if i is not None}) + ids.count(None)
 
 
-def _total_annonce(page: Mapping[str, object], defaut: int = 0) -> int:
-    """Le `meta.total_records` d'une page ou d'une relation développée, `defaut` s'il n'est pas donné. Il compte tous
+def _total_annonce(page: Mapping[str, object]) -> int:
+    """Le `meta.total_records` d'une page ou d'une relation développée, 0 s'il n'est pas donné. Il compte tous
     les éléments de la requête ou de la relation, au-delà de la limite demandée (mesuré le 2 janvier 2027 : 135 points
     annoncés pour 100 rendus)."""
     meta = page.get("meta")
     total = meta.get("total_records") if isinstance(meta, dict) else None
-    return total if isinstance(total, int) else defaut
+    return total if isinstance(total, int) else 0
 
 
 def parametres_objets(conseil: Conseil, depuis: date | None) -> dict[str, str]:

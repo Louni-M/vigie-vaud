@@ -94,6 +94,10 @@ const majuscule = (c: string) => c !== c.toLowerCase() && c === c.toUpperCase();
 function ressembleAUnNom(segment: string): boolean {
 	const mots = (ACTIVITE_RE.test(segment) ? segment : segment.replace(DE_L_RE, '$1')).split(/\s+/u).filter(Boolean);
 	const noms = mots.filter((m) => !LIAISONS.has(m.toLowerCase()));
+	// Une particule à majuscule compte pour atteindre les deux mots (« Di Stefano », « Van den Berg »).
+	if (noms.length < 2) {
+		for (const m of mots) if (majuscule(m[0]) && PARTICULES.includes(m.toLowerCase())) noms.push(m);
+	}
 	return noms.length >= 2 && noms.length <= 8 && !/\p{Nd}/u.test(segment) && noms.every((m) => majuscule(m[0]));
 }
 

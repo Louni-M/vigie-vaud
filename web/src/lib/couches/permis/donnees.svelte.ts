@@ -494,3 +494,20 @@ const annee = (d: PointHisto) => Number(d.debut?.slice(0, 4) ?? 0);
 /** Le module de données de la couche Permis, créé une seule fois et partagé par la carte et les pages. */
 export const permis = creerDonneesPermis({ fetch: (entree, init) => fetch(entree, init) });
 inscrireEtat('camac-permis', permis.source);
+
+/**
+ * La carte et le volet ont chacun besoin de l'historique, même quand l'autre n'est pas monté.
+ * On attend que le curseur s'arrête. Les années déjà demandées sont partagées par `chargerHisto`.
+ */
+export function suivreHistorique(depuis: () => number | null) {
+	const premiere = $derived(depuis());
+	const courante = $derived(anneeDe(heureActuelle()));
+	$effect(() => {
+		const annee = premiere;
+		if (annee === null) return;
+		// Le 1er janvier, la nouvelle année manque à l'historique déjà chargé.
+		void courante;
+		const t = setTimeout(() => permis.chargerHisto(annee), 250);
+		return () => clearTimeout(t);
+	});
+}

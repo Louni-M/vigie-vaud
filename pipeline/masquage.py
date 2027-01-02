@@ -338,6 +338,9 @@ def _ressemble_a_un_nom(segment: str) -> bool:
     sans_article = segment if ACTIVITE_RE.search(segment) else DE_L_RE.sub(r"\1", segment)
     mots = sans_article.split()
     noms = [m for m in mots if m.lower() not in LIAISONS]
+    # Une particule à majuscule compte pour atteindre les deux mots (« Di Stefano », « Van den Berg »).
+    if len(noms) < 2:
+        noms.extend(m for m in mots if m[0].isupper() and m.lower() in PARTICULES)
     return 2 <= len(noms) <= 8 and not any(c.isdigit() for c in segment) and all(m[0].isupper() for m in noms)
 
 

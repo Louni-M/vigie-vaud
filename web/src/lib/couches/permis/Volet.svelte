@@ -13,7 +13,7 @@
 	import type { Contexte } from '#lib/registre/types.js';
 	import type { Dossier, Statut } from '#lib/types.js';
 	import { creerFichesListees } from './fiches-listees.svelte.js';
-	import { permis, visibles as dossiersVisibles, type Parametres } from './donnees.svelte.js';
+	import { permis, suivreHistorique, visibles as dossiersVisibles, type Parametres } from './donnees.svelte.js';
 	import { phraseCompte } from '#lib/registre/rubriques.js';
 	import { ANNEE_MIN, couchePermis, dossierOuvert, ouvrirDossier, statutsProposes } from './index.js';
 
@@ -35,6 +35,7 @@
 	$effect(() => {
 		if (ctx.listee) permis.chargerActifs().catch(() => {});
 	});
+	suivreHistorique(() => (ctx.listee && p.historique ? p.depuis : null));
 
 	/* ---- Fiches complètes des dossiers d'historique en tête de liste, chargées quand la carte s'arrête ---- */
 

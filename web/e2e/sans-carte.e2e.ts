@@ -1,3 +1,5 @@
+import { anneeDe } from '../src/lib/dates.js';
+import { entite } from '../tests/faux-canton.js';
 import { arriver, expect, test } from './banc.js';
 
 /*
@@ -29,6 +31,18 @@ test.describe('sur bureau', { tag: '@bureau' }, () => {
 		await expect(page.locator('#carte .maplibregl-ctrl-attrib')).toBeAttached();
 		await expect(page.getByText(ECHEC)).toHaveCount(0);
 		await expect(page).toHaveURL('/?vue=46.50800,6.65800,15.00');
+	});
+
+	test('sans fond de carte, le volet Permis charge aussi les dossiers de l’historique', async ({ page, reseau }) => {
+		const annee = anneeDe(new Date()) - 1;
+		const periode = `Du 01.02.${annee} au 03.03.${annee}`;
+		reseau.dossiers.push(entite(250004, { ETAT: 'Permis délivré', DATE_ENQUETE: periode, DESCRIPTION: 'Villa témoin' }, [6.658, 46.508]));
+		await page.route('https://vectortiles.geo.admin.ch/**', (r) => r.abort());
+		await arriver(page, `/?volet=permis&historique=1&depuis=${annee}`);
+		await expect(page.getByText(ECHEC)).toBeVisible();
+		const volet = page.locator('#volet-permis');
+		await expect(volet.locator('li[data-id="250004"]')).toContainText('Villa témoin');
+		await expect(volet).toContainText(/4\s*dossiers dans la zone/);
 	});
 
 	test('sans WebGL : la page le dit, et les rubriques comptent et s’ouvrent', async ({ page }) => {

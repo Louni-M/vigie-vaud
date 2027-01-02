@@ -23,7 +23,8 @@ Les élu·e·s sont nommé·e·s, puisqu'ils exercent un mandat public. Les noms
   Une particule fait partie du nom, au début comme au milieu, d'un mot ou de deux, à majuscule ou non (« M. de
   Montexemple », « Mme Alice De la Rivière », « Jean van den Exemple », « Alice de l'Exemple ») : au cron comme sur le
   site, le masque va jusqu'au bout du nom. Une seule liste de particules vaut après une civilité, après un déclencheur
-  et après « pour le compte de » ; là, sans civilité, « d' » n'en est pas une (« Atelier d'Architecture »), sauf
+  et après « pour le compte de ». Dans ce dernier cas, deux mots à majuscule suffisent même si l'un est une
+  particule (« Di Stefano », « Van den Berg »). Sans civilité, « d' » n'en est pas une (« Atelier d'Architecture »), sauf
   pour une personne nommée avec une autre (« Jean d'Exemple et Marie Modèle »), que le masquage juge une à une. Une
   particule n'emporte ni l'entité ni l'organe qui suit (« [particulier] de la Banque Cantonale », « de la Commission
   des finances »), sauf après « du » et « des », où le masque emporte aussi la suite ; sans article, ou avec un article à majuscule,

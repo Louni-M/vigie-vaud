@@ -100,6 +100,7 @@ ELUS = frozenset({"Loris Socchi", "Jean Dupont", "Anne-Laure Métraux"})
         ("Pétition de Témoin Luc, av. de la Gare 4b, 1003 Lausanne", "Pétition de [particulier], [coordonnées]"),
         ("Pétition de Témoin Luc - 1004 Lausanne : « Un banc »", "Pétition de [particulier] - [coordonnées] : « Un banc »"),
         ("Recours pour le compte de Dupuis Marie, rue du Port 3", "Recours pour le compte de [particulier], [coordonnées]"),
+        ("Villa pour le compte de Di Stefano, Rue du Lac 7", "Villa pour le compte de [particulier], [coordonnées]"),
         # Un téléphone ou un courriel est masqué partout, quelle qu'en soit la forme.
         ("Renseignements au 021 000 00 00", "Renseignements au [coordonnées]"),
         ("Pétition de M. Exemple (+41 79 000 00 00)", "Pétition de [particulier] ([coordonnées])"),

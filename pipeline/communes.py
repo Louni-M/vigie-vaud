@@ -132,11 +132,12 @@ class AnciensPerdus(Exception):
 
 
 def anciens_perdus(chemin: Path, actuelles: dict[int, str], anciens: dict[int, list[dict]]) -> list[str]:
-    """Les anciens noms de l'index écrit à `chemin` que ni `anciens` ni le nom d'une commune actuelle ne donnent plus,
-    quelle que soit leur commune (une fusion les déplace)."""
+    """Les noms perdus depuis l'index écrit à `chemin`. Une commune qui vient de fusionner doit désormais
+    figurer parmi les anciennes communes si son nom n'est plus celui d'une commune actuelle."""
     if not chemin.exists():
         return []
-    avant = {a["nom"] for c in json.loads(chemin.read_text(encoding="utf-8")) for a in c["anciens"]}
+    index = json.loads(chemin.read_text(encoding="utf-8"))
+    avant = {c["nom"] for c in index} | {a["nom"] for c in index for a in c["anciens"]}
     apres = {a["nom"] for liste in anciens.values() for a in liste} | set(actuelles.values())
     return sorted(avant - apres)
 

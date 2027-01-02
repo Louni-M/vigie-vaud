@@ -103,7 +103,8 @@ seulement signaler le conflit (le défaut resterait).
 - Sur tablette, une fiche ouverte ne laisse qu'une bande de carte à côté du panneau : la carte y centre ce qu'elle
   montre, et une commune y garde le zoom qu'elle aurait sur toute la carte (janvier 2027).
 - Quand la carte ne peut pas s'afficher (fond injoignable, navigateur sans WebGL), la page le dit, et les rubriques
-  comptent et listent tout le canton (janvier 2027).
+  comptent et listent tout le canton. Le volet Permis charge aussi les années d'historique demandées, même sans
+  carte (janvier 2027).
 - Une couche nouvelle (trains, presse, incidents) s'ajoute comme une ligne du sommaire en déclarant sa rubrique, sans
   changer le reste de l'entrée.
 - Le cron n'écrit plus `conseils/fil.json`. Son motif reste dans `MOTIFS_LECTURE` pour que le prochain import des

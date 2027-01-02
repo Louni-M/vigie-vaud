@@ -231,6 +231,20 @@ def test_un_repertoire_historise_partiel_ne_retire_pas_d_ancien_nom_sans_accord(
     assert anciens == ["Gressy", "Yverdon"]
 
 
+def test_une_fusion_absente_de_l_historique_ne_fait_pas_disparaitre_une_commune(tmp_path):
+    monde = _historique_vaudois()
+    preparer(monde, tmp_path, [])
+    index = tmp_path / "static" / "communes.json"
+    avant = index.read_bytes()
+    # Les nouvelles limites ne donnent plus Assens. L'OFS donne encore toutes les anciennes mutations, sauf la dernière.
+    monde.communes.remove(ASSENS)
+    (tmp_path / "cache").rename(tmp_path / "ancien-cache")
+
+    with pytest.raises(AnciensPerdus, match="Assens"):
+        _lancer(monde, tmp_path)
+    assert index.read_bytes() == avant
+
+
 def test_une_fusion_qui_deplace_les_anciens_noms_ne_les_perd_pas(tmp_path):
     monde = _historique_vaudois()
     preparer(monde, tmp_path, [hotel(5613, "Bourg-en-Lavaux", 2547000, 1149000)])
