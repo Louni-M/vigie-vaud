@@ -328,3 +328,31 @@ def test_les_memes_particules_valent_apres_un_declencheur_et_une_petition(titre,
 )
 def test_un_nom_d_elu_suivi_d_une_particule_ne_reste_que_dans_un_contexte_d_elu(titre, attendu):
     assert masquer(titre, {"Alice Martin", "Paul Modèle"}) == (titre if attendu is None else attendu)
+
+
+@pytest.mark.parametrize(
+    ("titre", "attendu"),
+    [
+        ("Opposition de M. de SA, Rue du Lac 7, 1009 Pully", "Opposition de [particulier], [coordonnées]"),
+        ("Opposition de Maria de SA, Rue du Lac 7", "Opposition de [particulier], [coordonnées]"),
+        ("Opposition de Garage Exemple SA, Rue du Lac 7", None),
+        ("Acquéreur : de la Rive Jean, Chemin du Lac 17, 1009 Pully", "Acquéreur : [particulier], [coordonnées]"),
+        ("Opposition de la Rivière, Rue du Lac 7", "Opposition de [particulier], [coordonnées]"),
+        ("Succession de l’Exemple Jean", "Succession de [particulier]"),
+        ("Hoirie de la Rivière, Rue du Lac 7, 1009 Pully", "Hoirie de [particulier], [coordonnées]"),
+        ("Hoirie de l’Exemple", "Hoirie de [particulier]"),
+        ("Pétition de d’Orelli Jean : un banc", "Pétition de [particulier] : un banc"),
+        ("Acquéreur du Château de Vufflens", None),
+        ("Opposition de la Société Exemple Jean, Rue du Lac 7", None),
+        ("Hoirie de la Commune de Pully", None),
+        ("Feu d’Artifice du 1er août", None),
+        ("Pétition de la Jeunesse Lausannoise : un local", None),
+    ],
+)
+def test_une_particule_francaise_ou_une_forme_courte_apres_un_declencheur(titre, attendu):
+    assert masquer(titre) == (titre if attendu is None else attendu)
+
+
+def test_deux_personnes_coordonnees_apres_pour_le_compte_de_se_jugent_une_a_une():
+    titre = "Villa pour le compte de Jean d’Exemple et Marie Modèle"
+    assert masquer(titre, {"Marie Modèle"}) == "Villa pour le compte de [particulier] et Marie Modèle"
