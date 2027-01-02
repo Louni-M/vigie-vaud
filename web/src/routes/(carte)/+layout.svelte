@@ -472,12 +472,7 @@
 					onannuler={() => quitterRecherche({ fin: 'annuler' })}
 				/>
 				<!-- Élément introuvable (« Aucun dossier n° … »), près de la recherche qui permet d'en chercher un autre. -->
-				<p class="avis" role="status">
-					{#if registre.avis}
-						{registre.avis}
-						<button type="button" aria-label="Masquer ce message" onclick={registre.oublierAvis}>×</button>
-					{/if}
-				</p>
+				{@render avis()}
 				<!-- Téléphone, vue Carte seulement : la carte nomme la rubrique ouverte, qui déclare la clé de ses teintes,
 					quand rien n'est ouvert. Dans la vue Sujets, la recherche reste au-dessus du volet : le bandeau en
 					couvrirait la tête. -->
@@ -530,6 +525,8 @@
 			{@const fiche = registre.commune ?? registre.propre!}
 			<!-- Une seule colonne, pour une commune ou une fiche propre : changer de fiche remplace son contenu sans la refermer. -->
 			<div class="colonne" bind:this={colonne} in:entree={{ x: 40 }}>
+				<!-- Téléphone : la vue Fiche cache la recherche, et l'avis avec elle ; il est donc aussi en tête de la fiche. -->
+				{#if telephone.current}{@render avis()}{/if}
 				<FicheOuverte {registre} ouverte={fiche} />
 			</div>
 		{/if}
@@ -551,6 +548,15 @@
 		{/if}
 	</nav>
 </div>
+
+{#snippet avis()}
+	<p class="avis" role="status">
+		{#if registre.avis}
+			{registre.avis}
+			<button type="button" aria-label="Masquer ce message" onclick={registre.oublierAvis}>×</button>
+		{/if}
+	</p>
+{/snippet}
 
 {#snippet panneau()}
 	{#if ouverte}
@@ -598,8 +604,18 @@
 		overflow: hidden;
 	}
 	.colonne {
+		display: flex;
+		flex-direction: column;
 		min-width: 0;
+		min-height: 0;
 		overflow: hidden;
+	}
+	.colonne > :global(.fiche) {
+		flex: 1;
+		min-height: 0;
+	}
+	.colonne > .avis {
+		margin: 0;
 	}
 	.recherche {
 		position: absolute;

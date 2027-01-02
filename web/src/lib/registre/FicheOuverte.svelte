@@ -63,32 +63,47 @@
 		if (avecFiche) registre.onglet = avecFiche.id;
 	});
 
-	// La barre défile de côté quand les noms n'y tiennent pas (un petit téléphone) : l'onglet choisi y reste en vue.
+	// La barre défile de côté quand les noms n'y tiennent pas (un petit téléphone) : l'onglet choisi y reste en vue, quand
+	// il change comme quand la barre change de largeur (téléphone tourné, fenêtre redimensionnée).
 	// La barre est positionnée : `offsetLeft` d'un onglet s'y compte déjà depuis son bord.
 	$effect(() => {
 		if (!courant) return;
 		const b = document.getElementById(`onglet-${courant.id}`);
 		const barre = b?.parentElement;
-		if (!b || !barre || barre.scrollWidth <= barre.clientWidth) return;
-		const gauche = b.offsetLeft;
-		if (gauche < barre.scrollLeft || gauche + b.offsetWidth > barre.scrollLeft + barre.clientWidth)
-			barre.scrollLeft = Math.max(0, gauche - (barre.clientWidth - b.offsetWidth) / 2);
+		if (!b || !barre) return;
+		const montrer = () => {
+			if (barre.scrollWidth <= barre.clientWidth) return;
+			const gauche = b.offsetLeft;
+			if (gauche < barre.scrollLeft || gauche + b.offsetWidth > barre.scrollLeft + barre.clientWidth)
+				barre.scrollLeft = Math.max(0, gauche - (barre.clientWidth - b.offsetWidth) / 2);
+		};
+		montrer();
+		const observateur = new ResizeObserver(montrer);
+		observateur.observe(barre);
+		return () => observateur.disconnect();
 	});
 
-	/** Défilement de l'onglet quand l'élément s'ouvre, rétabli quand il se ferme. */
+	/**
+	 * Ce qui défile : le contenu de l'onglet, sous l'en-tête et la barre, ou la fiche entière sur un écran bas (un
+	 * téléphone couché), où l'en-tête prendrait toute la place. La feuille de style en décide.
+	 */
 	let corps: HTMLElement | undefined = $state();
+	let section: HTMLElement | undefined = $state();
+	const defileur = () => (corps && getComputedStyle(corps).overflowY === 'visible' ? section : corps);
+	/** Défilement quand l'élément s'ouvre, rétabli quand il se ferme. */
 	let defilement = 0;
 	let precedent: string | null = null;
 	$effect.pre(() => {
 		const cle = element ? `${element.couche}:${element.element}` : null;
-		if (cle && !precedent && corps) defilement = corps.scrollTop;
+		if (cle && !precedent) defilement = defileur()?.scrollTop ?? 0;
 		const ferme = precedent !== null && cle === null;
 		precedent = cle;
 		if (!ferme || !courant) return;
 		const id = courant.id;
 		// Fermer l'élément : retour à sa place dans l'onglet, focus sur le titre de l'onglet.
 		tick().then(() => {
-			if (corps) corps.scrollTop = defilement;
+			const d = defileur();
+			if (d) d.scrollTop = defilement;
 			document.getElementById(`onglet-${id}`)?.focus();
 		});
 	});
@@ -118,7 +133,7 @@
 	}
 </script>
 
-<section class="fiche" class:avec-element={element !== null} aria-labelledby="fiche-titre">
+<section class="fiche" class:avec-element={element !== null} aria-labelledby="fiche-titre" bind:this={section}>
 	<div class="entete">
 		<h2 id="fiche-titre" tabindex="-1">{nom}</h2>
 		<button class="fermer" type="button" aria-label={fermerLibelle} onclick={registre.fermerFiche}>
@@ -138,13 +153,14 @@
 
 	<!-- svelte-ignore a11y_interactive_supports_focus -->
 	<div class="onglets" role="tablist" aria-label="Sujets de la fiche" tabindex="-1" onkeydown={clavier}>
+		<!-- Seul l'onglet choisi a son contenu dans la page : les autres ne désignent aucun panneau. -->
 		{#each onglets as c (c.id)}
 			<button
 				type="button"
 				role="tab"
 				id="onglet-{c.id}"
 				aria-selected={c === courant}
-				aria-controls="panneau-{c.id}"
+				aria-controls={c === courant ? `panneau-${c.id}` : undefined}
 				tabindex={c === courant ? 0 : -1}
 				onclick={() => choisir(c.id)}
 			>
@@ -236,9 +252,12 @@
 	h2:focus {
 		outline: none;
 	}
+	/* 44 px sous le doigt ; les marges négatives laissent le nom et les bords où ils étaient avec une croix de 36 px. */
 	.fermer {
-		width: 36px;
-		height: 36px;
+		flex: none;
+		width: 44px;
+		height: 44px;
+		margin: -4px;
 		border: 0;
 		background: none;
 		font-size: 22px;
@@ -254,6 +273,7 @@
 	   attaché au contenu (`local`), la recouvre quand on est au bout. */
 	.onglets {
 		position: relative;
+		flex: none;
 		display: flex;
 		padding: 0 4px;
 		border-bottom: 1px solid var(--color-rule);
@@ -275,6 +295,7 @@
 	.onglets button {
 		flex: 1 1 auto;
 		min-width: min-content;
+		min-height: 44px;
 		display: flex;
 		flex-direction: column;
 		align-items: flex-start;
@@ -332,14 +353,9 @@
 		border-bottom-color: var(--color-accent);
 	}
 	/*
-	 * L'onglet change, souvent sous l'effet d'une rubrique choisie à gauche : le soulignement passe d'un onglet à
-	 * l'autre et le contenu arrive, assez vite pour ne rien retarder, assez pour qu'on voie la fiche suivre.
+	 * L'onglet change, souvent sous l'effet d'une rubrique choisie à gauche : le soulignement passe d'un coup à l'autre
+	 * onglet et le contenu arrive, assez vite pour ne rien retarder, assez pour qu'on voie la fiche suivre.
 	 */
-	.onglets button {
-		transition:
-			border-bottom-color 200ms ease-out,
-			color 200ms ease-out;
-	}
 	.contenu {
 		animation: arrivee 200ms ease-out;
 	}
@@ -350,9 +366,6 @@
 		}
 	}
 	@media (prefers-reduced-motion: reduce) {
-		.onglets button {
-			transition: none;
-		}
 		.contenu {
 			animation: none;
 		}
@@ -364,6 +377,27 @@
 		overscroll-behavior: contain;
 		padding: 12px 14px 32px;
 		font-size: 14px;
+	}
+	/* Écran bas (téléphone couché) : l'en-tête d'une commune fusionnée prend plusieurs lignes. La fiche défile entière, et
+	   la barre d'onglets reste en haut. */
+	@media (max-height: 500px) {
+		.fiche {
+			overflow-y: auto;
+			overscroll-behavior: contain;
+		}
+		.onglets {
+			position: sticky;
+			top: 0;
+			z-index: 1;
+		}
+		/* Ici, les noms tiennent souvent sur une ligne : au milieu de leurs 44 px. */
+		.onglets button {
+			justify-content: center;
+		}
+		.corps {
+			flex: none;
+			overflow-y: visible;
+		}
 	}
 	.non-couvert {
 		margin: 0 0 12px;
