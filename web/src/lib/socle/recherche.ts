@@ -1,5 +1,5 @@
 import { requeteAvecDelai } from '#lib/chargement.js';
-import { normaliser } from '#lib/labels.js';
+import { normaliser, sansEspaces } from '#lib/labels.js';
 import type { Commune, Resultat } from '#lib/types.js';
 
 type ResultatCommune = Extract<Resultat, { type: 'commune' }>;
@@ -88,7 +88,7 @@ export function clesDesResultats(resultats: readonly Resultat[]): string[] {
  * chiffres seuls sont un n° de dossier, que la Recherche reconnaît sans réseau.
  */
 export const adresseCherchable = (saisie: string): boolean =>
-	normaliser(saisie).length >= 3 && !/^\d{5,}$/.test(saisie.replace(/\s/g, ''));
+	normaliser(saisie).length >= 3 && !/^\d{5,}$/.test(sansEspaces(saisie));
 
 interface Lieu {
 	attrs: { origin: string; label: string; detail?: string; lat: number; lon: number };

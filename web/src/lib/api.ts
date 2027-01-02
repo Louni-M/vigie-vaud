@@ -137,16 +137,29 @@ function texte(contenu: string): string {
 		.trim();
 }
 
-function coordonnees(contenu: string): Coordonnees[] {
-	return [...contenu.matchAll(POINTS)].map(([, xy]) => {
-		const [x, y] = xy.split(',').map(Number);
-		return [x, y];
-	});
+/** Une emprise large autour du canton (longitudes, latitudes) : un point au-dehors n'est pas une position lue. */
+const AUTOUR_DU_CANTON: Emprise = [5.5, 45.7, 7.8, 47.5];
+const NOMBRE = /^-?\d+(?:\.\d+)?$/;
+
+/** « 6.67,46.5 », ou `null` si une composante manque, n'est pas un nombre ou tombe loin du canton. */
+function coordonnee(xy: string): Coordonnees | null {
+	const composantes = xy.split(',').map((c) => c.trim());
+	if (composantes.length < 2 || !composantes.slice(0, 2).every((c) => NOMBRE.test(c))) return null;
+	const [x, y] = composantes.map(Number);
+	const [w, s, e, n] = AUTOUR_DU_CANTON;
+	return x >= w && x <= e && y >= s && y <= n ? [x, y] : null;
+}
+
+/** Les points d'un élément, ou `null` si l'un d'eux ne se lit pas : un tracé auquel il en manque un serait faux. */
+function coordonnees(contenu: string): Coordonnees[] | null {
+	const points = [...contenu.matchAll(POINTS)].map(([, xy]) => coordonnee(xy));
+	return points.every((p) => p !== null) ? points : null;
 }
 
 /**
  * Les entités d'une réponse `application/vnd.esri.wms_raw_xml`. Une exception WMS (`ServiceException`), ou une
- * réponse qui n'est pas un `FeatureInfoResponse`, rejette par `Error`.
+ * réponse qui n'est pas un `FeatureInfoResponse`, rejette par `Error`. Une géométrie dont un point ne se lit pas vaut
+ * `null`, comme une géométrie absente.
  */
 export function lireReponseWms(xml: string): EntiteWms[] {
 	if (/<(?:\w+:)?ServiceExceptionReport\b/.test(xml)) {
@@ -162,8 +175,8 @@ export function lireReponseWms(xml: string): EntiteWms[] {
 			if (g !== undefined) {
 				const chemins = [...g.matchAll(CHEMINS)].map(([, c]) => coordonnees(c));
 				const points = coordonnees(g);
-				if (chemins.length) geometrie = { lignes: chemins };
-				else if (points.length) geometrie = { point: points[0] };
+				if (chemins.length) geometrie = chemins.every((c) => c !== null) ? { lignes: chemins } : null;
+				else if (points?.length) geometrie = { point: points[0] };
 				continue;
 			}
 			const valeur = texte(champ.match(VALEUR)?.[1] ?? '');
@@ -311,6 +324,8 @@ export interface ClientCanton {
 	 * (`siVide`), rejette par `ErreurApi`.
 	 */
 	chercher(q: Requete): Promise<Entite[]>;
+	/** Retire du cache la réponse à cette requête, que l'appelant juge fausse : la suivante interroge le canton. */
+	oublier(q: Requete): void;
 }
 
 const CANTON_NOM: NomService = { sujet: 'Le service du canton', complement: 'du service du canton' };
@@ -324,9 +339,10 @@ export function creerClientCanton(f: Fetch): ClientCanton {
 	const tour = fileDAttente();
 	const enCache = memoPromesse<string>();
 
+	const cleDe = (q: Requete) => `${q.where}|${q.enveloppe?.join(',') ?? ''}`;
+
 	function chercher(q: Requete): Promise<Entite[]> {
-		const cle = `${q.where}|${q.enveloppe?.join(',') ?? ''}`;
-		return enCache(cle, async () => {
+		return enCache(cleDe(q), async () => {
 			const es = await chercherSansTroncature(
 				(where) => tour(() => appelWms(f, CANTON_NOM, adresseWms(COUCHE_PERMIS, where, q.enveloppe))),
 				q.where
@@ -340,7 +356,7 @@ export function creerClientCanton(f: Fetch): ClientCanton {
 		});
 	}
 
-	return { chercher };
+	return { chercher, oublier: (q) => enCache.oublier(cleDe(q)) };
 }
 
 /** Rejette dès que `signal` est interrompu ; la requête sous-jacente continue et reste en cache. */

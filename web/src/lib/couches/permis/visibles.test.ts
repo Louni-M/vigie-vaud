@@ -116,21 +116,23 @@ describe('compte de la rubrique Permis de construire', () => {
 	const actifs = [dossier(1), dossier(2, { statut: 'procedure' }), dossier(3, { lat: 46.55 }), dossier(4, { lon: 7.2 })];
 
 	it('compte les dossiers en cours de la zone, comme la liste avec les réglages par défaut', () => {
-		expect(comptePermis({ actifs, histo: [], source }, ZONE)).toEqual({ etat: 'nombre', nombre: 3 });
+		expect(comptePermis({ actifs, actifsLus: true, histo: [], source }, ZONE)).toEqual({ etat: 'nombre', nombre: 3 });
 		expect(visibles(ZONE, EN_COURS, { actifs, histo: [] })).toHaveLength(3);
 	});
 
 	it('ne suit pas les filtres de l’adresse : seuls les réglages par défaut comptent', () => {
 		expect(visibles(ZONE, { ...EN_COURS, statuts: ['procedure'] }, { actifs, histo: [] })).toHaveLength(1);
-		expect(comptePermis({ actifs, histo: [], source }, ZONE)).toEqual({ etat: 'nombre', nombre: 3 });
+		expect(comptePermis({ actifs, actifsLus: true, histo: [], source }, ZONE)).toEqual({ etat: 'nombre', nombre: 3 });
 	});
 
 	it('se charge tant que les dossiers en cours ne sont pas là, et est indisponible si le canton a échoué', () => {
-		expect(comptePermis({ actifs: [], histo: [], source }, ZONE)).toEqual({ etat: 'chargement' });
-		expect(comptePermis({ actifs: [], histo: [], source: { erreur: 'indisponible' } }, ZONE)).toEqual({
+		expect(comptePermis({ actifs: [], actifsLus: false, histo: [], source }, ZONE)).toEqual({ etat: 'chargement' });
+		expect(comptePermis({ actifs: [], actifsLus: false, histo: [], source: { erreur: 'indisponible' } }, ZONE)).toEqual({
 			etat: 'indisponible'
 		});
+		// Lus, mais aucun n'est encore en cours : un zéro, pas une attente (audit B05).
+		expect(comptePermis({ actifs: [], actifsLus: true, histo: [], source }, ZONE)).toEqual({ etat: 'nombre', nombre: 0 });
 		// Une fiche ou une année manquée ne retire pas les dossiers en cours déjà lus.
-		expect(comptePermis({ actifs, histo: [], source: { erreur: 'indisponible' } }, ZONE)).toEqual({ etat: 'nombre', nombre: 3 });
+		expect(comptePermis({ actifs, actifsLus: true, histo: [], source: { erreur: 'indisponible' } }, ZONE)).toEqual({ etat: 'nombre', nombre: 3 });
 	});
 });

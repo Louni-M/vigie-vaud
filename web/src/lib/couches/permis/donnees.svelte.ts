@@ -1,6 +1,8 @@
-import { causeEchec, creerClientCanton, retenterUneFois, sql, type Entite, type Requete } from '#lib/api.js';
+import { untrack } from 'svelte';
+import { causeEchec, creerClientCanton, ErreurApi, retenterUneFois, sql, type Entite, type Requete } from '#lib/api.js';
 import { memoPromesse } from '#lib/chargement.js';
 import { anneeDe, jourDe, jourExiste } from '#lib/dates.js';
+import { maintenant as heureActuelle } from '#lib/horloge.svelte.js';
 import { inscrireEtat, type CauseEchec, type EtatSourceExecution } from '#lib/fraicheur.js';
 import { getRattachement, type Rattachement } from '#lib/socle/communes.js';
 import { masquerNoms, nettoyer } from '#lib/masquage.js';
@@ -104,8 +106,13 @@ const LOT = 300;
 /* ---- Module de données ---- */
 
 export interface DonneesPermis {
-	/** Dossiers en cours (vide tant qu'ils ne sont pas chargés), par n° croissant. */
+	/**
+	 * Dossiers en cours au jour qu'il est (vide tant qu'ils ne sont pas chargés), par n° croissant : une procédure qui
+	 * passe ses trois ans pendant la visite en sort, sans relecture.
+	 */
 	readonly actifs: Dossier[];
+	/** Les dossiers en cours ont été lus : une liste vide est alors un fait, plus une attente. */
+	readonly actifsLus: boolean;
 	/**
 	 * Charge les dossiers en cours, une seule fois par visite. Un échec est retenté une fois au bout d'environ 5 s,
 	 * puis la source passe en erreur ; un nouvel appel recommence.
@@ -138,8 +145,8 @@ export interface DonneesPermis {
 export interface ChiffresCommune {
 	statuts: Record<Statut, number>;
 	parAnnee: Record<string, number>;
-	/** Dossiers hors dossiers en cours, publication la plus récente d'abord. */
-	historique: PointHisto[];
+	/** Dossiers hors dossiers en cours au jour qu'il est, publication la plus récente d'abord. */
+	readonly historique: PointHisto[];
 }
 
 /** Marge autour de l'emprise : dossiers sur un lac, rattachés à la commune riveraine la plus proche. */
@@ -148,7 +155,7 @@ const MARGE = 0.01;
 export interface Options {
 	/** `fetch` du navigateur, pour le service du canton et les fichiers des communes. */
 	fetch: Fetch;
-	/** Horloge : « dossiers en cours » et année courante en dépendent. */
+	/** Horloge : « dossiers en cours » et année courante en dépendent ; par défaut celle du site. */
 	maintenant?: () => Date;
 }
 
@@ -160,8 +167,11 @@ class EchecLimites extends Error {
 	}
 }
 
-export function creerDonneesPermis({ fetch: f, maintenant = () => new Date() }: Options): DonneesPermis {
+export function creerDonneesPermis({ fetch: f, maintenant = heureActuelle }: Options): DonneesPermis {
 	/* ---- État de la source : chaque réponse du canton date la consultation (pas une réponse tirée du cache). ---- */
+
+	/** L'heure d'une lecture, sans que l'effet qui la demande suive l'horloge. */
+	const aCetteHeure = () => untrack(maintenant);
 
 	let derniere = $state.raw<Date | null>(null);
 	/** Nombre de réponses du canton : une lecture qui n'en a fait arriver aucune n'a rien prouvé de la source. */
@@ -169,27 +179,35 @@ export function creerDonneesPermis({ fetch: f, maintenant = () => new Date() }: 
 	const canton = creerClientCanton(async (entree, init) => {
 		const r = await f(entree, init);
 		if (r.ok) {
-			derniere = maintenant();
+			derniere = aCetteHeure();
 			reponses++;
 		}
 		return r;
 	});
 
-	let erreur = $state<CauseEchec | null>(null);
+	/** L'échec du canton, et celui du fichier des limites : chacun n'est levé que par sa propre réussite. */
+	let erreurCanton = $state<CauseEchec | null>(null);
+	let erreurLimites = $state<CauseEchec | null>(null);
+	const erreur = $derived(erreurCanton ?? erreurLimites);
 	/**
 	 * Une lecture de la source, quel que soit l'usage (dossiers en cours, chiffres d'une commune, fiche d'un lien,
 	 * année d'historique) : son échec met la source en erreur ou hors ligne, sa réussite la rétablit. Une réussite tirée
-	 * du cache ne dit rien du canton et laisse l'erreur, sauf celle des limites, qu'elle dément.
+	 * du cache ne dit rien du canton et laisse l'erreur.
 	 */
 	async function suivie<T>(lire: () => Promise<T>): Promise<T> {
 		const avant = reponses;
 		try {
 			const r = await lire();
-			if (reponses !== avant || erreur === 'limites') erreur = null;
+			if (reponses !== avant) {
+				erreurCanton = null;
+				// Le canton répond : on n'est plus hors ligne, mais les limites manquent toujours.
+				if (erreurLimites) erreurLimites = 'limites';
+			}
 			return r;
 		} catch (e) {
 			const cause = causeEchec(e);
-			erreur = e instanceof EchecLimites && cause !== 'hors_ligne' ? 'limites' : cause;
+			if (e instanceof EchecLimites) erreurLimites = cause === 'hors_ligne' ? cause : 'limites';
+			else erreurCanton = cause;
 			throw e;
 		}
 	}
@@ -201,9 +219,15 @@ export function creerDonneesPermis({ fetch: f, maintenant = () => new Date() }: 
 
 	/** Les limites des communes, un fichier du site : leur échec n'est pas celui du canton. */
 	const rattachement = (): Promise<Rattachement> =>
-		getRattachement(f).catch((e: unknown) => {
-			throw new EchecLimites(e);
-		});
+		getRattachement(f).then(
+			(r) => {
+				erreurLimites = null;
+				return r;
+			},
+			(e: unknown) => {
+				throw new EchecLimites(e);
+			}
+		);
 
 	async function dossiers(q: Requete): Promise<Dossier[]> {
 		const [entites, r] = await Promise.all([canton.chercher(q), rattachement()]);
@@ -213,17 +237,22 @@ export function creerDonneesPermis({ fetch: f, maintenant = () => new Date() }: 
 	/* ---- Dossiers en cours ---- */
 
 	/** L'année qu'il est à Lausanne. */
-	const cetteAnnee = () => anneeDe(maintenant());
+	const cetteAnnee = () => anneeDe(aCetteHeure());
 	/**
 	 * Date de début d'enquête au-delà de laquelle une « procédure en cours » compte comme en cours : le même jour, à
 	 * Lausanne, trois ans plus tôt.
 	 */
-	const limiteProcedure = () => `${cetteAnnee() - ANNEES_PROCEDURE_EN_COURS}${jourDe(maintenant()).slice(4)}`;
+	const limiteProcedure = (d: Date) => `${anneeDe(d) - ANNEES_PROCEDURE_EN_COURS}${jourDe(d).slice(4)}`;
+	/** La limite au jour qu'il est : une chaîne, pour que les listes ne soient refaites qu'au changement de jour. */
+	const limite = $derived(limiteProcedure(maintenant()));
+	const estEnCours = (d: PointHisto) => d.statut === 'enquete' || (d.statut === 'procedure' && (d.debut ?? '') >= limite);
 	/** Dossiers en cours, au plus près côté serveur (année seulement) ; le jour exact est filtré ensuite. */
 	const enCoursSql = (limite: string) =>
 		`(ETAT = ${sql(ETAT.enquete)} OR (ETAT = ${sql(ETAT.procedure)} AND ${ANNEE_SQL} >= '${limite.slice(0, 4)}'))`;
 
-	let actifs = $state.raw<Dossier[]>([]);
+	/** La réponse du canton, procédures trop anciennes comprises ; `null` avant la première lecture réussie. */
+	let lus = $state.raw<Dossier[] | null>(null);
+	const actifs = $derived((lus ?? []).filter(estEnCours));
 	/** Le chargement des dossiers en cours, une fois par visite s'il réussit ; un échec est redemandé. */
 	const chargementActifs = memoPromesse<void>();
 	/**
@@ -231,20 +260,19 @@ export function creerDonneesPermis({ fetch: f, maintenant = () => new Date() }: 
 	 * sans erreur, quand il refuse la clause (un champ renommé). Vide, la lecture échoue donc, plutôt que de laisser
 	 * le compte de la rubrique en chargement.
 	 */
-	const enCours = (limite: string) =>
-		dossiers({ where: enCoursSql(limite), siVide: 'Le service du canton n’a rendu aucun dossier en cours.' });
-	const chargerActifs = (): Promise<Dossier[]> =>
-		chargementActifs(undefined, () => {
-			const limite = limiteProcedure();
-			return charge(() => enCours(limite)).then((ds) => {
-				const r = ds
-					.filter((d) => d.statut === 'enquete' || (d.debut ?? '') >= limite)
-					.sort((a, b) => a.id - b.id);
-				retenir(ds);
-				actifs = r;
-				return r;
-			});
+	const enCours = () =>
+		dossiers({
+			where: enCoursSql(limiteProcedure(aCetteHeure())),
+			siVide: 'Le service du canton n’a rendu aucun dossier en cours.'
 		});
+	const chargerActifs = (): Promise<Dossier[]> =>
+		chargementActifs(undefined, () =>
+			charge(enCours).then((ds) => {
+				retenir(ds);
+				lus = ds.sort((a, b) => a.id - b.id);
+				return actifs;
+			})
+		);
 
 	/* ---- Fiches : à l'unité, ou par lots pour les listes. ---- */
 
@@ -323,36 +351,40 @@ export function creerDonneesPermis({ fetch: f, maintenant = () => new Date() }: 
 
 	async function chiffres(c: Commune): Promise<ChiffresCommune> {
 		const [w, s, e, n] = c.bbox;
-		const limite = limiteProcedure();
-		const [entites, r] = await charge(() =>
-			Promise.all([
-				canton.chercher({
-					where: '1=1',
-					enveloppe: [w - MARGE, s - MARGE, e + MARGE, n + MARGE],
-					// Toute commune vaudoise a des dossiers depuis 1999 : une réponse vide est une panne, pas un zéro.
-					siVide: 'Le service du canton n’a rendu aucun dossier pour cette commune.'
-				}),
-				rattachement()
-			])
-		);
+		// Toute commune vaudoise a des dossiers depuis 1999 : n'en avoir aucun est une panne, pas un zéro.
+		const siVide = 'Le service du canton n’a rendu aucun dossier pour cette commune.';
+		const q: Requete = { where: '1=1', enveloppe: [w - MARGE, s - MARGE, e + MARGE, n + MARGE], siVide };
+		const points = await charge(async () => {
+			const [entites, r] = await Promise.all([canton.chercher(q), rattachement()]);
+			const ici = entites.map(versPoint).filter((p) => r.communeDe(p.lon, p.lat).slug === c.slug);
+			if (ici.length) return ici;
+			// La réponse n'avait que des dossiers voisins, pris dans la marge : la garder rendrait « Réessayer » sans effet.
+			canton.oublier(q);
+			throw new ErreurApi(siVide);
+		});
 		const statuts = { enquete: 0, procedure: 0, delivre: 0, realise: 0, abandonne: 0, autre: 0 };
 		const parAnnee: Record<string, number> = {};
-		const historique: PointHisto[] = [];
-		for (const ent of entites) {
-			const p = versPoint(ent);
-			if (r.communeDe(p.lon, p.lat).slug !== c.slug) continue;
+		for (const p of points) {
 			statuts[p.statut]++;
 			if (p.debut) parAnnee[p.debut.slice(0, 4)] = (parAnnee[p.debut.slice(0, 4)] ?? 0) + 1;
-			const enCours = p.statut === 'enquete' || (p.statut === 'procedure' && (p.debut ?? '') >= limite);
-			if (!enCours) historique.push(p);
 		}
-		historique.sort(parPublication);
-		return { statuts, parAnnee, historique };
+		points.sort(parPublication);
+		return {
+			statuts,
+			parAnnee,
+			// La même limite que les dossiers en cours, au même jour : un dossier est dans une liste ou dans l'autre.
+			get historique() {
+				return points.filter((p) => !estEnCours(p));
+			}
+		};
 	}
 
 	return {
 		get actifs() {
 			return actifs;
+		},
+		get actifsLus() {
+			return lus !== null;
 		},
 		chargerActifs,
 		get histo() {
@@ -381,7 +413,7 @@ export function creerDonneesPermis({ fetch: f, maintenant = () => new Date() }: 
 			 * d'historique manquées.
 			 */
 			recharger() {
-				erreur = null;
+				erreurCanton = erreurLimites = null;
 				chargerActifs().catch(() => {});
 				if (histoEchec && dernierDepuis !== null) void chargerHisto(dernierDepuis);
 			}
@@ -440,14 +472,14 @@ const PAR_DEFAUT = couchePermis.codec!.lire(new URLSearchParams());
 /**
  * Le nombre de la rubrique Permis de construire : les dossiers de la zone que montre la liste avec les réglages par
  * défaut, quels que soient ceux de l'adresse. Comme la liste, il attend les dossiers en cours, et il est indisponible
- * quand leur lecture a échoué ; une fois qu'ils sont là, l'échec d'une autre lecture (une fiche, une année) n'y change
- * rien.
+ * quand leur lecture a échoué ; une fois qu'ils sont lus, même s'il n'y en a aucun, l'échec d'une autre lecture (une
+ * fiche, une année) n'y change rien.
  */
 export function comptePermis(
-	donnees: { actifs: Dossier[]; histo: PointHisto[]; source: Pick<EtatSourceExecution, 'erreur'> },
+	donnees: Pick<DonneesPermis, 'actifs' | 'actifsLus' | 'histo'> & { source: Pick<EtatSourceExecution, 'erreur'> },
 	zone: Zone | null
 ): EtatCompte {
-	if (!donnees.actifs.length) return { etat: donnees.source.erreur ? 'indisponible' : 'chargement' };
+	if (!donnees.actifsLus) return { etat: donnees.source.erreur ? 'indisponible' : 'chargement' };
 	return { etat: 'nombre', nombre: visibles(zone, PAR_DEFAUT, donnees).length };
 }
 

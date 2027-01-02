@@ -11,6 +11,8 @@
 		GeoJSONSourceSpecification,
 		MapMouseEvent
 	} from 'maplibre-gl';
+	import { anneeDe } from '#lib/dates.js';
+	import { maintenant } from '#lib/horloge.svelte.js';
 	import { STATUTS, STATUTS_ORDRE } from '#lib/labels.js';
 	import type { Contexte } from '#lib/registre/types.js';
 	import { retirerDeLaCarte } from '#lib/socle/carte.js';
@@ -232,9 +234,12 @@
 	 * Historique : points lus sur le service du canton, une année à la fois, de l'année en cours
 	 * jusqu'à « depuis ». Le curseur des années passe par toutes les valeurs : on attend qu'il s'arrête.
 	 */
+	const anneeCourante = $derived(anneeDe(maintenant()));
 	$effect(() => {
 		if (!ctx.dessinee || !ctx.parametres.historique) return;
 		const depuis = ctx.parametres.depuis;
+		// Suivie : le 1er janvier, la nouvelle année manque à l'historique déjà chargé.
+		void anneeCourante;
 		const t = setTimeout(() => permis.chargerHisto(depuis), 250);
 		return () => clearTimeout(t);
 	});

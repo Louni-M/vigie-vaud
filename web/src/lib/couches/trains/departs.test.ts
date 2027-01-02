@@ -129,6 +129,21 @@ describe('lecture des départs', () => {
 		expect(() => lireDeparts({ stationboard: [null] })).toThrow(ReponseIllisible);
 	});
 
+	// Audit B11 : un nombre arrêtait tout le tableau, et `Date` reportait le 31 février au 3 mars.
+	it.each([1_798_000_000, {}, '2027-02-31T17:30:00+0100', '2026-12-10', 'bientôt'])(
+		'saute une ligne dont l’heure prévue ou annoncée est %j, et garde les autres',
+		(heure) => {
+			const prevue = brut('17:30', 0);
+			const annoncee = brut('17:30', 0);
+			const abimees = [
+				{ ...prevue, stop: { ...prevue.stop, departure: heure } },
+				{ ...annoncee, stop: { ...annoncee.stop, prognosis: { platform: null, departure: heure } } }
+			];
+			const lus = lireDeparts({ stationboard: [...abimees, brut('17:40', 0, { to: 'Genève' })] });
+			expect(lus.map((d) => d.destination)).toEqual(['Genève']);
+		}
+	);
+
 	it('refuse une réponse sans liste `stationboard`', () => {
 		expect(() => lireDeparts({ errors: [{ message: 'x' }] })).toThrow(ReponseIllisible);
 		expect(() => lireDeparts(null)).toThrow(ReponseIllisible);

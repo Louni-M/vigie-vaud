@@ -116,6 +116,20 @@ describe('la lecture d’une réponse du WMS', () => {
 		expect(lireReponseWms(xml)).toEqual([{ champs: { OBJECTID: '1' }, geometrie: null }]);
 	});
 
+	// Audit B01 : `Number('')` vaut 0, et un vertex perdu déformait tout le tracé.
+	it.each(['6.5,', ',46.5', ' , ', 'NaN,46.5', '0,0', '46.5,6.5', '1e1,46.5', '6.5'])(
+		'rend une géométrie dont un point est « %s » comme absente',
+		(point) => {
+			const dossier = xmlWms('c', [{ champs: { OBJECTID: 1 }, point: [6.51, 46.51] }]);
+			const trace = xmlWms('c', [{ champs: { OBJECTID: 1 }, lignes: [[[6.4, 46.4], [6.51, 46.51]], [[6.2, 46.2], [6.3, 46.3]]] }]);
+			for (const xml of [dossier, trace]) {
+				const abime = xml.replace(/>6\.510*,46\.510*</, `>${point}<`);
+				expect(abime).not.toBe(xml);
+				expect(lireReponseWms(abime)).toEqual([{ champs: { OBJECTID: '1' }, geometrie: null }]);
+			}
+		}
+	);
+
 	it('rend une liste vide pour une réponse sans entité, et rejette ce qui n’est pas une réponse du WMS', () => {
 		expect(lireReponseWms(xmlWms('c', []))).toEqual([]);
 		expect(() => lireReponseWms('<html>404</html>')).toThrow('réponse sans FeatureInfoResponse');

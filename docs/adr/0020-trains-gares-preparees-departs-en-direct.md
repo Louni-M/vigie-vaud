@@ -24,7 +24,8 @@ toutes les 5 minutes), et ses textes ne sont qu'en anglais.
   navigateur depuis l'heure de la requête. Au-delà, ou après un échec, la fiche garde les départs et dit depuis
   quand les retards ne sont plus actualisés, avec « Réessayer ». Un `delay` absent (`null`) est « sans temps
   réel », jamais « à l'heure » ; un `delay` négatif est une avance (« −2 min »), montrée avec son heure attendue. Une
-  ligne illisible de la réponse est sautée ; si aucune ne se lit, la lecture a échoué. La règle est dans `tableau.ts`
+  ligne illisible de la réponse est sautée (une heure prévue ou annoncée qui n'est pas une date complète, ou dont le
+  jour n'existe pas, la rend illisible) ; si aucune ne se lit, la lecture a échoué. La règle est dans `tableau.ts`
   et `suivi.ts`, fonctions pures, vérifiées sur toutes les suites d'événements d'un modèle
   (`web/verify/suivi-tableau.mjs`, modèle dans `web/verify/modele-suivi-tableau.mjs`).
 

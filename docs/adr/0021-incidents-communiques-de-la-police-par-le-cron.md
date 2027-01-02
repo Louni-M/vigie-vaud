@@ -87,13 +87,15 @@ Incidents ; la rubrique liste à part ceux qui ne nomment aucune commune.
   communiqué du flux et absent du flux (élément illisible compris) a été retiré par la police : il sort du fichier
   au passage suivant. Un communiqué daté de plus d'un jour dans le futur n'est pas lu. Le site applique aussi la
   fenêtre à l'heure du visiteur, au cas où le cron s'arrêterait, et pendant toute la visite : un Incident qui en sort
-  quitte la liste et la carte d'une page restée ouverte.
+  quitte la liste et la carte d'une page restée ouverte. Une fiche déjà ouverte reste lisible jusqu'à sa fermeture.
 - **Le fichier n'est réécrit que si la liste ou ses deux nombres changent** (communiqués lus, et non repris, que le
   volet affiche dès qu'un communiqué n'est pas repris) : `genere` peut donc avancer à liste constante. Un flux injoignable, illisible, plus lourd que 2 Mo (la
   lecture s'arrête en cours) ou sans aucun communiqué lisible, ou un `incidents.json` existant mais illisible (tronqué,
   autre version : l'écraser perdrait ce qui est sorti du flux), ne le touche pas et compte un échec de la source `polcant-incidents` dans `etat-sources.json`. Deux échecs
   de suite la passent en panne et ouvrent son issue `panne-source`, comme une source sondée. Le badge de fraîcheur
-  (« mis à jour il y a … · Police cantonale ») donne `dernier_succes` de cet état ; en panne, il le dit, teinté
+  (« mis à jour il y a … · Police cantonale ») donne `dernier_succes` de cet état, tel que la liste affichée le
+  contient : quand il avance pendant la visite, le site relit `incidents.json`, et si cette relecture échoue, la liste
+  et l'âge affichés restent ceux d'avant jusqu'à l'essai suivant, 30 s plus tard. En panne, il le dit, teinté
   (« flux injoignable depuis 3 j, dernier import il y a 4 j »).
 - **Sur la carte du téléphone, un bandeau (exception à l'ADR-0018, qui retire la légende de la carte).** L'ADR-0018
   compte sur les puces des listes pour dire ce que montrent les marques ; sur un téléphone, la vue Carte cache la

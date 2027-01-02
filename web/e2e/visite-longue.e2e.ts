@@ -72,6 +72,51 @@ test.describe('une visite qui dure', { tag: '@bureau' }, () => {
 		await expect(volet).toContainText('Aucun communiqué');
 	});
 
+	test('un Incident ouvert reste lisible quand il sort de la fenêtre, jusqu’à sa fermeture', async ({ page, reseau }) => {
+		const date = new Date(Date.parse('2027-01-02T12:00:00Z') - 90 * 86_400_000).toISOString();
+		const ouvert = INCIDENTS.find((i) => i.communes.length)!;
+		reseau.depot.poser('incidents.json', fichierIncidents([{ ...ouvert, date }]));
+		await ilEst(page, '2027-01-02T11:00:00Z');
+		await arriver(page, `/?volet=incidents&i=${ouvert.id}`);
+		const lien = page.getByRole('link', { name: /Lire le communiqué sur vd\.ch/ });
+		await expect(lien).toBeVisible();
+
+		await ilEst(page, '2027-01-02T13:00:00Z');
+		await revenir(page);
+		// Une nouvelle arrivée, elle, ne le trouve plus : la fenêtre est bien passée.
+		await expect(lien).toBeVisible();
+	});
+
+	test('les Incidents sont relus après un nouveau passage du cron, et le badge suit la liste', async ({ page, reseau }) => {
+		const passage = (d: string) =>
+			reseau.depot.poser('etat-sources.json', {
+				version: 1,
+				genere: d,
+				sources: {
+					'polcant-incidents': { etat: 'disponible', depuis: d, derniere_sonde: d, dernier_succes: d, echecs_consecutifs: 0, motif: null }
+				}
+			});
+		const [a, b] = ['Premier communiqué', 'Second communiqué'].map((titre, n) => ({
+			...INCIDENTS[n],
+			titre,
+			date: '2027-01-01T10:00:00Z'
+		}));
+		passage('2027-01-02T11:00:00Z');
+		reseau.depot.poser('incidents.json', fichierIncidents([a]));
+		await ilEst(page, '2027-01-02T11:10:00Z');
+		await arriver(page, '/?volet=incidents');
+		const volet = page.locator('#volet-incidents');
+		await expect(volet).toContainText('Premier communiqué');
+		await expect(page.getByText('mis à jour il y a 10 min · Police cantonale').first()).toBeVisible();
+
+		passage('2027-01-02T11:40:00Z');
+		reseau.depot.poser('incidents.json', fichierIncidents([b, a]));
+		await ilEst(page, '2027-01-02T11:45:00Z');
+		await revenir(page);
+		await expect(volet).toContainText('Second communiqué');
+		await expect(page.getByText('mis à jour il y a 5 min · Police cantonale').first()).toBeVisible();
+	});
+
 	test('la surveillance devient interrompue 8 h après le dernier passage, puis se rétablit dès qu’il y en a un nouveau', async ({
 		page,
 		reseau
@@ -170,4 +215,26 @@ test('le filtre de Couverture suit l’adresse quand on reste sur la page', { ta
 	await page.goBack();
 	await expect(page.getByRole('searchbox')).toHaveValue('Pully');
 	await expect(lignes).toHaveCount(1);
+});
+
+test('un point de l’historique dont le canton ne rend pas la fiche le dit, sans attente sans fin', { tag: '@bureau' }, async ({ page }) => {
+	const delivre = { ETAT: 'Permis délivré', DATE_ENQUETE: `Du 01.02.${new Date().getFullYear()} au 02.03.2099` };
+	const canton = fauxCanton([entite(260101, {}, [6.658, 46.508]), entite(260102, delivre, [6.659, 46.509])]);
+	let fiches = 0;
+	await page.route('**/WMSServer?**', async (r) => {
+		const url = new URL(r.request().url());
+		if (url.searchParams.get('LAYERS') !== COUCHE_PERMIS) return r.fallback();
+		const where = url.searchParams.get('layerDefs') ?? '';
+		if (where.includes('NO_CAMAC IN')) fiches++;
+		const vide = where.includes('NO_CAMAC IN') ? fauxCanton([]) : canton;
+		const reponse = await vide.fetch(url);
+		await r.fulfill({ body: await reponse.text(), headers: { 'Access-Control-Allow-Origin': '*' } });
+	});
+	await arriver(page, '/?volet=permis&historique=1');
+	const ligne = page.locator('#volet-permis li[data-id="260102"]');
+	await expect(ligne).toContainText('le service du canton n’en rend plus la fiche');
+	await expect(ligne.locator('[aria-busy]')).toHaveCount(0);
+	const demandees = fiches;
+	await page.waitForTimeout(1_000);
+	expect(fiches).toBe(demandees);
 });
