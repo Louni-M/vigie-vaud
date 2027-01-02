@@ -33,3 +33,10 @@ dans les mêmes PR.
   Le site ne tient donc l'état des sources pour périmé (« surveillance interrompue ») qu'après 8 h sans passage, et
   la page Couverture dit « plusieurs fois par jour ». Un déclenchement extérieur plus régulier demanderait un secret
   et un service hors de GitHub (ADR-0004) : il n'en vaut pas la peine pour un état des sources.
+
+## Amendement : un second auteur dans le dépôt de données (janvier 2027)
+
+La machine de lecture pousse aussi dans le dépôt de données, avec une clé de déploiement limitée à ce dépôt (ADR 0023).
+Cette clé est un secret de plus, hors de GitHub, que cette ADR voulait éviter : sans elle, les sites qui ne répondent pas
+à GitHub Actions ne seraient plus importés. Chaque fichier garde un seul auteur. Le cron reste seul à publier sur Pages
+et à tenir les issues, avec son `GITHUB_TOKEN`.

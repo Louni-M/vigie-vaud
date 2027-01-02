@@ -64,7 +64,9 @@ gh secret set RETRAITS_CLE -R Louni-M/vigie-vaud-donnees       # la coller à l'
 ```
 
 Changer la clé impose de recalculer chaque empreinte de `retraits.json` (avec `--stdin` et la clé de la Séance,
-depuis le titre de la source collé tel quel).
+depuis le titre de la source collé tel quel), et de remplacer sa copie sur la machine de lecture
+(`docs/machine-de-lecture.md`, « Installer »). Avec l'ancienne clé, la machine n'importerait plus les communes dont une
+Séance relue porte un retrait à empreinte.
 
 ## 3. Écrire la correction dans `retraits.json`
 
@@ -84,6 +86,11 @@ depuis le titre de la source collé tel quel).
   Une entrée sans empreinte (les plus anciennes) reste valide et vise le seul rang ;
 - `document:<lien>` : le titre du document qui a exactement ce lien.
 
+Arrêter d'abord le minuteur de la machine de lecture et attendre la fin d'une lecture en cours
+(`docs/machine-de-lecture.md`, « Arrêter et reprendre ») : la vérification ci-dessous lit elle-même les sites des
+communes, et deux robots ne lisent jamais en même temps (ADR 0006). Le minuteur reste arrêté jusqu'à la fin de
+l'étape 4.
+
 Puis, depuis `pipeline/` du dépôt principal, `RETRAITS_CLE` toujours exportée (sans elle, l'empreinte n'est pas
 vérifiée et le point est corrigé à son rang), vérifier en local :
 
@@ -102,13 +109,19 @@ l'archive et dans son historique : après la correction, refaire l'étape 4. Le 
 retrait a de nouveau effet. La même issue signale
 une `RETRAITS_CLE` absente du workflow : les retraits à empreinte y sont corrigés à leur rang, sans vérification.
 
+La machine de lecture est plus stricte (ADR 0023) : quand une Séance qu'elle relit porte une empreinte qu'aucun point n'a
+plus, ou que sa clé manque, elle n'importe pas la commune. Le nom n'entre pas dans l'archive, le journal de la machine
+nomme l'élément et la cible, et l'issue « Import en échec » de la plateforme s'ouvre après 24 h. Recalculer l'empreinte
+(étape 2) ou remettre la clé.
+
 Si le cas révèle une règle (un mot déclencheur, une forme de nom), corriger aussi `pipeline/masquage.py` et
 `web/src/lib/masquage.ts`, avec un test, dans le dépôt principal.
 
 ## 4. Réécrire l'historique du dépôt de données
 
 Le nom reste dans les commits passés. Avec `git filter-repo` (à installer à part), dans un clone **frais** du dépôt
-de données, cron mis en pause (`gh workflow disable cron.yml -R Louni-M/vigie-vaud-donnees`) :
+de données, cron mis en pause (`gh workflow disable cron.yml -R Louni-M/vigie-vaud-donnees`) et minuteur de la machine
+de lecture toujours arrêté (étape 3) :
 
 ```bash
 printf 'Nom signalé==>[particulier]\n' > /tmp/remplacements.txt
@@ -119,6 +132,9 @@ git push --force origin main
 rm /tmp/remplacements.txt
 gh workflow enable cron.yml -R Louni-M/vigie-vaud-donnees
 ```
+
+Relancer ensuite le minuteur de la machine de lecture (`systemctl start vigie-lecture.timer`). Un passage ou une lecture
+parti d'un clone d'avant la réécriture refuse de pousser : c'est voulu, le suivant repart du nouvel historique.
 
 `/tmp/remplacements.txt` contient le nom : il ne doit jamais être commité, ni collé dans une issue. Les Pages du dépôt
 de données sont republiées au passage suivant du cron.

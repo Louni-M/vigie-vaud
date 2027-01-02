@@ -57,3 +57,13 @@ contact. Pour les sites communaux, à partir de J3 Conseils communaux :
   lendemain sans dépendre de personne, ou écrire au courriel de contact, qui l'arrête dans les 7 jours par une PR
   sur `sources.json`. Une commune qui veut seulement ralentir le robot le fait par `Crawl-delay`. Comme le robot
   tourne sur GitHub Actions, dont les adresses changent, l'À propos déconseille de le filtrer par adresse IP.
+
+## Amendement : d'où lit le robot (janvier 2027)
+
+Le robot ne tourne plus sur GitHub Actions, mais sur la machine de lecture (ADR 0023). Toutes les règles ci-dessus
+restent ; « passage » y désigne désormais une lecture des sites, et un verrou empêche une lecture et un rattrapage de
+tourner ensemble. L'adresse de la machine peut changer : l'À propos déconseille toujours de filtrer le robot par adresse
+IP, et renvoie au User-Agent et à `robots.txt`.
+
+Ce changement ne contourne aucun refus. Une interdiction dans `robots.txt`, une réponse 429 ou 503 et une demande
+d'arrêt gardent leur effet.
