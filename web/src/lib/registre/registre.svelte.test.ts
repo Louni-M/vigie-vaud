@@ -587,6 +587,14 @@ describe('la position de l’appareil n’entre pas dans l’adresse', () => {
 		expect(nav.adresse).toBe('/');
 	});
 
+	it('ni une vue que l’arrondi de l’adresse ramènerait à moins de 200 m', async () => {
+		const { nav, registre } = await arriver('/');
+		registre.positionPrivee({ lon: 6.5, lat: 46.500004 });
+		registre.deplacement(ZONE, { lon: 6.5, lat: 46.501801, zoom: 15 }, false);
+		await calme();
+		expect(nav.adresse).toBe('/');
+	});
+
 	it('la carte déplacée plus loin, la vue est de nouveau un choix du visiteur', async () => {
 		const { nav, registre } = await arriver('/');
 		registre.positionPrivee(POSITION_APPAREIL);

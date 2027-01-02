@@ -10,8 +10,9 @@ n'apporterait rien.
 Une seule vue n'entre pas dans la requête (janvier 2027) : celle que « Autour de moi » centre sur la position de
 l'appareil, à moins de 200 m, même après un zoom du visiteur. L'adresse de la page part chez l'hébergeur au
 rechargement et chez qui reçoit le lien, alors que la page Protection des données dit que la position ne quitte pas
-l'appareil. La carte déplacée plus loin, ou une adresse choisie dans la recherche, s'écrivent de nouveau. Une vue hors
-du globe (`vue=91,6,12`) est ignorée à la lecture.
+l'appareil. La distance se juge sur les coordonnées arrondies que l'adresse écrirait. La carte déplacée plus loin, ou
+une adresse choisie dans la recherche, s'écrivent de nouveau. Une vue hors du globe (`vue=91,6,12`) est ignorée à la
+lecture.
 
 La fiche du Grand Conseil, la seule qui n'est pas celle d'une commune, suit la même règle (J1) : `/grand-conseil`,
 pré-générée et dans le sitemap, et `/grand-conseil?c=vd/26_INT_140` pour un Objet ou une Séance ouverts. Le registre ne

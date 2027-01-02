@@ -94,6 +94,24 @@ interface Lieu {
 	attrs: { origin: string; label: string; detail?: string; lat: number; lon: number };
 }
 
+/** Ouest, sud, est, nord (degrés) : la Suisse, largement. */
+const SUISSE = [5.5, 45.5, 11, 48];
+
+/** Un libellé et une position en Suisse : sans eux, le résultat ne se montre pas, ou la carte ne peut pas y aller. */
+function lisible(l: Partial<Lieu> | null): l is Lieu {
+	const { label, lon, lat } = l?.attrs ?? {};
+	const [ouest, sud, est, nord] = SUISSE;
+	return (
+		typeof label === 'string' &&
+		typeof lon === 'number' &&
+		typeof lat === 'number' &&
+		lon >= ouest &&
+		lon <= est &&
+		lat >= sud &&
+		lat <= nord
+	);
+}
+
 const TYPES: Record<string, string> = { address: 'Adresse', zipcode: 'NPA', gazetteer: 'Lieu' };
 
 /**
@@ -120,8 +138,9 @@ const nettoyer = (label: string) =>
 		.replace(/^(.+) - \1$/, '$1');
 
 /**
- * Adresses et lieux swisstopo (geo.admin.ch) du canton pour une saisie. Rejette si swisstopo est injoignable, trop
- * lent (`delaiDepasse`), ou répond une erreur HTTP ou autre chose qu'une liste : la Recherche le dit, au lieu d'annoncer qu'il n'y a rien.
+ * Adresses et lieux swisstopo (geo.admin.ch) du canton pour une saisie. Un résultat illisible est sauté. Rejette si
+ * swisstopo est injoignable, trop lent (`delaiDepasse`), ou répond une erreur HTTP, autre chose qu'une liste, ou une
+ * liste dont aucun résultat ne se lit : la Recherche le dit, au lieu d'annoncer qu'il n'y a rien.
  */
 export async function chercherAdresses(
 	f: typeof fetch,
@@ -142,9 +161,11 @@ export async function chercherAdresses(
 	}).toString();
 	const r = await requeteAvecDelai(f, url);
 	if (!r.ok) throw new Error(`Recherche swisstopo : HTTP ${r.status}`);
-	const json: { results?: Lieu[] } | null = await r.json();
+	const json: { results?: (Partial<Lieu> | null)[] } | null = await r.json();
 	if (!Array.isArray(json?.results)) throw new Error('Recherche swisstopo : réponse sans liste de résultats');
-	return json.results
+	const lieux = json.results.filter(lisible);
+	if (json.results.length && !lieux.length) throw new Error('Recherche swisstopo : résultats tous illisibles');
+	return lieux
 		.filter((l) => vaudois(l, communes))
 		.map(({ attrs: a }) => ({
 			type: 'adresse',

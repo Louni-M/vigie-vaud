@@ -132,6 +132,38 @@ describe('adresses et lieux swisstopo', () => {
 		}
 	);
 
+	describe('un résultat illisible', () => {
+		const bon = lieu('address', 'Rue de Test 1 <b>1009 Pully</b>', 'rue de test 1 1009 pully ch vd');
+		const sans = (attrs: object) => ({ attrs: { ...bon.attrs, ...attrs } });
+		const ILLISIBLES: [string, unknown][] = [
+			['sans position', { attrs: { origin: 'address', label: 'Test', detail: 'rue de test ch vd' } }],
+			['à la position en texte', sans({ lon: '6.65', lat: '46.51' })],
+			['à la position nulle', sans({ lon: null, lat: null })],
+			['à la longitude et la latitude échangées', sans({ lon: 46.51, lat: 6.65 })],
+			['aux coordonnées suisses en mètres', sans({ lon: 2_540_000, lat: 1_151_000 })],
+			['sans libellé', sans({ label: undefined })],
+			['sans attributs', {}],
+			['nul', null]
+		];
+
+		it.each(ILLISIBLES)('%s est sauté, et les autres restent', async (_, illisible) => {
+			const trouvees = await chercherAdresses(async () => reponse({ results: [illisible, bon] }), 'test', [PULLY]);
+			expect(trouvees.map((r) => r.libelle)).toEqual(['Rue de Test 1 1009 Pully']);
+		});
+
+		it.each(ILLISIBLES)('%s et seul : la réponse est un échec', async (_, illisible) => {
+			await expect(chercherAdresses(async () => reponse({ results: [illisible] }), 'test', [PULLY])).rejects.toThrow(
+				'illisibles'
+			);
+		});
+
+		it('ne change rien à une réponse vide, ou dont tous les résultats sont hors du canton', async () => {
+			const geneve = { attrs: { ...bon.attrs, detail: 'rue du lac 1 1200 geneve ch ge', lon: 6.14, lat: 46.2 } };
+			for (const results of [[], [geneve]])
+				expect(await chercherAdresses(async () => reponse({ results }), 'test', [PULLY])).toEqual([]);
+		});
+	});
+
 	it('rejette quand swisstopo est injoignable ou ne répond pas à temps', async () => {
 		await expect(chercherAdresses(() => Promise.reject(new TypeError('réseau')), 'pully', [PULLY])).rejects.toThrow(
 			'réseau'

@@ -51,23 +51,26 @@ test('la position n’entre pas dans l’adresse, ni à l’arrivée sur elle, n
 });
 
 test.describe('sur bureau', { tag: '@bureau' }, () => {
-	test('une position qui arrive après le choix d’une commune ne déplace plus la carte', async ({ page }) => {
-		await page.addInitScript((coords) => {
-			navigator.geolocation.getCurrentPosition = (ok) =>
-				addEventListener('position-factice', () => ok({ coords } as GeolocationPosition), { once: true });
-		}, POSITION);
-		await arriver(page, '/');
-		const bouton = page.getByRole('button', { name: /Autour de moi|Localisation en cours/ });
-		await bouton.click();
-		await expect(bouton).toBeDisabled();
+	const REPRISES: [string, (page: Page) => Promise<unknown>][] = [
+		['le choix d’une rubrique', (p) => p.locator('.sommaire [data-rubrique="routes"]').click()],
+		['une saisie', (p) => p.getByRole('searchbox').fill('Morges')],
+		['Échap dans le champ', (p) => p.getByRole('searchbox').press('Escape')]
+	];
+	for (const [quoi, reprendre] of REPRISES)
+		test(`une position qui arrive après ${quoi} est ignorée`, async ({ page }) => {
+			await page.addInitScript((coords) => {
+				navigator.geolocation.getCurrentPosition = (ok) =>
+					addEventListener('position-factice', () => ok({ coords } as GeolocationPosition), { once: true });
+			}, POSITION);
+			await arriver(page, '/');
+			const bouton = page.getByRole('button', { name: /Autour de moi|Localisation en cours/ });
+			await bouton.click();
+			await expect(bouton).toBeDisabled();
 
-		await page.getByRole('searchbox').fill('Morges');
-		await page.getByRole('button', { name: /^Commune\s*Morges$/ }).click();
-		await expect(page.getByRole('heading', { name: 'Morges', level: 2 })).toBeVisible();
-		await expect(bouton).toBeEnabled();
-		await page.evaluate(() => dispatchEvent(new Event('position-factice')));
-		await page.waitForTimeout(500);
-		await expect(page.getByRole('searchbox')).toHaveValue('Morges');
-		await expect(page).toHaveURL('/commune/morges');
-	});
+			await reprendre(page);
+			await expect(bouton).toBeEnabled();
+			await page.evaluate(() => dispatchEvent(new Event('position-factice')));
+			await page.waitForTimeout(500);
+			await expect(page.getByRole('searchbox')).not.toHaveValue('Votre position');
+		});
 });

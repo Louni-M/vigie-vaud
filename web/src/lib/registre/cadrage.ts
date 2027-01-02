@@ -1,4 +1,5 @@
 import type { Centre, Emprise } from '#lib/types.js';
+import { coordonnee } from './url.js';
 
 /** Ordonnée de Mercator d'une latitude (degrés), celle de la carte : la symétrie se fait à l'écran, pas en degrés. */
 const versY = (lat: number) => Math.log(Math.tan(Math.PI / 4 + (lat * Math.PI) / 360));
@@ -21,9 +22,13 @@ type Point = Pick<Centre, 'lon' | 'lat'>;
 
 /** Rayon (m) autour de la position de l'appareil où le centre d'une vue dirait encore où elle est. */
 export const RAYON_PRIVE = 200;
-/** Mètres par degré de latitude. */
+/** Mètres par degré de latitude : une valeur ronde, et la Terre prise pour une sphère. `MARGE` couvre l'écart (0,3 m). */
 const DEGRE = 111_320;
+const MARGE = 1;
 
-/** Les deux points sont à moins de `RAYON_PRIVE` l'un de l'autre. */
-export const autourDe = (a: Point, b: Point): boolean =>
-	Math.hypot((a.lon - b.lon) * Math.cos((a.lat * Math.PI) / 180), a.lat - b.lat) * DEGRE < RAYON_PRIVE;
+/** Une vue centrée sur `centre`, telle que l'adresse l'écrirait, serait à moins de `RAYON_PRIVE` de `position`. */
+export function autourDe(position: Point, centre: Point): boolean {
+	const dLat = Number(coordonnee(centre.lat)) - position.lat;
+	const dLon = (Number(coordonnee(centre.lon)) - position.lon) * Math.cos((position.lat * Math.PI) / 180);
+	return Math.hypot(dLat, dLon) * DEGRE < RAYON_PRIVE + MARGE;
+}
