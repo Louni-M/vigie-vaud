@@ -22,6 +22,11 @@ ne touche pas à l'état des sources. Pour les communes scrapées, l'issue `impo
 plateforme (« Import en échec : i-web »), comme l'issue `a-verifier` (« À vérifier : i-web »), qui liste les conseils
 sans aucune nouvelle Séance, tenue ou annoncée, depuis 9 mois.
 
+Dès que `etat-sites.json` existe dans le dépôt de données, le passage ne lit plus aucun site de commune : la machine de
+lecture s'en charge (`machine_lecture.py`, ADR 0023). Le passage publie ce qu'elle a écrit, accorde les mêmes issues, et
+ouvre « Lecture des sites arrêtée » (`lecture-sites`) quand aucune lecture n'a abouti depuis plus de 24 h. Tant que ce
+fichier manque, tout ce qui précède vaut.
+
 En local, contre un clone du dépôt de données (depuis `pipeline/`) :
 
     uv run python cron.py --depot ../../vigie-vaud-donnees --sans-push
@@ -54,7 +59,7 @@ import sys
 import time
 import traceback
 from collections.abc import Callable, Collection, Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import UTC, date, datetime, timedelta
 from datetime import time as time_du_jour
 from pathlib import Path
@@ -63,7 +68,16 @@ from typing import Protocol
 import httpx
 from pydantic import ValidationError
 
-from conseils import OpenParlData, importer_conseils, lire_imports, lire_premiers_imports
+from conseils import (
+    FICHIER_IMPORT,
+    OpenParlData,
+    ecrire,
+    importer_conseils,
+    lire_dates_import,
+    lire_imports,
+    lire_premiers_imports,
+    reconstruire,
+)
 from incidents import ID_SOURCE as ID_INCIDENTS
 from incidents import Bilan as BilanIncidents
 from incidents import importer_les_incidents
@@ -77,6 +91,7 @@ from schema import (
     EtatSource,
     EtatSources,
     FichierSources,
+    ImportConseils,
     Plateforme,
     Sonde,
     Source,
@@ -112,8 +127,8 @@ Touchee = tuple[Source, str]
 
 
 class ClientIssues(Protocol):
-    """Les issues `panne-source`, `import-conseils`, `a-verifier` et `retrait-sans-effet` du dépôt de données :
-    `IssuesGitHub` en production, `IssuesAffichees` sans push. Une erreur de l'API lève `httpx.HTTPError`."""
+    """Les issues `panne-source`, `import-conseils`, `a-verifier`, `retrait-sans-effet` et `lecture-sites` du dépôt de
+    données : `IssuesGitHub` en production, `IssuesAffichees` sans push. Une erreur de l'API lève `httpx.HTTPError`."""
 
     def signalees(self, sources: list[Source]) -> set[str] | None:
         """Identifiants des `sources` qui ont une issue `panne-source` ouverte, ou `None` pour un client qui ne voit
@@ -171,6 +186,17 @@ class ClientIssues(Protocol):
     def retraits_en_effet(self) -> None:
         """Chaque retrait de l'issue ouverte a de nouveau effet."""
 
+    def arret_signale(self) -> bool | None:
+        """Vrai si l'issue `lecture-sites` est ouverte, ou `None` pour un client qui ne voit pas les issues : le
+        passage lui signale alors l'arrêt à chaque passage, sans retour."""
+
+    def lecture_arretee(self, derniere: datetime | None) -> None:
+        """Aucune lecture des sites n'a abouti depuis plus de 24 h, sans issue ouverte ; `derniere` est l'heure de la
+        dernière, `None` si `etat-sites.json` ne se lit pas."""
+
+    def lecture_de_retour(self, derniere: datetime) -> None:
+        """Une lecture des sites a de nouveau abouti, à `derniere`, et l'issue est ouverte."""
+
 
 class IssuesAffichees:
     """Client d'issues du mode local : il affiche ce qu'il signalerait, sans rien ouvrir."""
@@ -220,6 +246,15 @@ class IssuesAffichees:
     def retraits_en_effet(self) -> None:
         print(RETRAITS_EN_EFFET)
 
+    def arret_signale(self) -> None:
+        return None
+
+    def lecture_arretee(self, derniere: datetime | None) -> None:
+        print(f"{TITRE_ARRET} : {_constat_arret(derniere)}")
+
+    def lecture_de_retour(self, derniere: datetime) -> None:
+        print(_retour_lecture(derniere))
+
 
 ETIQUETTE_PANNE = "panne-source"
 ETIQUETTE_IMPORT = "import-conseils"
@@ -248,6 +283,14 @@ IMPORTS = SorteIssue(
     touchees="Communes sans import réussi",
     revenues="De nouveau importées",
     retour="Le conseil de chaque commune de {plateforme} est de nouveau importé",
+)
+# La même issue une fois les sites lus par la machine de lecture (ADR 0023) : la cause n'est plus au même endroit.
+IMPORTS_MACHINE = replace(
+    IMPORTS,
+    suite="La machine de lecture réessaie l'import toutes les 3 heures ; son journal donne la cause de chaque échec "
+    "(marche à suivre : `docs/machine-de-lecture.md` du dépôt principal). Une commune n'est pas en panne pour "
+    "autant : le site garde ce qui a déjà été importé et seul le badge de fraîcheur vieillit. "
+    f"{_SUITE_LISTE}",
 )
 A_VERIFIER = SorteIssue(
     etiquette=ETIQUETTE_A_VERIFIER,
@@ -365,6 +408,16 @@ class IssuesGitHub:
 
     def retraits_en_effet(self) -> None:
         self._fermer(ETIQUETTE_RETRAITS, TITRE_RETRAITS, RETRAITS_EN_EFFET)
+
+    def arret_signale(self) -> bool:
+        return any(i["title"] == TITRE_ARRET for i in self._issues_ouvertes(ETIQUETTE_ARRET))
+
+    def lecture_arretee(self, derniere: datetime | None) -> None:
+        corps = {"title": TITRE_ARRET, "body": corps_arret(derniere), "labels": [ETIQUETTE_ARRET]}
+        self._requete("POST", self._api, json=corps)
+
+    def lecture_de_retour(self, derniere: datetime) -> None:
+        self._fermer(ETIQUETTE_ARRET, TITRE_ARRET, _retour_lecture(derniere))
 
     def _fermer(self, etiquette: str, titre: str, commentaire: str) -> None:
         """Commente puis ferme les issues ouvertes `etiquette` de ce titre."""
@@ -495,6 +548,33 @@ def corps_retraits(constat: ConstatRetraits) -> str:
     return "\n\n".join(parties)
 
 
+# --- Issue `lecture-sites` (ADR 0023) : la machine de lecture s'est arrêtée --------------------------------------
+
+ETIQUETTE_ARRET = "lecture-sites"
+TITRE_ARRET = "Lecture des sites arrêtée"
+DELAI_AVANT_ISSUE_ARRET = timedelta(hours=24)
+
+
+def _constat_arret(derniere: datetime | None) -> str:
+    if derniere is None:
+        return f"`{FICHIER_ETAT_SITES}` ne se lit pas : l'heure de la dernière lecture est inconnue."
+    return f"Aucune lecture des sites des communes n'a abouti depuis le {derniere:%Y-%m-%d à %H:%M} UTC."
+
+
+def _retour_lecture(derniere: datetime) -> str:
+    return f"La lecture des sites a repris : dernière lecture le {derniere:%Y-%m-%d à %H:%M} UTC."
+
+
+def corps_arret(derniere: datetime | None) -> str:
+    return (
+        f"{_constat_arret(derniere)} La machine de lecture en fait une toutes les 3 heures.\n\n"
+        "Rien n'est effacé et aucune commune ne passe en panne : le site garde ce qui a déjà été importé, et le badge "
+        "de fraîcheur des communes scrapées vieillit.\n\n"
+        "Marche à suivre : `docs/machine-de-lecture.md` du dépôt principal. Le cron commentera puis fermera cette "
+        "issue à la première lecture aboutie."
+    )
+
+
 def titre_import(conseil: Source) -> str:
     return f"Import en échec : {conseil.nom}"
 
@@ -547,8 +627,19 @@ def passage(
     communes. Un `rattrapage_cible` (une plateforme ou le n° OFS d'une commune scrapée, lancé à la main) relit tout
     le site des seules communes visées, à toute heure, chacune sondée d'abord comme au passage ordinaire, sans
     plafond de requêtes mais au même débit, sans toucher à OpenParlData, aux sondes des sources ni aux autres
-    communes ; une cible qui ne désigne aucune commune scrapée lève `ValueError` avant toute écriture."""
+    communes ; une cible qui ne désigne aucune commune scrapée lève `ValueError` avant toute écriture.
+
+    Dès que `etat-sites.json` existe, la machine de lecture lit les sites (ADR 0023) et le passage ne leur envoie plus
+    aucune requête, même si ce fichier est illisible. Il en copie les états et les réseaux bloqués dans
+    `etat-sources.json` ; la phase des sites des communes en fusionne les dates et refait les fichiers de lecture
+    (`publier_les_sites`). Un `rattrapage_cible` lève alors `ValueError` avant toute écriture."""
     rattrapes = conseils_rattrapes(sources, rattrapage, rattrapage_cible)
+    bascule = (depot / FICHIER_ETAT_SITES).exists()
+    if bascule and rattrapage_cible is not None:
+        raise ValueError(
+            "rattrapage ciblé : les sites sont lus par la machine de lecture, qui le lance elle-même "
+            "(docs/machine-de-lecture.md)"
+        )
     genere = a_la_seconde(horloge())
     lu = lire_etat(depot / FICHIER_ETAT)
     precedent = lu.sources if lu else {}
@@ -563,23 +654,33 @@ def passage(
             continue
         heure = a_la_seconde(horloge())
         etats[source.id] = _suivant(precedent.get(source.id), heure, sonder(client, source.sonde))
-    robot = robot_des_sources(
-        client,
-        sources,
-        horloge,
-        attendre,
-        resoudre,
-        rattrapage=rattrapage_cible is not None,
-        bloques=lu.reseaux if lu else {},
-        alternance=alternance,
-    )
-    sondes, sautes = sonder_les_sites(robot, sources, precedent, lire_imports(depot), horloge, rattrapes)
+    bloques = lu.reseaux if lu else {}
+    robot, sautes = None, {}
+    etat_sites = lire_etat_sites(depot) if bascule else None
+    if bascule:
+        # Illisible : les sites gardent l'état du passage précédent, et l'issue d'arrêt le dit.
+        connus = etat_sites.sources if etat_sites else precedent
+        sondes = {s.id: connus[s.id] for s in sites_sondes(sources) if s.id in connus}
+        bloques = etat_sites.reseaux if etat_sites else bloques
+    else:
+        robot = robot_des_sources(
+            client,
+            sources,
+            horloge,
+            attendre,
+            resoudre,
+            rattrapage=rattrapage_cible is not None,
+            bloques=bloques,
+            alternance=alternance,
+        )
+        sondes, sautes = sonder_les_sites(robot, sources, precedent, lire_imports(depot), horloge, rattrapes)
+        bloques = robot.reseaux_bloques()
     etats |= sondes
     incidents = next((s for s in sources.sources if s.id == ID_INCIDENTS), None)
     if incidents is not None and incidents.id in precedent:
         # L'état des Incidents est celui de leur propre phase, qui suit : celui du passage précédent jusque-là.
         etats[incidents.id] = precedent[incidents.id]
-    etat = EtatSources(version=1, genere=genere, sources=etats, reseaux=robot.reseaux_bloques())
+    etat = EtatSources(version=1, genere=genere, sources=etats, reseaux=bloques)
     (depot / FICHIER_ETAT).write_text(etat.model_dump_json(indent=2) + "\n", encoding="utf-8")
     shutil.rmtree(depot / "schema", ignore_errors=True)
     shutil.copytree(DOSSIER_SCHEMA, depot / "schema")
@@ -606,9 +707,18 @@ def passage(
 
     opd = OpenParlData(client, horloge, attendre)
     importer_les_conseils(
-        depot, sources, opd, robot, horloge, issues, rattrapes, sautes, lambda phase: fin_de_phase(message(phase))
+        depot,
+        sources,
+        opd,
+        robot,
+        horloge,
+        issues,
+        rattrapes,
+        sautes,
+        lambda phase: fin_de_phase(message(phase)),
+        etat_sites,
     )
-    if robot.reseaux_bloques() != etat.reseaux:
+    if robot is not None and robot.reseaux_bloques() != etat.reseaux:
         # Un réseau bloqué pendant l'import : le passage suivant doit le savoir pour le tester d'abord.
         etat = etat.model_copy(update={"reseaux": robot.reseaux_bloques()})
         (depot / FICHIER_ETAT).write_text(etat.model_dump_json(indent=2) + "\n", encoding="utf-8")
@@ -947,16 +1057,46 @@ def sans_les_sautes(conseils: list[Source], dus: Collection[str], sautes: Mappin
     return set(dus) - sautes.keys()
 
 
+PHASE_SITES = "sites des communes"
+
+
+def publier_les_sites(
+    depot: Path, sources: FichierSources, etat_sites: EtatSites | None, horloge: Callable[[], datetime]
+) -> dict[str, datetime]:
+    """Publie ce que la machine de lecture a écrit : ses dates entrent dans `conseils/import.json`, et les fichiers de
+    lecture sont refaits depuis l'archive. Une date ne recule jamais, et un premier import déjà noté reste. Rend les
+    dates des derniers imports réussis. `etat_sites` est `None` s'il est illisible : les dates ne changent pas."""
+    dates = lire_dates_import(depot)
+    if etat_sites is not None:
+        heure = a_la_seconde(horloge())
+        connues = dates or ImportConseils(version=1, genere=heure, conseils={})
+        dates = ImportConseils(
+            version=1,
+            genere=heure,
+            conseils=_plus_recentes(connues.conseils, etat_sites.conseils),
+            premiers=etat_sites.premiers | connues.premiers,
+            rattrapages=_plus_recentes(connues.rattrapages, etat_sites.rattrapages),
+        )
+        ecrire(depot, {FICHIER_IMPORT: dates}, heure)
+    reconstruire(depot, sources, horloge)
+    return dict(dates.conseils) if dates else {}
+
+
+def _plus_recentes(a: Mapping[str, datetime], b: Mapping[str, datetime]) -> dict[str, datetime]:
+    return {cle: max(h for h in (a.get(cle), b.get(cle)) if h is not None) for cle in sorted({*a, *b})}
+
+
 def importer_les_conseils(
     depot: Path,
     sources: FichierSources,
     opd: OpenParlData,
-    robot: Robot,
+    robot: Robot | None,
     horloge: Callable[[], datetime],
     issues: ClientIssues,
     rattrapes: Collection[str] | None = None,
     sautes: Mapping[str, str] | None = None,
     fin_de_phase: Callable[[str], None] = lambda phase: None,
+    etat_sites: EtatSites | None = None,
 ) -> None:
     """Importe les conseils dus (pour un rattrapage, ceux de `rattrapes`, depuis tout l'historique) en deux phases,
     chacune suivie de `fin_de_phase`, appelé avec le nom de la phase : ceux d'OpenParlData, puis ceux des sites des communes, lus ensemble, un fil par
@@ -965,7 +1105,11 @@ def importer_les_conseils(
     à ce passage et pourquoi (sonde en échec, `Crawl-delay` trop long) : leur import du jour est sauté, ce qui vaut un
     import en échec ordinaire. Seules les sondes
     décident d'une panne : l'import ne touche pas à l'état des sources, et une erreur de l'API des issues est
-    affichée sans faire échouer le passage."""
+    affichée sans faire échouer le passage.
+
+    Sans `robot`, c'est la machine de lecture qui lit les sites (ADR 0023) : leur phase publie ce qu'elle a écrit
+    (`publier_les_sites`), d'après `etat_sites` (`None` s'il est illisible), et le passage accorde aussi l'issue
+    `lecture-sites`."""
     conseils = [s for s in sources.sources if s.conseil is not None]
     if not conseils:
         return
@@ -977,21 +1121,25 @@ def importer_les_conseils(
     apres = avant
     phases = {
         "conseils d'OpenParlData": {s.conseil.cle for s in conseils if s.site is None} & dus,
-        "sites des communes": {s.conseil.cle for s in conseils if s.site is not None} & dus,
+        PHASE_SITES: {s.conseil.cle for s in conseils if s.site is not None} & dus,
     }
     for phase, dus_de_la_phase in phases.items():
-        if not dus_de_la_phase:
+        publication = robot is None and phase == PHASE_SITES
+        if not dus_de_la_phase and not publication:
             continue
         try:
-            apres = importer_conseils(
-                depot,
-                sources,
-                opd,
-                horloge,
-                dus=dus_de_la_phase,
-                rattrapage=rattrapes is not None,
-                robot=robot,
-            ).conseils
+            if publication:
+                apres = publier_les_sites(depot, sources, etat_sites, horloge)
+            else:
+                apres = importer_conseils(
+                    depot,
+                    sources,
+                    opd,
+                    horloge,
+                    dus=dus_de_la_phase,
+                    rattrapage=rattrapes is not None,
+                    robot=robot,
+                ).conseils
         except Exception:
             # Une erreur imprévue (archive illisible, bogue) vaut un échec de tous les conseils dus de la phase :
             # l'état des sources est tout de même publié, et l'issue `import-conseils` s'ouvrira au-delà de 24 h.
@@ -1008,6 +1156,13 @@ def importer_les_conseils(
         # passage ordinaire suivant accorde les issues.
         return
     try:
+        if robot is not None:
+            _accorder_issues_import_sites(issues, IMPORTS, sources, avant, apres, heure)
+        elif etat_sites is not None:
+            # À l'heure de la dernière lecture, pas à celle du passage : un arrêt de la machine ne met aucune commune
+            # en échec. Avec un fichier illisible, ces issues ne bougent pas.
+            derniere = etat_sites.derniere_lecture
+            _accorder_issues_import_sites(issues, IMPORTS_MACHINE, sources, avant, apres, derniere)
         _accorder_issues_import(issues, sources, avant, apres, heure)
     except httpx.HTTPError as e:
         print(f"Issues import-conseils non mises à jour, le passage suivant réessaiera : {e}", file=sys.stderr)
@@ -1015,6 +1170,24 @@ def importer_les_conseils(
         _accorder_issues_a_verifier(issues, depot, sources, heure)
     except httpx.HTTPError as e:
         print(f"Issues a-verifier non mises à jour, le passage suivant réessaiera : {e}", file=sys.stderr)
+    if robot is not None:
+        return
+    try:
+        _accorder_issue_arret(issues, etat_sites, heure)
+    except httpx.HTTPError as e:
+        print(f"Issue lecture-sites non mise à jour, le passage suivant réessaiera : {e}", file=sys.stderr)
+
+
+def _accorder_issue_arret(issues: ClientIssues, etat_sites: EtatSites | None, heure: datetime) -> None:
+    """L'issue `lecture-sites` : ouverte quand aucune lecture des sites n'a abouti depuis plus de 24 h, ou quand
+    `etat-sites.json` ne se lit pas, fermée à la première lecture aboutie."""
+    derniere = etat_sites.derniere_lecture if etat_sites else None
+    arretee = derniere is None or heure - derniere > DELAI_AVANT_ISSUE_ARRET
+    signalee = issues.arret_signale()
+    if arretee and not signalee:
+        issues.lecture_arretee(derniere)
+    elif signalee and not arretee:
+        issues.lecture_de_retour(derniere)
 
 
 MOIS_AVANT_A_VERIFIER = 9
@@ -1070,6 +1243,34 @@ def _accorder_issue_retraits(issues: ClientIssues, depot: Path) -> None:
 DELAI_AVANT_ISSUE_IMPORT = timedelta(hours=24)
 
 
+def _import_perime(imports: Mapping[str, datetime], conseil: Source, heure: datetime) -> bool:
+    dernier = imports.get(conseil.conseil.cle)
+    return dernier is not None and heure - dernier > DELAI_AVANT_ISSUE_IMPORT
+
+
+def _accorder_issues_import_sites(
+    issues: ClientIssues,
+    sorte: SorteIssue,
+    sources: FichierSources,
+    avant: Mapping[str, datetime],
+    apres: Mapping[str, datetime],
+    heure: datetime,
+) -> None:
+    """L'issue d'import de chaque plateforme (« Import en échec : i-web »), avec la liste de ses communes sans import
+    réussi depuis plus de 24 h à `heure`, ou jamais importées."""
+    sites = sites_sondes(sources)
+    touchees = {}
+    for site in sites:
+        dernier = apres.get(site.conseil.cle)
+        if dernier is None:
+            touchees[site.id] = "aucun import réussi"
+        elif _import_perime(apres, site, heure):
+            touchees[site.id] = f"dernier import réussi le {dernier:%Y-%m-%d à %H:%M} UTC"
+    _accorder_issues_plateformes(
+        issues, sorte, sources, touchees, {s.id for s in sites if _import_perime(avant, s, heure)}
+    )
+
+
 def _accorder_issues_import(
     issues: ClientIssues,
     sources: FichierSources,
@@ -1077,36 +1278,17 @@ def _accorder_issues_import(
     apres: Mapping[str, datetime],
     heure: datetime,
 ) -> None:
-    """Ouvre l'issue de chaque conseil sans import réussi depuis plus de 24 h qui n'en a pas, et ferme celle de
-    chaque conseil importé depuis. Un conseil qui n'a jamais été importé n'a pas de date d'où compter : il est dû à
-    chaque passage, et son issue s'ouvre dès qu'il manque encore à `apres`. Pour les communes scrapées, l'issue est
-    celle de leur plateforme (« Import en échec : i-web »), avec la liste des communes touchées."""
-
-    def perime(imports: Mapping[str, datetime], conseil: Source) -> bool:
-        dernier = imports.get(conseil.conseil.cle)
-        return dernier is not None and heure - dernier > DELAI_AVANT_ISSUE_IMPORT
-
-    def en_echec(conseil: Source) -> bool:
-        return conseil.conseil.cle not in apres or perime(apres, conseil)
-
-    sites = sites_sondes(sources)
-    touchees = {}
-    for site in sites:
-        if en_echec(site):
-            dernier = apres.get(site.conseil.cle)
-            touchees[site.id] = f"dernier import réussi le {dernier:%Y-%m-%d à %H:%M} UTC" if dernier else (
-                "aucun import réussi"
-            )
-    _accorder_issues_plateformes(issues, IMPORTS, sources, touchees, {s.id for s in sites if perime(avant, s)})
-
+    """Ouvre l'issue de chaque conseil d'OpenParlData sans import réussi depuis plus de 24 h qui n'en a pas, et ferme
+    celle de chaque conseil importé depuis. Un conseil qui n'a jamais été importé n'a pas de date d'où compter : il est
+    dû à chaque passage, et son issue s'ouvre dès qu'il manque encore à `apres`."""
     conseils = [s for s in sources.sources if s.conseil is not None and s.site is None]
     signales = issues.imports_signales(conseils)
     for conseil in conseils:
         dernier = apres.get(conseil.conseil.cle)
-        if dernier is None or perime(apres, conseil):
+        if dernier is None or _import_perime(apres, conseil, heure):
             if signales is None or conseil.id not in signales:
                 issues.import_en_echec(conseil, dernier)
-        elif conseil.id in signales if signales is not None else perime(avant, conseil):
+        elif conseil.id in signales if signales is not None else _import_perime(avant, conseil, heure):
             issues.import_retour(conseil, dernier)
 
 

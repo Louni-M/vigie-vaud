@@ -118,6 +118,15 @@ class IssuesFactices:
     def retraits_en_effet(self):
         self.signalements.append(("retraits_en_effet",))
 
+    def arret_signale(self):
+        return None
+
+    def lecture_arretee(self, derniere):
+        self.signalements.append(("lecture_arretee", derniere and derniere.isoformat()))
+
+    def lecture_de_retour(self, derniere):
+        self.signalements.append(("lecture_de_retour", derniere.isoformat()))
+
 
 def _sans_attente(secondes):
     """L'horloge de ces passages est figée : l'import des conseils n'a pas à attendre entre deux requêtes."""
