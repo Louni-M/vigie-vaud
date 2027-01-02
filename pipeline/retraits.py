@@ -163,6 +163,31 @@ def appliquer_retraits(
     return corriges
 
 
+class RetraitNonApplique(Exception):
+    """Un élément qui vient d'être lu porte un retrait à empreinte que la machine de lecture ne peut pas appliquer."""
+
+
+def appliquer_retraits_aux_lus(
+    lus: Mapping[str, Objet | Seance], retraits: Mapping[str, list[Retrait]], cle: bytes | None
+) -> dict[str, Objet | Seance]:
+    """Les éléments `lus` d'un conseil, leurs retraits appliqués, pour la machine de lecture (ADR 0023). Elle a sa
+    propre copie de la clé : si celle-ci manque ou n'est pas la bonne, corriger au rang ou laisser passer l'élément
+    publierait le nom sans que rien ne le signale. Un retrait à empreinte invérifiable ou sans effet lève donc
+    `RetraitNonApplique`, et rien de ce conseil n'est écrit."""
+    for cle_element, element in lus.items():
+        for retrait in retraits.get(cle_element, []):
+            if retrait.empreinte is None:
+                continue
+            if cle is None:
+                raison = f"{VARIABLE_CLE} absente"
+            elif _corriger(element, retrait, cle) is None:
+                raison = "aucun point n'a cette empreinte : clé fausse, ou titre changé par la source"
+            else:
+                continue
+            raise RetraitNonApplique(f"retrait non appliqué à {cle_element}, « {cible_affichee(retrait)} » : {raison}")
+    return {**lus, **appliquer_retraits(lus, retraits, cle)}
+
+
 @dataclass(frozen=True)
 class ConstatRetraits:
     """Ce que le cron signale des retraits, sans jamais leur texte : ceux qui sont sans effet sur l'élément de

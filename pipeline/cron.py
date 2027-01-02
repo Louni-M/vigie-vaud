@@ -73,6 +73,7 @@ from schema import (
     DOSSIER_SCHEMA,
     FUSEAU,
     RACINE,
+    EtatSites,
     EtatSource,
     EtatSources,
     FichierSources,
@@ -85,6 +86,8 @@ from sites_communaux import mois_plus_tot
 from sonde_sites import sonder_site
 
 FICHIER_ETAT = "etat-sources.json"
+# Écrit par la machine de lecture (`machine_lecture.py`, ADR 0023) : tant qu'il manque, le passage lit les sites.
+FICHIER_ETAT_SITES = "etat-sites.json"
 ECHECS_AVANT_PANNE = 2
 # L'adresse du dépôt vient de `config.json`, puisque le dépôt est renommé à la fin de J0.
 USER_AGENT = f"VigieVaud-sonde (+{json.loads((RACINE / 'config.json').read_text(encoding='utf-8'))['depot']})"
@@ -545,9 +548,9 @@ def passage(
     le site des seules communes visées, à toute heure, chacune sondée d'abord comme au passage ordinaire, sans
     plafond de requêtes mais au même débit, sans toucher à OpenParlData, aux sondes des sources ni aux autres
     communes ; une cible qui ne désigne aucune commune scrapée lève `ValueError` avant toute écriture."""
-    rattrapes = _rattrapes(sources, rattrapage, rattrapage_cible)
-    genere = _a_la_seconde(horloge())
-    lu = _lire_etat(depot / FICHIER_ETAT)
+    rattrapes = conseils_rattrapes(sources, rattrapage, rattrapage_cible)
+    genere = a_la_seconde(horloge())
+    lu = lire_etat(depot / FICHIER_ETAT)
     precedent = lu.sources if lu else {}
     etats: dict[str, EtatSource] = {}
     for source in sources.sources:
@@ -558,7 +561,7 @@ def passage(
             if source.id in precedent:
                 etats[source.id] = precedent[source.id]
             continue
-        heure = _a_la_seconde(horloge())
+        heure = a_la_seconde(horloge())
         etats[source.id] = _suivant(precedent.get(source.id), heure, sonder(client, source.sonde))
     robot = robot_des_sources(
         client,
@@ -587,7 +590,7 @@ def passage(
     fin_de_phase(message("sondes"))
 
     if incidents is not None and rattrapage_cible is None:
-        heure = _a_la_seconde(horloge())
+        heure = a_la_seconde(horloge())
         bilan = _lire_les_incidents(depot, client, heure)
         etats[incidents.id] = _suivant(precedent.get(incidents.id), heure, bilan.motif)
         etat = etat.model_copy(update={"sources": dict(etats)})
@@ -635,7 +638,7 @@ def _lire_les_incidents(depot: Path, client: httpx.Client, heure: datetime) -> B
     return bilan
 
 
-def _rattrapes(sources: FichierSources, rattrapage: bool, cible: str | None) -> frozenset[str] | None:
+def conseils_rattrapes(sources: FichierSources, rattrapage: bool, cible: str | None) -> frozenset[str] | None:
     """Les clés des conseils qu'un rattrapage relit en entier : ceux d'OpenParlData pour un `rattrapage`, ceux des
     communes scrapées de la plateforme ou du n° OFS `cible` pour un rattrapage ciblé ; `None` pour un passage
     ordinaire. Lève `ValueError` si les deux sont demandés, ou si `cible` ne désigne aucune commune scrapée."""
@@ -647,7 +650,7 @@ def _rattrapes(sources: FichierSources, rattrapage: bool, cible: str | None) -> 
         raise ValueError("un rattrapage d'OpenParlData et un rattrapage ciblé ne se lancent pas ensemble")
     cles = frozenset(
         s.conseil.cle
-        for s in _sites_sondes(sources)
+        for s in sites_sondes(sources)
         if s.site.plateforme == cible.strip() or s.conseil.cle == cible.strip().lower()
     )
     if not cles:
@@ -701,7 +704,7 @@ def _accorder_issues_plateformes(
     donne, par identifiant de source, ce qui touche chaque commune à ce passage. Comme pour une source, la décision
     part des communes que listent les issues ouvertes ; un client qui ne les voit pas les laisse déduire de `avant`,
     les communes touchées d'après l'état ou les imports relus."""
-    sites = _sites_sondes(sources)
+    sites = sites_sondes(sources)
     plateformes = [p for p in sources.plateformes if any(s.site.plateforme == p.id for s in sites)]
     if not plateformes:
         return
@@ -723,11 +726,11 @@ def _accorder_issues_plateformes(
             issues.retour_plateforme(sorte, plateforme, revenues)
 
 
-def _a_la_seconde(heure: datetime) -> datetime:
+def a_la_seconde(heure: datetime) -> datetime:
     return heure.astimezone(UTC).replace(microsecond=0)
 
 
-def _lire_etat(chemin: Path) -> EtatSources | None:
+def lire_etat(chemin: Path) -> EtatSources | None:
     """L'état du passage précédent ; `None` s'il est absent, illisible ou d'une autre version."""
     try:
         return EtatSources.model_validate_json(chemin.read_bytes())
@@ -778,6 +781,14 @@ def _champs(enregistrement: object) -> dict:
         if isinstance(enregistrement.get(cle), dict):
             return enregistrement[cle]
     return enregistrement
+
+
+def lire_etat_sites(depot: Path) -> EtatSites | None:
+    """Ce qu'a écrit la machine de lecture ; `None` si le fichier est absent, illisible ou d'une autre version."""
+    try:
+        return EtatSites.model_validate_json((depot / FICHIER_ETAT_SITES).read_bytes())
+    except (FileNotFoundError, ValidationError):
+        return None
 
 
 def _suivant(avant: EtatSource | None, heure: datetime, motif: str | None) -> EtatSource:
@@ -842,7 +853,7 @@ def conseils_dus(conseils: list[Source], imports: Mapping[str, datetime], heure:
     return {c for c in cles if c not in imports or imports[c] < seuil}
 
 
-def _dus(
+def conseils_a_importer(
     conseils: list[Source], imports: Mapping[str, datetime], heure: datetime, rattrapes: Collection[str] | None
 ) -> set[str]:
     """Les clés des conseils que ce passage importe (et dont il sonde le site) : ceux qui sont dus, ou, pour un
@@ -852,7 +863,7 @@ def _dus(
     return {s.conseil.cle for s in conseils if s.conseil is not None} & set(rattrapes)
 
 
-def _sites_sondes(sources: FichierSources) -> list[Source]:
+def sites_sondes(sources: FichierSources) -> list[Source]:
     """Les sources communales sondées : un bloc `site` et un conseil (une commune non couverte n'en a pas)."""
     return [s for s in sources.sources if s.site is not None and s.conseil is not None]
 
@@ -872,9 +883,9 @@ def sonder_les_sites(
     comme toute source ; tant qu'elle échoue, l'import est sauté. Une commune qui n'est pas sondée à ce passage garde
     son état précédent, comme celle dont le `Crawl-delay` est trop long : ni succès ni panne, mais son import est
     sauté (« Crawl-delay trop long (600 s) »)."""
-    sites = _sites_sondes(sources)
-    heure = _a_la_seconde(horloge())
-    dus = _dus(sites, imports, heure, rattrapes)
+    sites = sites_sondes(sources)
+    heure = a_la_seconde(horloge())
+    dus = conseils_a_importer(sites, imports, heure, rattrapes)
     seuil = dernier_seuil(heure)
     etats: dict[str, EtatSource] = {}
     lents: dict[str, str] = {}  # les conseils des sites au `Crawl-delay` trop long, et ce motif
@@ -885,7 +896,7 @@ def sonder_les_sites(
             motif = sonder_site(robot, source)
         except CrawlDelayTropLong as e:
             return e
-        return motif, _a_la_seconde(horloge())
+        return motif, a_la_seconde(horloge())
 
     def appliquer(source: Source, resultat: tuple[str | None, datetime] | CrawlDelayTropLong) -> None:
         if isinstance(resultat, CrawlDelayTropLong):
@@ -928,6 +939,14 @@ def sonder_les_sites(
     return etats, sautes | lents
 
 
+def sans_les_sautes(conseils: list[Source], dus: Collection[str], sautes: Mapping[str, str]) -> set[str]:
+    """Les `dus` dont l'import n'est pas sauté ; chaque import sauté est noté au journal avec sa raison."""
+    for conseil in conseils:
+        if conseil.conseil.cle in dus and conseil.conseil.cle in sautes:
+            print(f"Import sauté : {conseil.nom} ({sautes[conseil.conseil.cle]})", file=sys.stderr)
+    return set(dus) - sautes.keys()
+
+
 def importer_les_conseils(
     depot: Path,
     sources: FichierSources,
@@ -951,13 +970,10 @@ def importer_les_conseils(
     if not conseils:
         return
     sautes = sautes or {}
-    heure = _a_la_seconde(horloge())
+    heure = a_la_seconde(horloge())
     avant = lire_imports(depot)
-    dus = _dus(conseils, avant, heure, rattrapes)
-    for conseil in conseils:
-        if conseil.conseil.cle in dus and conseil.conseil.cle in sautes:
-            print(f"Import sauté : {conseil.nom} ({sautes[conseil.conseil.cle]})", file=sys.stderr)
-    dus -= sautes.keys()
+    dus = conseils_a_importer(conseils, avant, heure, rattrapes)
+    dus = sans_les_sautes(conseils, dus, sautes)
     apres = avant
     phases = {
         "conseils d'OpenParlData": {s.conseil.cle for s in conseils if s.site is None} & dus,
@@ -1012,7 +1028,7 @@ def _accorder_issues_a_verifier(issues: ClientIssues, depot: Path, sources: Fich
     seuil = mois_plus_tot(heure.astimezone(FUSEAU).date(), MOIS_AVANT_A_VERIFIER)
     premiers = lire_premiers_imports(depot)
     touchees = {}
-    for site in _sites_sondes(sources):
+    for site in sites_sondes(sources):
         cle = site.conseil.cle
         jours = [f.stem for f in (depot / "conseils" / cle / "seances").glob("*.json")]
         if jours:
@@ -1073,7 +1089,7 @@ def _accorder_issues_import(
     def en_echec(conseil: Source) -> bool:
         return conseil.conseil.cle not in apres or perime(apres, conseil)
 
-    sites = _sites_sondes(sources)
+    sites = sites_sondes(sources)
     touchees = {}
     for site in sites:
         if en_echec(site):
