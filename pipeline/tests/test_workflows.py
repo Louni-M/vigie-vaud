@@ -83,3 +83,13 @@ def test_les_actions_tierces_sont_epinglees_par_sha():
         if (m := mal_epinglees(f.read_text(encoding="utf-8")))
     }
     assert fautes == {}
+
+
+def test_aucun_workflow_ne_tourne_sur_une_machine_du_projet():
+    """Le dépôt est public : sur un runner auto-hébergé, le code d'une PR s'exécuterait sur la machine de lecture, qui
+    n'exécute que la branche `cron` (ADR 0023)."""
+    machines = {
+        m.strip() for f in workflows() for m in re.findall(r"^\s*runs-on:(.*)$", f.read_text(encoding="utf-8"), re.MULTILINE)
+    }
+    assert machines
+    assert [m for m in machines if not m.startswith("ubuntu-")] == []
