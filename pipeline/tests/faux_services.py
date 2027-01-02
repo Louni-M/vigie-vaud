@@ -99,11 +99,6 @@ class Mutation:
     etape_terminale: int = 21  # création
 
 
-def _mutation_d_ailleurs() -> list[Mutation]:
-    """Le répertoire de l'OFS couvre toute la Suisse depuis 1960 : il a toujours des mutations, même sans vaudoise."""
-    return [Mutation("01.01.2017", [Etat(90, 2001, "Ailleurs-Dessus")], Etat(91, 2003, "Ailleurs"))]
-
-
 @dataclass
 class Monde:
     communes: list[Commune]
@@ -111,8 +106,14 @@ class Monde:
     adresses: list[Adresse] = field(default_factory=list)
     lacs: list[Polygon] = field(default_factory=list)
     townhalls: list[Townhall] = field(default_factory=list)
-    mutations: list[Mutation] = field(default_factory=_mutation_d_ailleurs)
+    mutations: list[Mutation] | None = None  # `None` : une fusion vaudoise quelconque
     requetes: list[httpx.Request] = field(default_factory=list)
+
+    def __post_init__(self) -> None:
+        # Le répertoire de l'OFS a toujours d'anciennes communes vaudoises : sans elles, la préparation refuse d'écrire.
+        if self.mutations is None:
+            c = self.communes[0]
+            self.mutations = [Mutation("01.01.1970", [Etat(90, 5999, "Ancienne-Fictive")], Etat(91, c.ofs, c.nom))]
 
     def transport(self) -> httpx.MockTransport:
         return httpx.MockTransport(self._repondre)

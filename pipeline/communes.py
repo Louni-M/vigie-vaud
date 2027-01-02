@@ -107,13 +107,13 @@ def charger_communes(client: httpx.Client, cache: Path = CACHE) -> gpd.GeoDataFr
     return gdf.set_crs(2056, allow_override=True)
 
 
-class HistoriqueVide(Exception):
-    """Le répertoire historisé de l'OFS a répondu sans aucune mutation."""
+class HistoriqueSansVaud(Exception):
+    """Le répertoire historisé de l'OFS ne donne aucune ancienne commune ni aucun ancien nom vaudois."""
 
     def __init__(self) -> None:
         super().__init__(
-            f"Répertoire historisé de l'OFS vide : aucune mutation depuis {DEPUIS}. Rien n'est écrit, sinon chaque "
-            "commune perdrait ses anciennes communes et ses anciens noms."
+            f"Répertoire historisé de l'OFS vide ou partiel : aucun ancien nom vaudois depuis {DEPUIS}. Rien n'est "
+            "écrit, sinon chaque commune perdrait ses anciennes communes et ses anciens noms."
         )
 
 
@@ -123,8 +123,8 @@ def lire_anciens(client: httpx.Client, jusqu_au: date, actuelles: dict[int, str]
     Chaque mutation remplace des états d'une commune par un nouvel état (n° d'historisation). On suit ces états
     jusqu'à la commune actuelle à laquelle ils aboutissent. Un nom qui disparaît dans une mutation est un « Ancien
     nom » s'il portait le n° OFS de la commune actuelle (Yverdon, Bussigny-près-Lausanne), une « Ancienne commune »
-    sinon (Cully) ; l'année est celle de sa disparition. Une réponse sans aucune mutation, tous cantons compris, lève
-    `HistoriqueVide`.
+    sinon (Cully) ; l'année est celle de sa disparition. Un résultat vide lève `HistoriqueSansVaud` :
+    le canton a connu des dizaines de fusions, la réponse est donc vide ou partielle.
     """
     r = client.get(
         MUTATIONS_URL,
@@ -143,9 +143,6 @@ def lire_anciens(client: httpx.Client, jusqu_au: date, actuelles: dict[int, str]
             suivants[initial].add(terminal)
             if m["InitialName"] != m["TerminalName"]:
                 disparitions.append((initial, int(m["MutationDate"][-4:])))
-
-    if not etats:
-        raise HistoriqueVide
 
     aboutissements: dict[str, set[str]] = {}
 
@@ -177,6 +174,8 @@ def lire_anciens(client: httpx.Client, jusqu_au: date, actuelles: dict[int, str]
                 "type": "Ancien nom" if ofs == actuelle else "Ancienne commune",
                 "annee": annee,
             }
+    if not anciens:
+        raise HistoriqueSansVaud
     return {ofs: sorted(parnom.values(), key=lambda a: a["slug"]) for ofs, parnom in anciens.items()}
 
 
@@ -225,7 +224,7 @@ def preparer(
     jusqu_au: date | None = None,
 ) -> None:
     """Écrit communes.json et communes-limites.json dans `sortie`, puis `millesimes_json`, ou lève
-    `HotelsHorsTerre` ou `HistoriqueVide` sans rien écrire."""
+    `HotelsHorsTerre` ou `HistoriqueSansVaud` sans rien écrire."""
     jusqu_au = jusqu_au or date.today()
     communes = charger_communes(client, cache)
     communes = communes.dissolve(by=["bfs_nummer", "name"], aggfunc={"einwohnerzahl": "max"}).reset_index()
@@ -286,7 +285,7 @@ def main() -> None:
     with httpx.Client(headers={"User-Agent": USER_AGENT}, follow_redirects=True) as client:
         try:
             preparer(client, jusqu_au=date.today())
-        except (HotelsHorsTerre, HistoriqueVide) as e:
+        except (HotelsHorsTerre, HistoriqueSansVaud) as e:
             sys.exit(str(e))
 
 
