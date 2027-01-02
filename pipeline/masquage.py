@@ -37,15 +37,19 @@ from schema import Objet
 
 MASQUE = "[particulier]"
 COORDONNEES = "[coordonnées]"
-ENTITES = (
-    r"(?:S\.?A\.?|Sàrl|S\.à\.r\.l\.?|SARL|GmbH|AG|SNC|SCI|Ltd|Inc|"
+# Les formes juridiques de deux ou trois lettres : une entité, sauf juste après une particule (« Maria de SA » est un nom).
+FORMES_COURTES = r"(?:S\.?A\.?|AG|SNC|SCI|Ltd|Inc|SI)(?!\w)"
+MOTS_D_ENTITE = (
+    r"(?:Sàrl|S\.à\.r\.l\.?|SARL|GmbH|"
     r"Swisscom|Sunrise|Salt|Orange|UPC|CFF|SBB|Migros|Coop|Banque|BCV|Raiffeisen|Poste|"
     r"Commune|Ville|Municipalit[ée]|[ÉE]tat|Canton|Conf[ée]d[ée]ration|Paroisse|[ÉE]glise|"
     r"Fondation|Association|Soci[ée]t[ée]|Coop[ée]rative|Communaut[ée]|PPE|Hoirie|Consortage|"
     r"Groupe|Holding|Immobili[eè]re?|Caisse|Assurances?|Fonds|Hôpital|H[ôo]pitaux|[ÉE]cole|Club|"
-    r"Romande Energie|Services?|Infra|SI|Syndicat|Entreprise|Cave|Domaine|Hôtel|Restaurant)(?!\w)"
+    r"Romande Energie|Services?|Infra|Syndicat|Entreprise|Cave|Domaine|Hôtel|Restaurant|"
+    r"Mus[ée]e|Maison|Office|Institut|Centre|Universit[ée]|Coll[èe]ge|Gymnase|Biblioth[èe]que|Th[ée][âa]tre|"
+    r"Conservatoire|Cr[èe]che|Garderie|Clinique|Hospice|F[ée]d[ée]ration|Union|R[ée]gie|Direction|D[ée]partement)(?!\w)"
 )
-ENTITE_RE = re.compile(rf"\b{ENTITES}", re.I)
+ENTITE_RE = re.compile(rf"\b(?:{MOTS_D_ENTITE}|{FORMES_COURTES})", re.I)
 CIVILITE = r"(?:M\.|MM\.|Mme|Mmes|Mlle|Monsieur|Madame|Messieurs|Mesdames)"
 COMPTE_RE = re.compile(
     r"(pour\s+(?:le\s+)?compte\s+(?:de\s+(?:la\s+|l[’'´]\s*|de\s+)?|d[’'´]\s*|des\s+|du\s+))"
@@ -59,8 +63,8 @@ NOM = r"[A-ZÀ-Ý](?:\.(?:-[A-ZÀ-Ý]\.)?|[\w’'´-]*)"  # « Dupont », « J. 
 PARTICULES = ("de", "du", "des", "la", "le", "les", "da", "dos", "di", "del", "della", "von", "van", "der", "den", "dem")
 _MOT_DE_PARTICULE = rf"(?:{'|'.join(f'[{p[0].upper()}{p[0]}]{p[1:]}' for p in PARTICULES)})\s+"
 # Ce qui suit une particule sans être un nom de famille : une entité (« M. Exemple de la Banque Cantonale »), ou l'organe
-# de la personne (« de la Commission des finances »). Dans sa casse ordinaire seulement : « de Sa » est un nom, « SA » non.
-PAS_UN_NOM = rf"(?:{ENTITES}|(?:Commissions?|Conseil|Parti|Entente)(?!\w))"
+# de la personne (« de la Commission des finances »). Dans sa casse ordinaire seulement.
+PAS_UN_NOM = rf"(?:{MOTS_D_ENTITE}|(?:Commissions?|Conseil|Parti|Entente)(?!\w))"
 PARTICULE = (
     rf"(?:{_MOT_DE_PARTICULE}(?:{_MOT_DE_PARTICULE})?(?:[Ll][’'´]\s*)?|[Dd][’'´])"
     rf"(?!(?:[Ll](?:a|es?)\s+|[Ll][’'´]\s*)?{PAS_UN_NOM}|{CIVILITE}\s)"
@@ -68,9 +72,12 @@ PARTICULE = (
 # Juste après une civilité, un article seul n'est pas le début d'un nom : « Madame la Conseillère », « Monsieur le
 # Syndic ».
 PARTICULE_APRES_CIVILITE = rf"(?![Ll](?:a|es?)\s){PARTICULE}"
-# Juste après un déclencheur, seule une particule étrangère en est un (« Hoirie van den Exemple ») : « acquéreur du
-# Château » dit ce qui s'achète.
+PARTICULE_ET_FORME_RE = re.compile(rf"(?<!\w){PARTICULE}{FORMES_COURTES}")
+# Juste après un déclencheur, une particule étrangère commence un nom (« Succession de von der Exemple »). Une particule
+# française aussi, mais pas à elle seule, sauf après « hoirie » et « feu » : « acquéreur du Château de Vufflens » dit ce
+# qui s'achète. Il y faut deux noms de suite (« de la Rive Jean »), ou une adresse après le nom.
 PARTICULE_ETRANGERE = rf"(?=[VvDd](?:[ao]n|a|os|i|el|ella|er|en)\s){PARTICULE}"
+PARTICULE_FRANCAISE = rf"(?:{PARTICULE}|[Ll][’'´](?!{PAS_UN_NOM}))"
 # La suite d'un nom composé écrit avec un tiret entre espaces, quand elle commence par une particule (« Zwart - Van
 # Blooijs ») ; « Dupont - Rapport de la commission » n'en a pas, et s'arrête au tiret, comme « Dupont - Les vélos ».
 SUITE_DE_NOM = rf"(?:\s+-\s+(?![DdLl]es\s|[Dd][’'´]){PARTICULE}{NOM}(?:\s+{NOM})*)?"
@@ -85,15 +92,20 @@ AVANT_PARTICULE = re.compile(rf"\s+(?={PARTICULE})")
 ENTRE_PERSONNES = re.compile(r"(\s+(?:et|&)\s+)")
 LIAISONS = {"et", "&", *PARTICULES}
 DE_L_RE = re.compile(r"\b(de\s+)l[’'´]\s*", re.I)
+# « d’ » ne compte comme une particule, après « pour le compte de », que pour une personne nommée avec une autre (« Jean
+# d’Orelli et Marie Dupont »), et jamais dans le nom d'une activité (« Bureau d’Ingénieurs et Géomètres »).
+D_RE = re.compile(r"(?<!\w)d[’'´]", re.I)
+ACTIVITE_RE = re.compile(r"\b(?:Ateliers?|Bureaux?|Cabinets?|[ÉE]tudes?|Galerie|Garage)(?!\w)", re.I)
 # L'auteur·e d'une pétition, sans civilité : une suite de noms propres, les particules comprises (« Paul de
 # Montexemple »), après « Pétition [au CC] [déposée le <date>] de » ; plusieurs auteur·e·s séparé·e·s par « et » ou une
 # virgule. La suite n'est prise que si un séparateur la termine (« et crts », « : », « - », « déposée »…) : « Pétition
 # de Montelly vit ! » n'est pas un nom.
 PERSONNE = rf"(?!{CIVILITE}\s)(?:{PARTICULE_ETRANGERE})?{NOM}(?:\s+(?:{PARTICULE})?{NOM})*"
+PERSONNE_A_PARTICULE = rf"{PARTICULE_FRANCAISE}{NOM}\s+{NOM}(?:\s+(?:{PARTICULE})?{NOM})*"
 DATE = r"\d{1,2}(?:er)?\s+\w+\s+\d{4}"
 PETITION_RE = re.compile(
     rf"(\b[Pp][ée]tition(?:\s+au\s+CC)?(?:\s+d[ée]pos[ée]e?\s+le\s+{DATE})?\s+de\s+)"
-    rf"({PERSONNE}(?:(?:\s+et|,)\s+{PERSONNE})*)"
+    rf"((?:{PERSONNE}|{PERSONNE_A_PARTICULE})(?:(?:\s+et|,)\s+(?:{PERSONNE}|{PERSONNE_A_PARTICULE}))*)"
     r"(?=\s+et\s+(?:crts|consorts)\b|\s*[-:,;.(«\"“]|\s+d[ée]pos[ée]e?\b|\s*$)"
 )
 ENTRE_PETITIONNAIRES = re.compile(r"((?:\s+et|,)\s+)")
@@ -105,7 +117,10 @@ DECLENCHEUR = (
     r"|feue?\s+|acqu[ée]r(?:eur|euse)(?:·euse)?(?:·?s)?\s*[:,]?\s*))"
 )
 # Un collectif qui signe une pétition reste nommé, comme une entité.
-COLLECTIF_RE = re.compile(r"^(?:Collectif|Comité|Habitant[e·]*s|Riverain[e·]*s|Parents|Amis|Groupement|Mouvement|Pro)\b")
+COLLECTIF_RE = re.compile(
+    r"^(?:l(?:a|es?)\s+|l[’'´])?(?:Collectif|Comité|Habitant[e·]*s|Riverain[e·]*s|Parents|Amis|Groupement|Mouvement|Pro|"
+    r"Jeunesses?|Jeunes|Amicale|Ligue|Section|Chambre|AVIVO)\b"
+)
 # Entre le prénom et le nom d'un·e pétitionnaire connu·e, ou dans un nom composé : espace, tiret ou souligné.
 ENTRE_LES_NOMS = r"[\s_-]+"
 # Le contexte d'élu·e qui permet de garder un nom partiel (« (Rapp. M. Exemple) », « Interpellation urgente de
@@ -135,15 +150,23 @@ VOIE = (
     r"(?i:chemin|ch\.|rue|ruelle|avenue|av\.|route|rte|place|pl\.|boulevard|bd|quai|all[ée]e|sentier|impasse|"
     r"passage|promenade|escaliers|mont[ée]e|chauss[ée]e|esplanade|clos|square|faubourg|grand-rue)"
 )
-# Après un déclencheur, une adresse n'est pas un nom de plus (« Opposition de Paul Exemple, Chemin des Lilas 2 »).
-PERSONNE_HORS_VOIE = rf"(?!{VOIE}\s){PERSONNE}"
-DECLENCHEUR_AVANT_RE = re.compile(rf"{DECLENCHEUR}$")
-DECLENCHEUR_RE = re.compile(rf"({DECLENCHEUR})({PERSONNE_HORS_VOIE}(?:(?:\s+et|,)\s+{PERSONNE_HORS_VOIE})*)")
 FIN_DE_PARTIE = r"(?=\s+[-–]\s|\s*[,:;«»()\"“]|\s*$)"
 DANS_LA_PARTIE = r"(?:(?!\s[-–]\s)[^,:;«»()\"“])"
 PARTIE_D_ADRESSE = (
     rf"(?:{VOIE}\s{DANS_LA_PARTIE}*?\d+\s?[a-zA-Z]?|(?:CH-?)?[1-9]\d{{3}}\s+[A-ZÀ-Ý]{DANS_LA_PARTIE}*?"
     rf"|(?i:case\s+postale|CP)\s+\d+){FIN_DE_PARTIE}"
+)
+# Après un déclencheur, une adresse n'est pas un nom de plus (« Opposition de Paul Exemple, Chemin des Lilas 2 »).
+PERSONNE_HORS_VOIE = rf"(?!{VOIE}\s){PERSONNE}"
+DECLENCHEUR_AVANT_RE = re.compile(rf"{DECLENCHEUR}$")
+PREMIERE_PERSONNE = (
+    rf"(?:{PERSONNE_HORS_VOIE}|{PERSONNE_A_PARTICULE}"
+    rf"|{PARTICULE_FRANCAISE}{PERSONNE_HORS_VOIE}(?=\s*[-–,]\s*{PARTIE_D_ADRESSE}))"
+)
+DECLENCHEUR_RE = re.compile(rf"({DECLENCHEUR})({PREMIERE_PERSONNE}(?:(?:\s+et|,)\s+{PERSONNE_HORS_VOIE})*)")
+HOIRIE_RE = re.compile(
+    rf"((?i:\b(?:hoiries?\s+(?:de\s+|d[’'])?|feue?\s+(?!d[’']artifice))))"
+    rf"({PARTICULE_FRANCAISE}{PERSONNE}(?:(?:\s+et|,)\s+{PERSONNE_HORS_VOIE})*)"
 )
 # Les coordonnées qui suivent un particulier masqué : une ou plusieurs parties, réunies en une seule.
 COORDONNEES_APRES_RE = re.compile(
@@ -185,13 +208,20 @@ def masquer(titre: str, elus: Iterable[str] = (), petitionnaires: Iterable[tuple
             p = parties[i]
             if _cle(p) in connus:
                 continue
-            if re.search(CIVILITE, p) or (not ENTITE_RE.search(p) and _ressemble_a_un_nom(p)):
+            if re.search(CIVILITE, p) or (not _est_une_entite(p) and _ressemble_a_un_nom(p)):
                 parties[i] = MASQUE
+            elif not (_est_une_entite(p) or ACTIVITE_RE.search(p)):
+                # « Jean d’Orelli et Marie Dupont », « Marie Dupont et consorts » : chaque personne se juge seule.
+                noms = ENTRE_PERSONNES.split(p)
+                for j in range(0, len(noms) if len(noms) > 1 else 0, 2):
+                    if _cle(noms[j]) not in connus and _ressemble_a_un_nom(D_RE.sub("", noms[j])):
+                        noms[j] = MASQUE
+                parties[i] = "".join(noms)
         return m[1] + "".join(parties)
 
     def sans_civilite(m: re.Match) -> str:
         parties = ENTRE_PETITIONNAIRES.split(m[2])
-        garde = [_cle(p) in connus or bool(ENTITE_RE.search(p) or COLLECTIF_RE.search(p)) for p in parties[0::2]]
+        garde = [_cle(p) in connus or _est_une_entite(p) or bool(COLLECTIF_RE.search(p)) for p in parties[0::2]]
         if not any(garde):
             return m[1] + MASQUE
         return m[1] + "".join(p if i % 2 or garde[i // 2] else MASQUE for i, p in enumerate(parties))
@@ -205,6 +235,7 @@ def masquer(titre: str, elus: Iterable[str] = (), petitionnaires: Iterable[tuple
     # Civilités d'abord (« M. Dupont ») : le point de « M. » couperait sinon le segment « pour le compte de ».
     s = CIVILITE_RE.sub(personne, s)
     s = PETITION_RE.sub(sans_civilite, s)
+    s = HOIRIE_RE.sub(sans_civilite, s)
     s = DECLENCHEUR_RE.sub(sans_civilite, s)
     s = COMPTE_RE.sub(compte, s)
     s = _masquer_petitionnaires(s, petitionnaires, connus)
@@ -282,6 +313,11 @@ def _plier(s: str) -> str:
         sans_accent = "".join(x for x in unicodedata.normalize("NFKD", c) if not unicodedata.combining(x)).lower()
         plie.append(sans_accent if len(sans_accent) == 1 else c)
     return "".join(plie)
+
+
+def _est_une_entite(segment: str) -> bool:
+    """`segment` nomme-t-il une entité ? « Garage Exemple SA » oui, « Maria de SA » non."""
+    return bool(ENTITE_RE.search(PARTICULE_ET_FORME_RE.sub("", segment)))
 
 
 def _ressemble_a_un_nom(segment: str) -> bool:

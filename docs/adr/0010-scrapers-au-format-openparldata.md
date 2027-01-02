@@ -70,7 +70,7 @@ Les scrapers communaux, à partir de J3 Conseils communaux, produisent des séan
   absent n'est pas un total nul, et la pagination continue alors jusqu'à une page sans rien de nouveau), et le bloc du
   module Conseil de Quicksite ne doit contenir aucun lien vers une Séance (`?ID=`) hors des lignes reconnues ; les
   liens du menu ne comptent pas. Un écart partiel va au journal : des documents annoncés mais pas reconnus, une
-  recherche qui s'arrête avant le plus grand total qu'une de ses pages a annoncé, un lien de Séance dans une
+  recherche qui donne moins de documents distincts que le plus grand total annoncé par ses pages, un lien de Séance dans une
   présentation inconnue, un point d'ordre du jour sans ses cellules ou sans titre (il n'est pas importé). Écartée : la panne
   au premier résultat vide ou inattendu du scraper, qui faisait deux règles et prenait chaque silence pour une
   panne.

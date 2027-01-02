@@ -23,9 +23,10 @@ Les élu·e·s sont nommé·e·s, puisqu'ils exercent un mandat public. Les noms
   Une particule fait partie du nom, au début comme au milieu, d'un mot ou de deux, à majuscule ou non (« M. de
   Montexemple », « Mme Alice De la Rivière », « Jean van den Exemple », « Alice de l'Exemple ») : au cron comme sur le
   site, le masque va jusqu'au bout du nom. Une seule liste de particules vaut après une civilité, après un déclencheur
-  et après « pour le compte de » ; là, sans civilité, « d' » n'en est pas une (« Atelier d'Architecture »). Une
+  et après « pour le compte de » ; là, sans civilité, « d' » n'en est pas une (« Atelier d'Architecture »), sauf
+  pour une personne nommée avec une autre (« Jean d'Exemple et Marie Modèle »), que le masquage juge une à une. Une
   particule n'emporte ni l'entité ni l'organe qui suit (« [particulier] de la Banque Cantonale », « de la Commission
-  des finances »). Un·e élu·e connu·e suivi·e de sa commune (« Postulat de M. Paul Modèle de La Tour-de-Peilz ») ne
+  des finances ») ; une forme juridique de deux ou trois lettres juste après elle est un nom (« Mme Maria de SA »). Un·e élu·e connu·e suivi·e de sa commune (« Postulat de M. Paul Modèle de La Tour-de-Peilz ») ne
   reste nommé·e que dans un contexte d'élu·e (ci-dessous), jamais juste après un déclencheur : l'opposante « Mme Alice
   Martin de la Rivière » n'est pas l'élue Alice Martin.
   Un titre de document est souvent le nom du fichier (« 17_17_mai_reponse_interpellation_exemple.pdf v1.0 ») ou, au
@@ -62,7 +63,10 @@ Les élu·e·s sont nommé·e·s, puisqu'ils exercent un mandat public. Les noms
     masqué : dans un village, un opposant porte souvent le nom d'un·e élu·e ;
   - un nom sans civilité est masqué comme après une civilité, sauf entité ou élu·e connu·e, quand il suit
     « succession de », « hoirie », « feu », « legs de », « opposition de » ou « acquéreur » : ce sont les préavis
-    de succession, de legs, de vente et d'aménagement qui nomment des particuliers.
+    de succession, de legs, de vente et d'aménagement qui nomment des particuliers. Le nom peut commencer par une
+    particule française : toujours après « hoirie » et « feu » (« Hoirie de la Rivière ») ; ailleurs, et après
+    « Pétition de », s'il y a deux noms de suite (« Acquéreur : de la Rive Jean ») ou, sauf pour une pétition, une
+    adresse derrière. « Acquéreur du Château de Vufflens » dit ce qui s'achète, et reste.
 - Une amélioration du masquage vaut pour les imports suivants. L'historique n'est réécrit qu'à la main, sur demande
   ou quand un nom est signalé ; l'À propos dit comment demander un retrait.
   Un retrait doit tenir face aux imports suivants, alors qu'un élément relu (un Objet qu'OpenParlData modifie, une
@@ -101,8 +105,8 @@ Les élu·e·s sont nommé·e·s, puisqu'ils exercent un mandat public. Les noms
   corrige, et le nouveau titre, avec le nom, entre dans l'archive jusqu'à ce que l'issue soit traitée (nouvelle
   empreinte, puis réécriture de l'historique) ; le rang seul l'aurait recouvert, mais il recouvre aussi le mauvais
   point dès qu'un point est inséré, en silence. Sans `RETRAITS_CLE` (secret absent ou vide), un retrait à empreinte
-  vaut pour le point de son rang, comme avant, sauf si le texte corrigé est déjà en place (rien ne bouge) et n'est celui d'aucun autre
-  retrait de la Séance : le cron le signale dans son journal et dans la même issue.
+  vaut pour le point de son rang, comme avant, sauf si le texte corrigé est déjà en place (rien ne bouge), autant de fois que des retraits
+  de la Séance le donnent : le cron le signale dans son journal et dans la même issue.
 - La liste des élu·e·s connu·e·s de chaque conseil est publique, en clair, dans le dépôt de données, et sans limite
   de durée (ADR-0008) : elle vient de pages publiques et d'un mandat public, et un·e ancien·ne élu·e doit rester
   lisible dans les titres de son mandat. Les mentions faites dans l'exercice du mandat restent après sa fin ; une

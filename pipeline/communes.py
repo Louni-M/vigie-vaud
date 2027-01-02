@@ -26,6 +26,7 @@ Fichiers écrits (versionnés) :
 
 from __future__ import annotations
 
+import argparse
 import csv
 import io
 import json
@@ -64,6 +65,7 @@ CSV_HDV = ICI / "hotels-de-ville.csv"
 
 USER_AGENT = "vigie-vaud/0.1 (projet citoyen non commercial)"
 MUTATIONS_URL = "https://www.agvchapp.bfs.admin.ch/api/communes/mutations"
+OPTION_PERTES = "--accepter-pertes"
 # Le répertoire historisé des communes commence en 1960.
 DEPUIS = 1960
 
@@ -115,6 +117,28 @@ class HistoriqueSansVaud(Exception):
             f"Répertoire historisé de l'OFS vide ou partiel : aucun ancien nom vaudois depuis {DEPUIS}. Rien n'est "
             "écrit, sinon chaque commune perdrait ses anciennes communes et ses anciens noms."
         )
+
+
+class AnciensPerdus(Exception):
+    """Des anciennes communes ou d'anciens noms de l'index actuel manquent au nouveau : un historique ne fait que
+    s'allonger, la réponse de l'OFS est sans doute partielle."""
+
+    def __init__(self, perdus: list[str]) -> None:
+        super().__init__(
+            f"{len(perdus)} ancienne(s) commune(s) ou ancien(s) nom(s) de communes.json absent(s) de la réponse de "
+            f"l'OFS : {', '.join(perdus)}. Rien n'est écrit. Si l'OFS les a vraiment corrigés, relancer avec "
+            f"{OPTION_PERTES}."
+        )
+
+
+def anciens_perdus(chemin: Path, actuelles: dict[int, str], anciens: dict[int, list[dict]]) -> list[str]:
+    """Les anciens noms de l'index écrit à `chemin` que ni `anciens` ni le nom d'une commune actuelle ne donnent plus,
+    quelle que soit leur commune (une fusion les déplace)."""
+    if not chemin.exists():
+        return []
+    avant = {a["nom"] for c in json.loads(chemin.read_text(encoding="utf-8")) for a in c["anciens"]}
+    apres = {a["nom"] for liste in anciens.values() for a in liste} | set(actuelles.values())
+    return sorted(avant - apres)
 
 
 def lire_anciens(client: httpx.Client, jusqu_au: date, actuelles: dict[int, str]) -> dict[int, list[dict]]:
@@ -222,9 +246,10 @@ def preparer(
     millesimes_json: Path = MILLESIMES,
     cache: Path = CACHE,
     jusqu_au: date | None = None,
+    accepter_pertes: bool = False,
 ) -> None:
     """Écrit communes.json et communes-limites.json dans `sortie`, puis `millesimes_json`, ou lève
-    `HotelsHorsTerre` ou `HistoriqueSansVaud` sans rien écrire."""
+    `HotelsHorsTerre`, `HistoriqueSansVaud` ou, sauf `accepter_pertes`, `AnciensPerdus` sans rien écrire."""
     jusqu_au = jusqu_au or date.today()
     communes = charger_communes(client, cache)
     communes = communes.dissolve(by=["bfs_nummer", "name"], aggfunc={"einwohnerzahl": "max"}).reset_index()
@@ -232,6 +257,9 @@ def preparer(
     lacs = charger_lacs(client, cache)
     actuelles = {int(c.bfs_nummer): c["name"] for _, c in communes.iterrows()}
     anciens = lire_anciens(client, jusqu_au, actuelles)
+    perdus = anciens_perdus(sortie / "communes.json", actuelles, anciens)
+    if perdus and not accepter_pertes:
+        raise AnciensPerdus(perdus)
     for ofs in hotels.keys() - actuelles.keys():
         print(f"  Avertissement : {hotels[ofs]['nom']} ({ofs}) n'est plus une commune, ligne ignorée", file=sys.stderr)
 
@@ -282,10 +310,18 @@ def preparer(
 
 
 def main() -> None:
+    parser = argparse.ArgumentParser(description="Prépare communes.json et communes-limites.json.")
+    parser.add_argument(
+        OPTION_PERTES,
+        action="store_true",
+        dest="accepter_pertes",
+        help="écrire même si un ancien nom du fichier actuel manque à la réponse de l'OFS",
+    )
+    options = parser.parse_args()
     with httpx.Client(headers={"User-Agent": USER_AGENT}, follow_redirects=True) as client:
         try:
-            preparer(client, jusqu_au=date.today())
-        except (HotelsHorsTerre, HistoriqueSansVaud) as e:
+            preparer(client, jusqu_au=date.today(), accepter_pertes=options.accepter_pertes)
+        except (HotelsHorsTerre, HistoriqueSansVaud, AnciensPerdus) as e:
             sys.exit(str(e))
 
 

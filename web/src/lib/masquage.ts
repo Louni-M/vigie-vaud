@@ -30,14 +30,18 @@ export function nettoyer(s: string | null | undefined): string {
 
 export const MASQUE = '[particulier]';
 
-const ENTITES =
-	String.raw`(?:S\.?A\.?|Sàrl|S\.à\.r\.l\.?|SARL|GmbH|AG|SNC|SCI|Ltd|Inc|` +
+/** Les formes juridiques de deux ou trois lettres : une entité, sauf juste après une particule (« Maria de SA »). */
+const FORMES_COURTES = String.raw`(?:S\.?A\.?|AG|SNC|SCI|Ltd|Inc|SI)(?!${W})`;
+const MOTS_D_ENTITE =
+	String.raw`(?:Sàrl|S\.à\.r\.l\.?|SARL|GmbH|` +
 	String.raw`Swisscom|Sunrise|Salt|Orange|UPC|CFF|SBB|Migros|Coop|Banque|BCV|Raiffeisen|Poste|` +
 	String.raw`Commune|Ville|Municipalit[ée]|[ÉE]tat|Canton|Conf[ée]d[ée]ration|Paroisse|[ÉE]glise|` +
 	String.raw`Fondation|Association|Soci[ée]t[ée]|Coop[ée]rative|Communaut[ée]|PPE|Hoirie|Consortage|` +
 	String.raw`Groupe|Holding|Immobili[eè]re?|Caisse|Assurances?|Fonds|Hôpital|H[ôo]pitaux|[ÉE]cole|Club|` +
-	String.raw`Romande Energie|Services?|Infra|SI|Syndicat|Entreprise|Cave|Domaine|Hôtel|Restaurant)(?!${W})`;
-const ENTITE_RE = new RegExp(B + ENTITES, 'iu');
+	String.raw`Romande Energie|Services?|Infra|Syndicat|Entreprise|Cave|Domaine|Hôtel|Restaurant|` +
+	String.raw`Mus[ée]e|Maison|Office|Institut|Centre|Universit[ée]|Coll[èe]ge|Gymnase|Biblioth[èe]que|Th[ée][âa]tre|` +
+	String.raw`Conservatoire|Cr[èe]che|Garderie|Clinique|Hospice|F[ée]d[ée]ration|Union|R[ée]gie|Direction|D[ée]partement)(?!${W})`;
+const ENTITE_RE = new RegExp(String.raw`${B}(?:${MOTS_D_ENTITE}|${FORMES_COURTES})`, 'iu');
 const CIVILITE = String.raw`(?:M\.|MM\.|Mme|Mmes|Mlle|Monsieur|Madame|Messieurs|Mesdames)`;
 const CIVILITE_SEULE = new RegExp(CIVILITE, 'u');
 const COMPTE_RE = new RegExp(
@@ -50,11 +54,12 @@ const NOM = String.raw`[A-ZÀ-Ý](?:\.(?:-[A-ZÀ-Ý]\.)?|[\p{L}\p{N}_’'´-]*)`
 const PARTICULES = ['de', 'du', 'des', 'la', 'le', 'les', 'da', 'dos', 'di', 'del', 'della', 'von', 'van', 'der', 'den', 'dem'];
 const MOT_DE_PARTICULE = String.raw`(?:${PARTICULES.map((p) => `[${p[0].toUpperCase()}${p[0]}]${p.slice(1)}`).join('|')})\s+`;
 /** Ce qui suit une particule sans être un nom de famille : une entité ou l'organe de la personne, dans sa casse ordinaire. */
-const PAS_UN_NOM = String.raw`(?:${ENTITES}|(?:Commissions?|Conseil|Parti|Entente)(?!${W}))`;
+const PAS_UN_NOM = String.raw`(?:${MOTS_D_ENTITE}|(?:Commissions?|Conseil|Parti|Entente)(?!${W}))`;
 /** Une particule au début ou au milieu d'un nom (« M. de Montexemple », « Mme Anne De la Rivière »), comme au cron. */
 const PARTICULE =
 	String.raw`(?:${MOT_DE_PARTICULE}(?:${MOT_DE_PARTICULE})?(?:[Ll][’'´]\s*)?|[Dd][’'´])` +
 	String.raw`(?!(?:[Ll](?:a|es?)\s+|[Ll][’'´]\s*)?${PAS_UN_NOM}|${CIVILITE}\s)`;
+const PARTICULE_ET_FORME_RE = new RegExp(String.raw`${B}${PARTICULE}${FORMES_COURTES}`, 'gu');
 /** Juste après une civilité, un article seul n'est pas le début d'un nom (« Monsieur le Syndic »). */
 const PARTICULE_APRES_CIVILITE = String.raw`(?![Ll](?:a|es?)\s)${PARTICULE}`;
 const CIVILITE_RE = new RegExp(
@@ -64,6 +69,10 @@ const CIVILITE_RE = new RegExp(
 );
 const LIAISONS = new Set(['et', '&', ...PARTICULES]);
 const DE_L_RE = new RegExp(String.raw`${B}(de\s+)l[’'´]\s*`, 'giu');
+
+/** « d’ » ne compte comme une particule que pour une personne nommée avec une autre, et jamais dans une activité. */
+const D_RE = new RegExp(String.raw`${B}d[’'´]`, 'giu');
+const ACTIVITE_RE = new RegExp(String.raw`${B}(?:Ateliers?|Bureaux?|Cabinets?|[ÉE]tudes?|Galerie|Garage)(?!${W})`, 'iu');
 
 const majuscule = (c: string) => c !== c.toLowerCase() && c === c.toUpperCase();
 
@@ -77,6 +86,9 @@ function ressembleAUnNom(segment: string): boolean {
 	return noms.length >= 2 && noms.length <= 8 && !/\p{Nd}/u.test(segment) && noms.every((m) => majuscule(m[0]));
 }
 
+/** « Garage Exemple SA » est une entité, « Maria de SA » non. */
+const estUneEntite = (segment: string) => ENTITE_RE.test(segment.replace(PARTICULE_ET_FORME_RE, ''));
+
 export function masquerNoms(s: string): string {
 	// Formes juridiques avec points (« S.A. », « A.G. », « S.à r.l. ») : sinon le point coupe le segment.
 	s = s.replace(new RegExp(String.raw`${B}S\.\s?A\.?(?!${W})`, 'gu'), 'SA');
@@ -88,7 +100,13 @@ export function masquerNoms(s: string): string {
 		const parties = cible.split(/(\s-\s)/u);
 		for (let i = 0; i < parties.length; i += 2) {
 			const p = parties[i];
-			if (CIVILITE_SEULE.test(p) || (!ENTITE_RE.test(p) && ressembleAUnNom(p))) parties[i] = MASQUE;
+			if (CIVILITE_SEULE.test(p) || (!estUneEntite(p) && ressembleAUnNom(p))) parties[i] = MASQUE;
+			else if (!estUneEntite(p) && !ACTIVITE_RE.test(p)) {
+				// « Jean d’Orelli et Marie Dupont », « Marie Dupont et consorts » : chaque personne se juge seule.
+				const noms = p.split(/(\s+(?:et|&)\s+)/u);
+				if (noms.length > 1)
+					parties[i] = noms.map((n, j) => (j % 2 === 0 && ressembleAUnNom(n.replace(D_RE, '')) ? MASQUE : n)).join('');
+			}
 		}
 		return debut + parties.join('');
 	});
