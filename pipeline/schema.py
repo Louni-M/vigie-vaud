@@ -72,7 +72,9 @@ class Enveloppe(Modele):
         description="Version majeure du format : seul un changement incompatible l'augmente. "
         "Le site refuse une version qu'il ne connaît pas."
     )
-    genere: Horodatage = Field(description="Heure du passage du cron qui a écrit le fichier (ISO 8601, UTC en Z).")
+    genere: Horodatage = Field(
+        description="Heure du passage du cron, ou de la lecture des sites, qui a écrit le fichier (ISO 8601, UTC en Z)."
+    )
 
 
 # --- sources.json ----------------------------------------------------------------------------------------------
@@ -457,6 +459,18 @@ class EtatReseau(Modele):
     motif: str = Field(description="Ce qui a bloqué le réseau (« HTTP 429 », « délai dépassé »…).")
 
 
+# Les réseaux bloqués, que gardent l'état des sources et celui des sites.
+ReseauxBloques = Annotated[
+    dict[Reseau, EtatReseau],
+    Field(
+        default={},
+        exclude_if=lambda reseaux: not reseaux,
+        description="Les réseaux (/24) bloqués pour le robot communal et pas encore testés de nouveau ; absent "
+        "quand il n'y en a aucun.",
+    ),
+]
+
+
 class EtatSources(Enveloppe):
     """`etat-sources.json` : l'état de chaque source sondée, indexé par identifiant de source."""
 
@@ -465,12 +479,7 @@ class EtatSources(Enveloppe):
         description="Les sources qui ont un bloc `sonde`, et les sources communales sondées (bloc `site` et conseil), "
         "qui y figurent dès leur première sonde, faite une fois par jour juste avant leur import."
     )
-    reseaux: dict[Reseau, EtatReseau] = Field(
-        default={},
-        exclude_if=lambda reseaux: not reseaux,
-        description="Les réseaux (/24) bloqués pour le robot communal et pas encore testés de nouveau ; absent "
-        "quand il n'y en a aucun.",
-    )
+    reseaux: ReseauxBloques
 
 
 # --- Import des conseils (conseils/import.json, dépôt de données) ----------------------------------------------
@@ -478,9 +487,8 @@ class EtatSources(Enveloppe):
 CleConseil = TypeAliasType("CleConseil", Annotated[str, StringConstraints(pattern=r"^[a-z0-9]+$")])
 
 
-class ImportConseils(Enveloppe):
-    """`conseils/import.json` : l'heure du dernier import réussi de chaque conseil, importé à part. C'est la
-    mémoire du cron et la base du badge de fraîcheur des sources `import`."""
+class DatesImport(Enveloppe):
+    """Les dates d'import des conseils, telles que les gardent `conseils/import.json` et `etat-sites.json`."""
 
     version: Literal[1] = Field(description="Version 1.")
     conseils: dict[CleConseil, Horodatage] = Field(
@@ -501,6 +509,29 @@ class ImportConseils(Enveloppe):
         "lancée à la main : rattrapage ciblé d'une plateforme ou d'une commune scrapée, ou rattrapage "
         "d'OpenParlData). Un conseil jamais rattrapé n'y figure pas ; absent quand il n'y en a aucun.",
     )
+
+
+class ImportConseils(DatesImport):
+    """`conseils/import.json` : l'heure du dernier import réussi de chaque conseil, importé à part. C'est la
+    mémoire du cron et la base du badge de fraîcheur des sources `import`."""
+
+
+# --- État des sites (etat-sites.json, dépôt de données ; ADR 0023) ---------------------------------------------
+
+
+class EtatSites(DatesImport):
+    """`etat-sites.json` : ce que la machine de lecture sait des sites communaux, et sa seule mémoire d'une lecture
+    à l'autre. Elle seule l'écrit, à la fin d'une lecture ; le cron le fusionne dans `etat-sources.json` et
+    `conseils/import.json`, que lit le site. Tant qu'il n'existe pas, le cron lit les sites lui-même."""
+
+    derniere_lecture: Horodatage = Field(
+        description="Heure de début de la dernière lecture ordinaire allée au bout. Un rattrapage ciblé ne la change "
+        "pas."
+    )
+    sources: dict[IdSource, EtatSource] = Field(
+        description="L'état de la sonde de chaque site communal, par identifiant de source."
+    )
+    reseaux: ReseauxBloques
 
 
 class MembresConseil(Enveloppe):
@@ -822,6 +853,7 @@ DOCUMENTS: dict[str, type[BaseModel]] = {
     "enveloppe": Enveloppe,
     "etat-sources": EtatSources,
     "import-conseils": ImportConseils,
+    "etat-sites": EtatSites,
     "membres-conseil": MembresConseil,
     "objet": Objet,
     "seance": Seance,

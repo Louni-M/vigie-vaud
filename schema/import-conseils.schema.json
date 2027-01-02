@@ -20,7 +20,7 @@
     },
     "genere": {
       "$ref": "#/$defs/Horodatage",
-      "description": "Heure du passage du cron qui a écrit le fichier (ISO 8601, UTC en Z)."
+      "description": "Heure du passage du cron, ou de la lecture des sites, qui a écrit le fichier (ISO 8601, UTC en Z)."
     },
     "conseils": {
       "additionalProperties": {
