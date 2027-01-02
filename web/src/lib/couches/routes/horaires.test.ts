@@ -123,4 +123,11 @@ describe('échéance', () => {
 	])('« $attendu » pour l’à venir, au jour près ($saison)', ({ aujourdhui, debut, attendu }) => {
 		expect(echeance({ etat: 'a_venir', ...dates(debut, '2026-12-31') }, aujourdhui)).toBe(attendu);
 	});
+
+	it('ne dit plus « dernier jour » ni « commence aujourd’hui » une fois la date passée (audit B07)', () => {
+		const r = dates('2026-07-20', '2026-07-24');
+		expect(echeance({ etat: 'en_cours', ...r }, '2026-07-25')).toBe('fin prévue passée');
+		expect(echeance({ etat: 'a_venir', ...r }, '2026-07-21')).toBe('début prévu passé');
+		expect(echeance({ etat: 'a_venir', ...r }, '2026-07-25')).toBe('fin prévue passée');
+	});
 });

@@ -67,6 +67,8 @@ DCG 8401) :
 - **Les jours se comptent à Lausanne**, quel que soit le fuseau de l'appareil : échéance d'une enquête, et limite de
   trois ans des procédures en cours. Cette limite s'applique à la réponse gardée, au jour qu'il est : une procédure qui
   la passe pendant la visite quitte les dossiers en cours pour l'historique de sa commune, sans relecture.
+  Les restrictions de la DGMR ne sont pas relues non plus : passé la date annoncée, le site dit « fin prévue passée » ou
+  « début prévu passé », et n'en déduit ni la fin ni le début de la restriction.
 
 Les noms des deux sources dans `sources.json` (« Permis CAMAC (MapServer/537) », « Restrictions de circulation DGMR
 (MapServer/596 et 595) ») ne changent pas dans ce changement : le cron retrouve l'issue `panne-source` ouverte par

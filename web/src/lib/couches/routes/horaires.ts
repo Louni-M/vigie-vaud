@@ -74,14 +74,17 @@ export const leveeLeWeekEnd = (weekEnd: string | null): string | null =>
 
 /**
  * L'échéance, au jour près depuis `aujourdhui` (AAAA-MM-JJ, à Lausanne) : jusqu'à `DATE_FIN` pour l'en cours
- * (« encore 4 jours »), jusqu'à `DATE_DEBUT` pour l'à venir (« commence dans 10 jours »). Le nombre et « jours »
- * sont liés par une espace insécable.
+ * (« encore 4 jours »), jusqu'à `DATE_DEBUT` pour l'à venir (« commence dans 10 jours »). Passé la date, une page
+ * restée ouverte dit seulement que la date prévue est passée : la DGMR n'est pas relue, et seule elle sait si la
+ * restriction dure encore. Le nombre et « jours » sont liés par une espace insécable.
  */
 export function echeance(r: Pick<Dates, 'dateDebut' | 'dateFin'> & { etat: EtatRestriction }, aujourdhui: string): string {
+	const fin = joursEntre(aujourdhui, instant(r.dateFin).jour);
+	if (fin < 0) return 'fin prévue passée';
 	if (r.etat === 'a_venir') {
 		const n = joursEntre(aujourdhui, instant(r.dateDebut).jour);
-		return n <= 0 ? 'commence aujourd’hui' : n === 1 ? 'commence demain' : `commence dans ${n}\u00a0jours`;
+		if (n < 0) return 'début prévu passé';
+		return n === 0 ? 'commence aujourd’hui' : n === 1 ? 'commence demain' : `commence dans ${n}\u00a0jours`;
 	}
-	const n = joursEntre(aujourdhui, instant(r.dateFin).jour);
-	return n <= 0 ? 'dernier jour' : n === 1 ? 'jusqu’à demain' : `encore ${n}\u00a0jours`;
+	return fin === 0 ? 'dernier jour' : fin === 1 ? 'jusqu’à demain' : `encore ${fin}\u00a0jours`;
 }
