@@ -22,9 +22,9 @@ _Mot visiteur_ : aucun ; le visiteur voit des rubriques.
 _À éviter_ : calque, layer, module
 
 **Sommaire** :
-Ce que montre le panneau à l'arrivée : une ligne par rubrique, avec son nom, une phrase et son nombre d'éléments dans
-la zone affichée (pour tout le canton, au Grand Conseil). Il remplace le fil cantonal comme écran d'arrivée. Ce n'est
-pas le sommaire d'une page Almanach (À propos, Protection des données), qui liste ses parties.
+Ce que montre le panneau à l'arrivée : une ligne par rubrique, avec son nom, une phrase et son nombre d'éléments dans la
+zone affichée (pour tout le canton, au Grand Conseil et aux Incidents). Il remplace le fil cantonal comme écran
+d'arrivée. Ce n'est pas le sommaire d'une page Almanach (À propos, Protection des données), qui liste ses parties.
 _Mot visiteur_ : « Ce que montre Vigie Vaud » ; le lien qui y ramène, « Tous les sujets ».
 _À éviter_ : accueil, menu, fil
 
@@ -235,16 +235,18 @@ reste réservé au cron.
 _À éviter_ : passage (pour la machine), scan, crawl
 
 **Rattrapage** :
-La relecture, lancée à la main, de tout l'historique qu'une source garde, pour un conseil, une plateforme ou toutes
-les sources à la fois. Il complète le dépôt de données sans rien en effacer.
+La relecture, lancée à la main, de tout l'historique que gardent les sources des conseils : soit tous les conseils
+d'OpenParlData, soit les sites d'une plateforme ou d'une seule commune (rattrapage **ciblé**), jamais les deux à la
+fois. Les autres sources n'en ont pas. Il complète le dépôt de données sans rien en effacer.
 _À éviter_ : backfill, réimport
 
 **Rattachement** :
-L'association d'un élément à une commune : par sa position (dossiers ; restrictions de circulation, rattachées à
-chaque commune qu'elles traversent), par son conseil (Objets et Séances d'un conseil communal, qui n'appartiennent
-qu'à leur commune), ou, pour une source qui porte sur le canton (Grand Conseil, presse), par le nom de la commune dans
-son texte. Le nom d'une ancienne commune ou un ancien nom rattache à la commune actuelle. Un élément sans
-rattachement n'a pas de fiche commune : s'il vient du Grand Conseil, il apparaît dans la fiche du Grand Conseil.
+L'association d'un élément à une commune : par sa position (dossiers ; restrictions de circulation, rattachées à chaque
+commune où elles parcourent au moins 20 m, sinon à celle qui en contient la plus grande part), par son conseil (Objets
+et Séances d'un conseil communal, qui n'appartiennent qu'à leur commune), ou, pour une source qui porte sur le canton
+(Grand Conseil, presse), par le nom de la commune dans son texte. Le nom d'une ancienne commune ou un ancien nom
+rattache à la commune actuelle. Un élément sans rattachement n'a pas de fiche commune : s'il vient du Grand Conseil, il
+apparaît dans la fiche du Grand Conseil.
 _À éviter_ : géolocalisation, affectation
 
 **Masquage** :

@@ -34,7 +34,7 @@ Le catalogue STAC de swisstopo liste les éditions parues :
 
 ```bash
 curl -s "https://data.geo.admin.ch/api/stac/v1/collections/ch.swisstopo.swissboundaries3d/items?limit=100" \
-  | python -c "import json,sys; [print(f['id'], f['properties']['created']) for f in json.load(sys.stdin)['features']]"
+  | python3 -c "import json,sys; [print(f['id'], f['properties']['created']) for f in json.load(sys.stdin)['features']]"
 ```
 
 Les fusions de 2027 sont dedans quand `swissboundaries3d_2027-01` apparaît. Jusqu'ici, l'édition de janvier est
@@ -121,8 +121,8 @@ répertoire des adresses ; noter alors dans l'issue de la fusion de relancer l'o
   les déclarer couvertes ou non couvertes avec leur raison (ADR 0010) :
 
   ```bash
-  cd pipeline && uv run python preparation_sources.py i-web --recensement sites.csv
-  cd pipeline && uv run python preparation_sources.py quicksite --recensement sites.csv
+  (cd pipeline && uv run python preparation_sources.py i-web --recensement sites.csv)
+  (cd pipeline && uv run python preparation_sources.py quicksite --recensement sites.csv)
   ```
 
   (`sites.csv` : le recensement des sites communaux, colonnes `ofs`, `commune`, `conseil`, `plateforme`,
@@ -134,8 +134,8 @@ répertoire des adresses ; noter alors dans l'issue de la fusion de relancer l'o
   `communes.json`.
 
 ```bash
-cd pipeline && uv run --group geo pytest
-cd web && pnpm test && pnpm build
+(cd pipeline && uv run --group geo pytest)
+(cd web && pnpm test && pnpm build)
 ```
 
 ## 6. Rattrapage
@@ -143,8 +143,9 @@ cd web && pnpm test && pnpm build
 Le Rattachement par le nom se recalcule en relançant le rattrapage (`pipeline/rattachement.py`) : un Objet du Grand
 Conseil qui nomme Curtilles ou Saubraz mène alors à Lucens ou à Gimel. Une fois la PR fusionnée, depuis le dépôt de
 données, lancer le workflow « Cron » avec la case `rattrapage` cochée, puis, pour chaque nouvelle commune déclarée
-scrapée, avec `rattrapage_cible` rempli de son n° OFS. Les précautions de la README (un rattrapage à la fois, hors
-d'un passage) s'appliquent.
+scrapée, avec `rattrapage_cible` rempli de son n° OFS (sur la machine de lecture dès qu'elle lit les sites,
+`docs/machine-de-lecture.md`). On peut les lancer à toute heure : passages et rattrapages attendent leur tour dans la
+même file (README, « Cron et dépôt de données »).
 
 ## 7. Vérifications sur le site
 

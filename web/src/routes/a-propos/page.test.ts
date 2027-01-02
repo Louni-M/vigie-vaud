@@ -76,7 +76,7 @@ describe('À propos, section Routes', () => {
 
 	it('explique en une phrase le rattachement aux communes', () => {
 		expect(texte(routes)).toContain(
-			'rattachée à chaque commune où son tracé parcourt au moins 20 m, sinon à celle qui en contient la plus grande part ; une déviation l’est à toutes les communes qu’elle traverse'
+			'rattachée à chaque commune où son tracé parcourt au moins 20 m, sinon à celle qui en contient la plus grande part ; une déviation peut donc l’être à plusieurs'
 		);
 	});
 });

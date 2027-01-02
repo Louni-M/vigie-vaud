@@ -94,9 +94,10 @@
 
 		<div class="corps">
 			<p class="chapeau">
-				Pour chaque couche et chaque commune&nbsp;: le <strong>mode</strong> (les données viennent d’une API, sont
-				scrapées, ou la commune n’est pas couverte) et l’<strong>état</strong> de la source, vérifié plusieurs fois par
-				jour par une sonde. Les conseils sont importés une fois par jour&nbsp;; une sonde vérifie que leur source
+				Pour les permis, les routes, les trains et les conseils, commune par commune&nbsp;: le <strong>mode</strong>
+				(les données viennent d’une API, sont scrapées, ou la commune n’est pas couverte) et l’<strong>état</strong> de
+				la source, vérifié plusieurs fois par jour par une sonde. La liste des gares, préparée d’avance, n’est pas
+				surveillée. La météo et les incidents valent pour tout le canton et ne sont pas ici. Les conseils sont importés une fois par jour&nbsp;; une sonde vérifie que leur source
 				répond. Le site d’une commune n’est sondé qu’une fois par jour, juste avant son import&nbsp;: ses communes sont
 				regroupées par plateforme.
 			</p>
