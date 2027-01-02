@@ -8,6 +8,7 @@ import {
 	type EntiteWms,
 	type NomService
 } from '#lib/api.js';
+import { jourExiste } from '#lib/dates.js';
 import { ALIAS, COUCHES } from './champs.js';
 import type { EtatRestriction } from './etats.js';
 import type { Geometrie } from './trace.js';
@@ -38,19 +39,23 @@ type Fetch = typeof fetch;
 /**
  * Une date de la DGMR telle que le WMS l'écrit, « 22.09.2026 » ou « 14.12.2026 07:00:00 », en millisecondes : ses
  * composantes codées comme de l'UTC, sans conversion de fuseau, comme l'ancienne API REST les rendait. `null` si
- * elle est vide ou illisible.
+ * elle est vide ou illisible, ou si le jour ou l'heure n'existe pas (« 31.02.2027 »), que `Date` reporterait.
  */
 export function dateDgmr(s: string | null): number | null {
 	const m = s?.match(/^(\d{2})\.(\d{2})\.(\d{4})(?: (\d{2}):(\d{2})(?::(\d{2}))?)?$/);
 	if (!m) return null;
 	const [, j, mo, a, h = '0', mi = '0', se = '0'] = m;
+	if (!jourExiste(`${a}-${mo}-${j}`) || Number(h) > 23 || Number(mi) > 59 || Number(se) > 59) return null;
 	return Date.UTC(Number(a), Number(mo) - 1, Number(j), Number(h), Number(mi), Number(se));
 }
 
-/** Une date écrite qui ne se lit pas rejette la réponse : sinon la restriction daterait du 1er janvier 1970. */
-function dateLue(s: string | null): number | null {
+/**
+ * Une date absente ou qui ne se lit pas rejette la réponse : la DGMR remplit toujours les deux, et la restriction
+ * daterait sinon du 1er janvier 1970.
+ */
+function dateLue(s: string | null): number {
 	const d = dateDgmr(s);
-	if (d === null && s !== null) throw new ErreurApi(`Réponse illisible ${DGMR.complement} : date « ${s} ».`);
+	if (d === null) throw new ErreurApi(`Réponse illisible ${DGMR.complement} : ${s ? `date « ${s} »` : 'date absente'}.`);
 	return d;
 }
 

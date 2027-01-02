@@ -136,6 +136,15 @@ describe('message d’échec d’une source Direct', () => {
 		);
 	});
 
+	it('n’impute pas à la source l’échec du fichier des limites, même si la surveillance la dit en panne', () => {
+		expect(messageEchec(PERMIS, 'limites', panne)).toBe(
+			'Les permis n’ont pas pu être chargés : les limites des communes, un fichier de ce site, n’ont pas pu être lues.'
+		);
+		expect(libelleBadge(camac, { derniere: ilYa(0), erreur: 'limites' }, maintenant)).toBe(
+			'limites des communes non chargées · CAMAC'
+		);
+	});
+
 	it('ne dit rien quand le navigateur a obtenu les données, même si le cron déclare la panne', () => {
 		expect(messageEchec(PERMIS, null, panne)).toBeNull();
 	});

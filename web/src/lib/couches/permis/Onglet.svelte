@@ -31,6 +31,9 @@
 	const enquetes = $derived(actifs?.filter((d) => d.statut === 'enquete') ?? []);
 	const attente = $derived(actifs?.filter((d) => d.statut === 'procedure') ?? []);
 
+	/** Une lecture de la source a échoué : plus rien n'est en attente, « Réessayer » la relance. */
+	const enEchec = $derived(permis.source.erreur !== null);
+
 	/** Un échec des dossiers en cours ou des chiffres est porté par l'état de la source (message et « Réessayer »). */
 	function charger() {
 		echecRecents = false;
@@ -49,9 +52,13 @@
 			() => {}
 		);
 	}
-	// Au montage, et de nouveau quand l'erreur de la source est levée (« Réessayer », ici ou dans le volet).
+	// Au montage, même si la source est en erreur (une fiche ou une année manquée ailleurs ne dit rien de cette commune),
+	// et de nouveau quand l'erreur est levée (« Réessayer », ici ou dans le volet).
+	let monte = false;
 	$effect(() => {
-		if (!permis.source.erreur) untrack(charger);
+		if (enEchec && monte) return;
+		monte = true;
+		untrack(charger);
 	});
 
 	let tout = $state<Dossier[] | null>(null);
@@ -81,9 +88,12 @@
 	}
 </script>
 
-<EchecSource source="camac-permis" message="Les permis n’ont pas pu être chargés" />
+<EchecSource
+	source="camac-permis"
+	message={actifs && chiffres ? 'Une partie des permis n’a pas pu être chargée' : 'Les permis n’ont pas pu être chargés'}
+/>
 
-<div class="chiffres" aria-busy={!chiffres || !actifs}>
+<div class="chiffres" aria-busy={!enEchec && (!chiffres || !actifs)}>
 	{#each STATUTS_ORDRE as s (s)}
 		<div style:--c={STATUTS[s].couleur}>
 			<strong>
@@ -99,7 +109,7 @@
 
 <h3>À l’enquête en ce moment{actifs ? ` (${nombre.format(enquetes.length)})` : ''}</h3>
 {#if !actifs}
-	<ul class="grille" aria-busy="true"><li class="attente"></li><li class="attente"></li></ul>
+	<ul class="grille" aria-busy={!enEchec}><li class="attente"></li><li class="attente"></li></ul>
 {:else if enquetes.length}
 	<ul class="grille">
 		{#each enquetes as d (d.id)}<li><DossierCarte {d} enListe onclick={() => ouvrir(d)} /></li>{/each}
@@ -126,7 +136,7 @@
 		{/each}
 	</div>
 {:else}
-	<div class="barres attente" aria-busy="true"></div>
+	<div class="barres attente" aria-busy={!enEchec}></div>
 {/if}
 
 <h3>Historique</h3>
@@ -141,7 +151,7 @@
 		<button class="bouton secondaire petit" type="button" onclick={charger}>Réessayer</button>
 	</p>
 {:else if !recents || !actifs}
-	<ul class="grille" aria-busy="true"><li class="attente"></li><li class="attente"></li><li class="attente"></li></ul>
+	<ul class="grille" aria-busy={!enEchec}><li class="attente"></li><li class="attente"></li><li class="attente"></li></ul>
 {:else}
 	<ul class="grille">
 		{#each recents as d (d.id)}<li><DossierCarte {d} enListe onclick={() => ouvrir(d)} /></li>{/each}

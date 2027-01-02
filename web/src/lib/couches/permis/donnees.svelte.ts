@@ -1,5 +1,6 @@
-import { causeEchec, creerClientCanton, ErreurApi, retenterUneFois, sql, type Entite, type Requete } from '#lib/api.js';
+import { causeEchec, creerClientCanton, retenterUneFois, sql, type Entite, type Requete } from '#lib/api.js';
 import { memoPromesse } from '#lib/chargement.js';
+import { anneeDe, jourDe, jourExiste } from '#lib/dates.js';
 import { inscrireEtat, type CauseEchec, type EtatSourceExecution } from '#lib/fraicheur.js';
 import { getRattachement, type Rattachement } from '#lib/socle/communes.js';
 import { masquerNoms, nettoyer } from '#lib/masquage.js';
@@ -50,10 +51,15 @@ const ANNEE_SQL = 'SUBSTRING(DATE_ENQUETE FROM 10 FOR 4)';
 /** Comme dans la version hébergée : les « procédures en cours » plus anciennes ne sont jamais clôturées dans la couche. */
 const ANNEES_PROCEDURE_EN_COURS = 3;
 
-/** « 17.01.2026 » ou « 17/01/2026 » → « 2026-01-17 ». */
+/**
+ * « 17.01.2026 » ou « 17/01/2026 » → « 2026-01-17 », dans l'ordre du texte ; `undefined` à la place d'un jour qui
+ * n'existe pas (« 31.02.2027 »), plutôt que le jour où `Date` le reporterait.
+ */
 const DATE_RE = /(\d{2})[./](\d{2})[./](\d{4})/g;
-function dates(s: unknown): string[] {
-	return [...String(s ?? '').matchAll(DATE_RE)].map((m) => `${m[3]}-${m[2]}-${m[1]}`);
+function dates(s: unknown): (string | undefined)[] {
+	return [...String(s ?? '').matchAll(DATE_RE)]
+		.map((m) => `${m[3]}-${m[2]}-${m[1]}`)
+		.map((jour) => (jourExiste(jour) ? jour : undefined));
 }
 
 const texte = (v: unknown) => (v == null || v === '' ? undefined : String(v));
@@ -68,8 +74,8 @@ function versPoint({ attributes: a, geometry: g }: Entite): PointHisto {
 		nature: natureDe(a.NATURE),
 		debut,
 		fin,
-		lon: g?.x ?? 0,
-		lat: g?.y ?? 0
+		lon: g.x,
+		lat: g.y
 	};
 }
 
@@ -146,46 +152,76 @@ export interface Options {
 	maintenant?: () => Date;
 }
 
+/** Le fichier des limites des communes n'a pas pu être lu, alors que le canton a pu répondre. */
+class EchecLimites extends Error {
+	constructor(cause: unknown) {
+		super(cause instanceof Error ? cause.message : String(cause), { cause });
+		this.name = 'EchecLimites';
+	}
+}
+
 export function creerDonneesPermis({ fetch: f, maintenant = () => new Date() }: Options): DonneesPermis {
 	/* ---- État de la source : chaque réponse du canton date la consultation (pas une réponse tirée du cache). ---- */
 
 	let derniere = $state.raw<Date | null>(null);
+	/** Nombre de réponses du canton : une lecture qui n'en a fait arriver aucune n'a rien prouvé de la source. */
+	let reponses = 0;
 	const canton = creerClientCanton(async (entree, init) => {
 		const r = await f(entree, init);
-		if (r.ok) derniere = maintenant();
+		if (r.ok) {
+			derniere = maintenant();
+			reponses++;
+		}
 		return r;
 	});
 
 	let erreur = $state<CauseEchec | null>(null);
 	/**
-	 * Un chargement principal de la source (dossiers en cours, chiffres d'une commune) : un échec est retenté une
-	 * seule fois, au bout d'environ 5 s ; si la nouvelle tentative échoue aussi, la source passe en erreur.
+	 * Une lecture de la source, quel que soit l'usage (dossiers en cours, chiffres d'une commune, fiche d'un lien,
+	 * année d'historique) : son échec met la source en erreur ou hors ligne, sa réussite la rétablit. Une réussite tirée
+	 * du cache ne dit rien du canton et laisse l'erreur, sauf celle des limites, qu'elle dément.
 	 */
-	async function charge<T>(g: () => Promise<T>): Promise<T> {
+	async function suivie<T>(lire: () => Promise<T>): Promise<T> {
+		const avant = reponses;
 		try {
-			const r = await retenterUneFois(g);
-			erreur = null;
+			const r = await lire();
+			if (reponses !== avant || erreur === 'limites') erreur = null;
 			return r;
 		} catch (e) {
-			erreur = causeEchec(e);
+			const cause = causeEchec(e);
+			erreur = e instanceof EchecLimites && cause !== 'hors_ligne' ? 'limites' : cause;
 			throw e;
 		}
 	}
+	/**
+	 * Un chargement principal de la source (dossiers en cours, chiffres d'une commune) : un échec est retenté une
+	 * seule fois, au bout d'environ 5 s, avant de mettre la source en erreur.
+	 */
+	const charge = <T>(g: () => Promise<T>): Promise<T> => suivie(() => retenterUneFois(g));
+
+	/** Les limites des communes, un fichier du site : leur échec n'est pas celui du canton. */
+	const rattachement = (): Promise<Rattachement> =>
+		getRattachement(f).catch((e: unknown) => {
+			throw new EchecLimites(e);
+		});
 
 	async function dossiers(q: Requete): Promise<Dossier[]> {
-		const [entites, r] = await Promise.all([canton.chercher(q), getRattachement(f)]);
+		const [entites, r] = await Promise.all([canton.chercher(q), rattachement()]);
 		return entites.map((e) => versDossier(e, r));
 	}
 
 	/* ---- Dossiers en cours ---- */
 
-	const auj = maintenant();
-	/** Date de début d'enquête au-delà de laquelle une « procédure en cours » compte comme en cours. */
-	const LIMITE_PROCEDURE = `${auj.getFullYear() - ANNEES_PROCEDURE_EN_COURS}${auj.toISOString().slice(4, 10)}`;
+	/** L'année qu'il est à Lausanne. */
+	const cetteAnnee = () => anneeDe(maintenant());
+	/**
+	 * Date de début d'enquête au-delà de laquelle une « procédure en cours » compte comme en cours : le même jour, à
+	 * Lausanne, trois ans plus tôt.
+	 */
+	const limiteProcedure = () => `${cetteAnnee() - ANNEES_PROCEDURE_EN_COURS}${jourDe(maintenant()).slice(4)}`;
 	/** Dossiers en cours, au plus près côté serveur (année seulement) ; le jour exact est filtré ensuite. */
-	const EN_COURS_SQL =
-		`(ETAT = ${sql(ETAT.enquete)} OR ` +
-		`(ETAT = ${sql(ETAT.procedure)} AND ${ANNEE_SQL} >= '${LIMITE_PROCEDURE.slice(0, 4)}'))`;
+	const enCoursSql = (limite: string) =>
+		`(ETAT = ${sql(ETAT.enquete)} OR (ETAT = ${sql(ETAT.procedure)} AND ${ANNEE_SQL} >= '${limite.slice(0, 4)}'))`;
 
 	let actifs = $state.raw<Dossier[]>([]);
 	/** Le chargement des dossiers en cours, une fois par visite s'il réussit ; un échec est redemandé. */
@@ -195,22 +231,20 @@ export function creerDonneesPermis({ fetch: f, maintenant = () => new Date() }: 
 	 * sans erreur, quand il refuse la clause (un champ renommé). Vide, la lecture échoue donc, plutôt que de laisser
 	 * le compte de la rubrique en chargement.
 	 */
-	const enCours = async () => {
-		const ds = await dossiers({ where: EN_COURS_SQL });
-		if (!ds.length) throw new ErreurApi('Le service du canton n’a rendu aucun dossier en cours.');
-		return ds;
-	};
+	const enCours = (limite: string) =>
+		dossiers({ where: enCoursSql(limite), siVide: 'Le service du canton n’a rendu aucun dossier en cours.' });
 	const chargerActifs = (): Promise<Dossier[]> =>
-		chargementActifs(undefined, () =>
-			charge(enCours).then((ds) => {
+		chargementActifs(undefined, () => {
+			const limite = limiteProcedure();
+			return charge(() => enCours(limite)).then((ds) => {
 				const r = ds
-					.filter((d) => d.statut === 'enquete' || (d.debut ?? '') >= LIMITE_PROCEDURE)
+					.filter((d) => d.statut === 'enquete' || (d.debut ?? '') >= limite)
 					.sort((a, b) => a.id - b.id);
 				retenir(ds);
 				actifs = r;
 				return r;
-			})
-		);
+			});
+		});
 
 	/* ---- Fiches : à l'unité, ou par lots pour les listes. ---- */
 
@@ -222,9 +256,12 @@ export function creerDonneesPermis({ fetch: f, maintenant = () => new Date() }: 
 
 	async function fiches(ids: number[], signal?: AbortSignal): Promise<Dossier[]> {
 		const manquants = [...new Set(ids)].filter((id) => !cache.has(id) && Number.isInteger(id));
-		const lots = [];
+		const lots: number[][] = [];
 		for (let i = 0; i < manquants.length; i += LOT) lots.push(manquants.slice(i, i + LOT));
-		await Promise.all(lots.map(async (lot) => retenir(await dossiers({ where: `NO_CAMAC IN (${lot.join(',')})` }))));
+		if (lots.length)
+			await suivie(() =>
+				Promise.all(lots.map(async (lot) => retenir(await dossiers({ where: `NO_CAMAC IN (${lot.join(',')})` }))))
+			);
 		signal?.throwIfAborted();
 		return ids.flatMap((id) => cache.get(id) ?? []);
 	}
@@ -243,52 +280,61 @@ export function creerDonneesPermis({ fetch: f, maintenant = () => new Date() }: 
 	let histoEnCours = $state(0);
 	let histoEchec = $state(false);
 	const anneesDemandees = new Set<number>();
+	/** La première année demandée au dernier appel : « Réessayer » reprend les années manquées jusqu'à elle. */
+	let dernierDepuis: number | null = null;
 
 	function chargerHisto(depuis: number): Promise<void> {
 		histoEchec = false;
-		const chargements = [];
-		const cetteAnnee = maintenant().getFullYear();
-		for (let a = cetteAnnee; a >= depuis; a--) {
+		dernierDepuis = depuis;
+		const chargements: Promise<void>[] = [];
+		const courante = cetteAnnee();
+		for (let a = courante; a >= depuis; a--) {
 			if (anneesDemandees.has(a)) continue;
 			anneesDemandees.add(a);
 			histoEnCours++;
 			chargements.push(
 				canton
-					.chercher({ where: `${ANNEE_SQL} = '${a}'` })
 					// Une année passée compte des milliers de dossiers : vide, sa lecture a échoué. L'année en cours peut
 					// encore n'en compter aucun, les premiers jours de janvier.
-					.then((es) => {
-						if (!es.length && a < cetteAnnee) throw new ErreurApi(`Aucun dossier rendu pour ${a}.`);
-						return es;
+					.chercher({
+						where: `${ANNEE_SQL} = '${a}'`,
+						siVide: a < courante ? `Aucun dossier rendu pour ${a}.` : undefined
 					})
 					.then(
-						(es) => (histo = histo.concat(es.map(versPoint))),
-						() => {
+						(es) => void (histo = histo.concat(es.map(versPoint))),
+						(e: unknown) => {
 							anneesDemandees.delete(a);
 							histoEchec = true;
+							throw e;
 						}
 					)
 					.finally(() => histoEnCours--)
 			);
 		}
-		return Promise.all(chargements).then(() => {});
+		if (!chargements.length) return Promise.resolve();
+		// L'état de la source attend la fin de toutes les années : une seule manquée la met en erreur.
+		return suivie(async () => {
+			const echec = (await Promise.allSettled(chargements)).find((r) => r.status === 'rejected');
+			if (echec) throw echec.reason;
+		}).catch(() => {});
 	}
 
 	/* ---- Chiffres d'une commune ---- */
 
 	async function chiffres(c: Commune): Promise<ChiffresCommune> {
 		const [w, s, e, n] = c.bbox;
+		const limite = limiteProcedure();
 		const [entites, r] = await charge(() =>
 			Promise.all([
 				canton.chercher({
 					where: '1=1',
-					enveloppe: [w - MARGE, s - MARGE, e + MARGE, n + MARGE]
+					enveloppe: [w - MARGE, s - MARGE, e + MARGE, n + MARGE],
+					// Toute commune vaudoise a des dossiers depuis 1999 : une réponse vide est une panne, pas un zéro.
+					siVide: 'Le service du canton n’a rendu aucun dossier pour cette commune.'
 				}),
-				getRattachement(f)
+				rattachement()
 			])
 		);
-		// Toute commune vaudoise a des dossiers depuis 1999 : une réponse vide est une panne, pas un zéro.
-		if (!entites.length) throw new ErreurApi('Le service du canton n’a rendu aucun dossier pour cette commune.');
 		const statuts = { enquete: 0, procedure: 0, delivre: 0, realise: 0, abandonne: 0, autre: 0 };
 		const parAnnee: Record<string, number> = {};
 		const historique: PointHisto[] = [];
@@ -297,7 +343,7 @@ export function creerDonneesPermis({ fetch: f, maintenant = () => new Date() }: 
 			if (r.communeDe(p.lon, p.lat).slug !== c.slug) continue;
 			statuts[p.statut]++;
 			if (p.debut) parAnnee[p.debut.slice(0, 4)] = (parAnnee[p.debut.slice(0, 4)] ?? 0) + 1;
-			const enCours = p.statut === 'enquete' || (p.statut === 'procedure' && (p.debut ?? '') >= LIMITE_PROCEDURE);
+			const enCours = p.statut === 'enquete' || (p.statut === 'procedure' && (p.debut ?? '') >= limite);
 			if (!enCours) historique.push(p);
 		}
 		historique.sort(parPublication);
@@ -331,11 +377,13 @@ export function creerDonneesPermis({ fetch: f, maintenant = () => new Date() }: 
 			},
 			/**
 			 * Lève l'erreur, ce qui fait recharger les composants qui l'affichaient, et recharge les dossiers en
-			 * cours s'ils manquent (avec, de nouveau, une seule nouvelle tentative automatique).
+			 * cours s'ils manquent (avec, de nouveau, une seule nouvelle tentative automatique), puis les années
+			 * d'historique manquées.
 			 */
 			recharger() {
 				erreur = null;
 				chargerActifs().catch(() => {});
+				if (histoEchec && dernierDepuis !== null) void chargerHisto(dernierDepuis);
 			}
 		}
 	};
@@ -392,14 +440,14 @@ const PAR_DEFAUT = couchePermis.codec!.lire(new URLSearchParams());
 /**
  * Le nombre de la rubrique Permis de construire : les dossiers de la zone que montre la liste avec les réglages par
  * défaut, quels que soient ceux de l'adresse. Comme la liste, il attend les dossiers en cours, et il est indisponible
- * quand leur lecture a échoué.
+ * quand leur lecture a échoué ; une fois qu'ils sont là, l'échec d'une autre lecture (une fiche, une année) n'y change
+ * rien.
  */
 export function comptePermis(
 	donnees: { actifs: Dossier[]; histo: PointHisto[]; source: Pick<EtatSourceExecution, 'erreur'> },
 	zone: Zone | null
 ): EtatCompte {
-	if (donnees.source.erreur) return { etat: 'indisponible' };
-	if (!donnees.actifs.length) return { etat: 'chargement' };
+	if (!donnees.actifs.length) return { etat: donnees.source.erreur ? 'indisponible' : 'chargement' };
 	return { etat: 'nombre', nombre: visibles(zone, PAR_DEFAUT, donnees).length };
 }
 

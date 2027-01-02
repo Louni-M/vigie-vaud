@@ -10,6 +10,9 @@ const JOUR_A_LAUSANNE = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Zur
 /** Le jour d'un instant à Lausanne, AAAA-MM-JJ. */
 export const jourDe = (d: Date) => JOUR_A_LAUSANNE.format(d);
 
+/** L'année qu'il est à Lausanne à cet instant. */
+export const anneeDe = (d: Date) => Number(jourDe(d).slice(0, 4));
+
 /** Midi, en UTC, d'un jour AAAA-MM-JJ : un instant (ms) qui tombe ce jour-là à Lausanne, été comme hiver. */
 export const midiDe = (jour: string) => Date.parse(`${jour}T12:00:00Z`);
 
